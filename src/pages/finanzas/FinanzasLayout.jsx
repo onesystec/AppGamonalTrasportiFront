@@ -136,6 +136,11 @@ export const FinanzasLayout = () => {
           </NavLink>
         )}
         {isPrivileged && (
+          <NavLink to="/finanzas/resumen-choferes" className={tabClass}>
+            Resumen choferes
+          </NavLink>
+        )}
+        {isPrivileged && (
           <NavLink to="/finanzas/paradas" className={tabClass}>
             Paradas
           </NavLink>

@@ -113,6 +113,9 @@ const HorasAprobacionPage = lazy(() =>
 const OtrosGastosPage = lazy(() =>
   import("./pages/finanzas/OtrosGastosPage").then((m) => ({ default: m.OtrosGastosPage })),
 );
+const ResumenChoferesPage = lazy(() =>
+  import("./pages/finanzas/ResumenChoferesPage").then((m) => ({ default: m.ResumenChoferesPage })),
+);
 const ParadasPage = lazy(() => import("./pages/finanzas/ParadasPage").then((m) => ({ default: m.ParadasPage })));
 const MiCalendarioPage = lazy(() =>
   import("./pages/calendario/MiCalendarioPage").then((m) => ({ default: m.MiCalendarioPage })),
@@ -354,6 +357,7 @@ function App() {
               <Route path="/finanzas" element={<FinanzasLayout />}>
                 <Route index element={<FinanzasResumenPage />} />
                 <Route path="pagos" element={<RoleOnly privileged allowRrhh><PagosChoferesPage /></RoleOnly>} />
+                <Route path="resumen-choferes" element={<RoleOnly privileged allowRrhh><ResumenChoferesPage /></RoleOnly>} />
                 <Route path="horas" element={<RoleOnly privileged allowRrhh><HorasAprobacionPage /></RoleOnly>} />
                 <Route path="paradas" element={<RoleOnly privileged allowRrhh><ParadasPage /></RoleOnly>} />
                 <Route path="gastos" element={<RoleOnly privileged allowRrhh><GastosServiciosPage /></RoleOnly>} />
