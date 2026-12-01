@@ -197,7 +197,8 @@ const DetalleChofer = ({ fila, month, reglas, onClose, onCategoriaSaved }) => {
           </button>
         </div>
 
-        <div className="flex flex-col gap-4 overflow-y-auto px-5 py-4">
+        {/* min-h-0 + flex-1: el contenido se desplaza hacia abajo; shrink-0: ningun bloque (calendario, calculo) se recorta. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-4 pb-8 [&>*]:shrink-0">
           <div className="flex justify-end">
             <Button variant="ghost" className="w-auto! px-3! py-1.5! text-[12.5px]!" loading={pdf.loading} onClick={descargarPdf}>
               {!pdf.loading && <FileTextIcon className="h-4 w-4" />}
