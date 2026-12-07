@@ -12,6 +12,10 @@ export const ssoLoginRequest = (ticket) =>
 export const changePasswordRequest = (payload) =>
   api.post("/auth/change-password", payload).then((res) => res.data.data);
 
+// Vista de GMNL: cambia el pase firmado por GMNL por una sesion de solo lectura (ver lib/gmnl.js).
+export const gmnlLoginRequest = (pase) =>
+  api.post("/auth/gmnl", { pase }).then((res) => res.data.data);
+
 export const meRequest = () => api.get("/auth/me").then((res) => res.data.data.user);
 
 export const forgotPasswordRequest = (correoElectronico) =>

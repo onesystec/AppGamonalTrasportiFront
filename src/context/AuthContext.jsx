@@ -1,7 +1,8 @@
 import { clearConfirmacionVehiculo } from "../lib/confirmacionVehiculo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AUTH_LOGOUT_EVENT, parseApiError, setApiDriverMode } from "../lib/api";
-import { loginRequest, meRequest, ssoLoginRequest } from "../lib/auth.api";
+import { gmnlLoginRequest, loginRequest, meRequest, ssoLoginRequest } from "../lib/auth.api";
+import { EN_GMNL, PASE_GMNL } from "../lib/gmnl";
 import { rememberChoferView } from "../lib/choferTips";
 import { startVisibleInterval } from "../lib/polling";
 import { clearToken, getToken, sessionExpiresAt, setToken } from "../lib/token";
@@ -47,6 +48,24 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    // Vista de GMNL: el pase firmado por GMNL abre una sesion de solo lectura (sin contrasena).
+    if (EN_GMNL && PASE_GMNL) {
+      (async () => {
+        try {
+          const { user: gmnlUser, accessToken } = await gmnlLoginRequest(PASE_GMNL);
+          setToken(accessToken);
+          setUser(gmnlUser);
+        } catch {
+          clearToken();
+          setUser(null);
+        } finally {
+          window.history.replaceState({}, "", "/");
+          setInitializing(false);
+        }
+      })();
+      return;
+    }
+
     // Llegó desde el portal de OneSystec con un ticket de un solo uso
     // (?sso=...): lo cambiamos por una sesión real acá, sin pedir password.
     const params = new URLSearchParams(window.location.search);
