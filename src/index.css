@@ -991,3 +991,5 @@ html[data-gmnl] body, html[data-gmnl] .gmnl-shell { background: var(--gmnl-bg); 
 .gmnl-sub.on { background: #fff; color: var(--gmnl-gp); font-weight: 700; }
 /* Las pestañas propias de Finanzas y Mapa ya estan en el submenu de arriba. */
 html[data-gmnl] nav[aria-label="Secciones de finanzas"], html[data-gmnl] nav[aria-label="Vistas del mapa"] { display: none; }
+/* Dentro de GMNL: la misma letra que GMNL y las demás apps integradas (los números siguen alineados). */
+html[data-gmnl] body, html[data-gmnl] body * { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; font-variant-numeric: tabular-nums; }
