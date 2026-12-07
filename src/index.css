@@ -991,3 +991,5 @@ html[data-gmnl] body, html[data-gmnl] .gmnl-shell { background: var(--gmnl-bg); 
 .gmnl-sub.on { background: #fff; color: var(--gmnl-gp); font-weight: 700; }
 /* Las pestañas propias de Finanzas y Mapa ya estan en el submenu de arriba. */
 html[data-gmnl] nav[aria-label="Secciones de finanzas"], html[data-gmnl] nav[aria-label="Vistas del mapa"] { display: none; }
+/* Dentro de GMNL hay arriba a la derecha una barra flotante (avisos y modo): se deja su hueco. */
+@media (min-width: 901px) { .gmnl-cab { padding-right: 130px; } }
