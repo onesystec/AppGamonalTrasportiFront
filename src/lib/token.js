@@ -1,10 +1,13 @@
+import { EN_GMNL, guardarTokenGmnl, leerTokenGmnl } from "./gmnl";
+
 const TOKEN_KEY = "gt_token";
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
+// Dentro de GMNL la sesion es de solo lectura y va aparte (sessionStorage de ese marco), sin tocar la normal.
+export const getToken = () => (EN_GMNL ? leerTokenGmnl() : localStorage.getItem(TOKEN_KEY));
 
-export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token);
+export const setToken = (token) => (EN_GMNL ? guardarTokenGmnl(token) : localStorage.setItem(TOKEN_KEY, token));
 
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+export const clearToken = () => (EN_GMNL ? guardarTokenGmnl(null) : localStorage.removeItem(TOKEN_KEY));
 
 export const sessionExpiresAt = (token, cargo) => {
   try {

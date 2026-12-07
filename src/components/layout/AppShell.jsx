@@ -5,6 +5,8 @@ import logo from "../../assets/logo.webp";
 import { roleText } from "../../lib/roles";
 import { setListSearch, useListSearch } from "../../lib/listSearchStore";
 import { isEmbedded } from "../../lib/embedded";
+import { EN_GMNL } from "../../lib/gmnl";
+import { GmnlShell } from "./GmnlShell";
 import { useAuth } from "../../context/AuthContext";
 import { AppUpdateProvider, useAppUpdate } from "../../context/AppUpdateContext";
 import { NotificationsProvider } from "../../context/NotificationsContext";
@@ -718,8 +720,14 @@ const AppShellContent = () => {
   );
 };
 
-export const AppShell = () => (
-  <AppUpdateProvider>
-    <AppShellContent />
-  </AppUpdateProvider>
-);
+// Dentro de GMNL: menu arriba y solo lectura (ver GmnlShell).
+export const AppShell = () =>
+  EN_GMNL ? (
+    <AppUpdateProvider>
+      <GmnlShell />
+    </AppUpdateProvider>
+  ) : (
+    <AppUpdateProvider>
+      <AppShellContent />
+    </AppUpdateProvider>
+  );

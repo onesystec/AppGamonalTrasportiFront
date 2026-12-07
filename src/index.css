@@ -968,3 +968,26 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .alerta-triangulo, .alerta-halo { animation: none; }
 }
+
+
+/* ================= Vista dentro de GMNL (solo lectura) =================
+   Modulos arriba, compactos, y el submenu del modulo activo pegado debajo en su mismo color. Colores de GMNL. */
+html[data-gmnl] { --gmnl-bg: #f3f6f9; --gmnl-card: #ffffff; --gmnl-ink: #0f1f33; --gmnl-mute: #4a5c70; --gmnl-line: #d5dde6; --gmnl-gp: #0b2a4a; }
+html[data-gmnl].dark { --gmnl-bg: #0a1522; --gmnl-card: #112136; --gmnl-ink: #e8eff7; --gmnl-mute: #a3b4c7; --gmnl-line: #26405c; --gmnl-gp: #2f74b5; }
+html[data-gmnl] body, html[data-gmnl] .gmnl-shell { background: var(--gmnl-bg); }
+.gmnl-cab { position: sticky; top: 0; z-index: 30; background: var(--gmnl-bg); padding: 8px 12px 8px; }
+.gmnl-mods, .gmnl-subs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.gmnl-mods { align-items: flex-end; }
+.gmnl-mods::-webkit-scrollbar, .gmnl-subs::-webkit-scrollbar { display: none; }
+.gmnl-mod { display: inline-flex; align-items: center; flex: none; height: 32px; padding: 0 11px; border-radius: 8px; color: var(--gmnl-mute); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background .15s, color .15s; }
+.gmnl-mod:hover { background: var(--gmnl-card); color: var(--gmnl-ink); }
+.gmnl-mod.on { background: var(--gmnl-gp); color: #fff; font-weight: 600; }
+.gmnl-lectura { margin-left: auto; align-self: center; flex: none; padding: 2px 8px; border: 1px solid var(--gmnl-line); border-radius: 999px; color: var(--gmnl-mute); font-size: 11px; white-space: nowrap; }
+.gmnl-cab:has(.gmnl-subs) .gmnl-mod.on { height: 36px; border-radius: 8px 8px 0 0; }
+.gmnl-subs { padding: 3px; background: var(--gmnl-gp); border-radius: 8px; }
+.gmnl-cab:has(.gmnl-mods > .gmnl-mod.on:first-child) .gmnl-subs { border-top-left-radius: 0; }
+.gmnl-sub { display: inline-flex; align-items: center; flex: none; height: 28px; padding: 0 11px; border-radius: 6px; color: rgba(255, 255, 255, .85); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.gmnl-sub:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.gmnl-sub.on { background: #fff; color: var(--gmnl-gp); font-weight: 700; }
+/* Las pestañas propias de Finanzas y Mapa ya estan en el submenu de arriba. */
+html[data-gmnl] nav[aria-label="Secciones de finanzas"], html[data-gmnl] nav[aria-label="Vistas del mapa"] { display: none; }
