@@ -197,6 +197,61 @@ const calculoManual = (field, scoped) => {
   };
 };
 
+const BASE_PRECIO = {
+  TRAMO: (p) => `promedio de ${p.n} avisos de ese tramo`,
+  OFICIAL: (p) => `~${num(p.km, 0)} km × ${num(p.eurKm * 100, 2)} c€/km de ${p.concesionaria}, clase ${p.clase}${p.verificado === false ? " (tarifa sin confirmar)" : ""}`,
+  KM: (p) => `por distancia, ~${num(p.km, 0)} km`,
+  REFERENCIA: (p) => `~${num(p.km, 0)} km × ${num(p.eurKm * 100, 2)} c€/km (tarifa de referencia, concesionaria sin identificar)`,
+  UNICO: () => "promedio de las barreras",
+  DEFECTO: () => "valor supuesto, todavia no hay datos",
+};
+const sentido = { IDA: "Ida", VUELTA: "Vuelta" };
+
+// Peajes: lo declarado (mancatos o valor a mano) y, aparte, el respaldo estimado de los sentidos donde el chofer no subio nada ni declaro "sin peaje".
+const calculoPeajes = (scoped) => {
+  const declarados = [];
+  const estimados = [];
+  for (const r of scoped) {
+    const d = r.peajesDetalle;
+    const est = d?.estimado;
+    const declarado = (r.peajes ?? 0) - (est?.total ?? 0);
+    if (declarado > 0.004) {
+      const formula = d?.fuente === "MANCATOS" ? `${plural(d.mancatos.count, "aviso de mancato asignado", "avisos de mancato asignados")}` : d?.fuente === "MANUAL" ? "Cargado a mano en el servicio" : "Cargado en el servicio";
+      declarados.push(linea(r, formula, declarado));
+    }
+    if (est?.total > 0) {
+      const partes = est.tramos
+        .filter((t) => t.pagos.length)
+        .map((t) => `${sentido[t.tramo]}: ${t.pagos.map((p) => `${p.texto} ≈ ${eur(p.eur)} (${(BASE_PRECIO[p.base] ?? BASE_PRECIO.DEFECTO)(p)})`).join(" + ")}`);
+      const cubiertos = est.tramos.filter((t) => t.cubierto).map((t) => `${sentido[t.tramo]} ya declarada`);
+      estimados.push({
+        titulo: tituloServicio(r),
+        sub: `${quien(r)} · por ${est.fuente === "GPS" ? "el GPS" : "la ruta planificada"}`,
+        formula: [...partes, ...cubiertos].join(" · "),
+        monto: est.total,
+      });
+    }
+  }
+  const totalDecl = declarados.reduce((s, l) => s + l.monto, 0);
+  const totalEst = estimados.reduce((s, l) => s + l.monto, 0);
+  return {
+    reglas: [
+      "Primero cuenta lo declarado: los mancatos que subio el chofer o, si no hay, el valor cargado a mano en el servicio.",
+      "Si en un sentido (ida o vuelta) el chofer no subio el mancato ni declaro \"sin peaje\", se estima con los peajes por donde paso el vehiculo (GPS) o por donde pasa su ruta (si no tiene GPS).",
+      "El precio estimado es el promedio de los mancatos ya subidos para ese mismo tramo; si todavia no hay, se calcula por distancia. Es una aproximacion.",
+      "En cuanto el chofer sube el mancato (o declara que no uso peaje), el estimado de ese sentido desaparece y queda lo declarado.",
+    ],
+    resumen:
+      totalEst > 0
+        ? `${eur(totalDecl)} declarado + ${eur(totalEst)} estimado (${plural(estimados.length, "servicio", "servicios")}) = ${eur(totalDecl + totalEst)}`
+        : `${plural(declarados.length, "servicio", "servicios")} = ${eur(totalDecl)}`,
+    lineas: porMonto(declarados),
+    vacio: "En este periodo no hay peajes declarados.",
+    extra: estimados.length ? { titulo: `Estimado (${estimados.length}): el chofer no subio el peaje`, lineas: porMonto(estimados), nota: "Suma al total, pero es aproximado." } : null,
+    tarifario: true,
+  };
+};
+
 // Un calculo por fila de costos. Los que dependen del pago real (km, reperibilidad, espera, combustible, Area C) solo existen cuando ya llego.
 export const buildCostoCalculos = ({ scoped, pagoReal, areaC, manualFields }) => ({
   ...(pagoReal
@@ -208,5 +263,5 @@ export const buildCostoCalculos = ({ scoped, pagoReal, areaC, manualFields }) =>
         areaC: calculoAreaC(areaC, pagoReal),
       }
     : {}),
-  ...Object.fromEntries(manualFields.map((f) => [f, calculoManual(f, scoped)])),
+  ...Object.fromEntries(manualFields.map((f) => [f, f === "peajes" ? calculoPeajes(scoped) : calculoManual(f, scoped)])),
 });

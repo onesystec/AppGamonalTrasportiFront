@@ -569,10 +569,13 @@ const isDhlAb = (record) => record.spedizzione === "DHL" || record.spedizzione =
 const peajesText = (record) => {
   const d = record.peajesDetalle;
   if (!record.peajes) return "-";
-  if (d?.fuente !== "MANCATOS") return formatCurrency(record.peajes);
+  // Respaldo: el chofer no subio los mancatos de algun sentido y se estimo con los peajes por donde paso (ver peajesEstimados.service.js del backend).
+  const estimado = d?.estimado?.total > 0 ? ` · incluye ${formatCurrency(d.estimado.total)} estimado` : "";
+  if (d?.fuente === "ESTIMADO") return `≈ ${formatCurrency(record.peajes)} (estimado, falta subir los peajes)`;
+  if (d?.fuente !== "MANCATOS") return `${formatCurrency(record.peajes)}${estimado}`;
   const n = d.mancatos.count;
   const manual = d.manual > 0 ? ` · a mano ${formatCurrency(d.manual)} (no cuenta)` : "";
-  return `${formatCurrency(record.peajes)} · ${n} ${n === 1 ? "mancato" : "mancatos"}${manual}`;
+  return `${formatCurrency(record.peajes)} · ${n} ${n === 1 ? "mancato" : "mancatos"}${manual}${estimado}`;
 };
 
 const buildCostText = (record) => {
@@ -1976,6 +1979,13 @@ const RecordEditForm = ({
                   value={form.peajes}
                   onChange={handleChange("peajes")}
                 />
+                {record.peajesDetalle?.estimado?.total > 0 && (
+                  <p className="mt-1.5 text-[12px] text-warning-500">
+                    Faltan peajes por subir: se estiman {formatCurrency(record.peajesDetalle.estimado.total)} segun{" "}
+                    {record.peajesDetalle.estimado.fuente === "GPS" ? "los peajes por donde paso el vehiculo (GPS)" : "los peajes de la ruta planificada"}. Cuando se suban los
+                    mancatos (o se declare que no hubo peaje) ese estimado desaparece.
+                  </p>
+                )}
                 {record.peajesDetalle?.fuente === "MANCATOS" && (
                   <p className="mt-1.5 text-[12px] text-ink-400">
                     Hay {record.peajesDetalle.mancatos.count} {record.peajesDetalle.mancatos.count === 1 ? "mancato asignado" : "mancatos asignados"}{" "}

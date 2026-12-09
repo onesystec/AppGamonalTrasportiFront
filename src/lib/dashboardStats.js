@@ -144,6 +144,14 @@ export const computeDriverStats = (users, records, now = new Date()) => {
 // Gastos que se cargan a mano en el servicio. Fuera de esta lista a proposito (ver recordCost): el combustible (se estima, no se suma lo cargado),
 // el Area C (cuenta como gasto cuando se marca pagada en Finanzas) y la espera (costoEspera es lo que se le cobra al cliente: el gasto es lo que se
 // le paga al chofer por esperar, que va dentro del pago a choferes).
+// Del total de peajes, lo que es estimado (ver peajesEstimados.service.js del backend): aviso para la fila del modal de costos.
+const peajesEstimadosAviso = (scoped) => {
+  const conEstimado = scoped.filter((r) => r.peajesDetalle?.estimado?.total > 0);
+  if (!conEstimado.length) return {};
+  const total = conEstimado.reduce((sum, r) => sum + r.peajesDetalle.estimado.total, 0);
+  return { aviso: `${conEstimado.length} estimado${conEstimado.length === 1 ? "" : "s"}: ${formatCurrency(total)}` };
+};
+
 const ECONOMIC_COST_FIELDS = ["peajes", "vignetta", "costoHotel", "costoTraforoFrejusBrennero", "costoOtros"];
 
 const ECONOMIC_COST_FIELD_LABELS = {
@@ -390,6 +398,8 @@ export const computeEconomicStats = (records, period, now = new Date(), selected
       monto: scoped.reduce((sum, r) => sum + (r[field] ?? 0), 0),
       count: scoped.filter((r) => r[field]).length,
       calculo: calculos[field],
+      // Peajes: cuanto del total es estimado (el chofer no subio el mancato de ese sentido).
+      ...(field === "peajes" ? peajesEstimadosAviso(scoped) : {}),
     })),
   ];
 

@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/Button";
 import { formatCurrency } from "../../lib/format";
+import { PeajesTarifarioModal } from "./PeajesTarifarioModal";
 
 // Segundo modal de "Costos operativos": explica como se calcula una fila (ver costosCalculo.js): las reglas en palabras simples, un resumen con la cuenta y el
 // detalle servicio por servicio. Va encima del modal de desglose (z-50).
@@ -22,16 +23,17 @@ const Lineas = ({ lineas, conMonto = true }) => (
 );
 
 export const CostoCalculoModal = ({ titulo, sublabel, monto, calculo, onClose }) => {
+  const [verTarifario, setVerTarifario] = useState(false);
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || verTarifario) return;
       e.stopImmediatePropagation();
       onClose();
     };
     // En fase de captura, para que Escape cierre solo este modal y no tambien el de abajo.
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [onClose]);
+  }, [onClose, verTarifario]);
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -64,6 +66,16 @@ export const CostoCalculoModal = ({ titulo, sublabel, monto, calculo, onClose })
             )}
           </div>
 
+          {calculo.extra && (
+            <>
+              <h3 className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-accent-400">{calculo.extra.titulo}</h3>
+              {calculo.extra.nota && <p className="mt-1 text-[11px] text-ink-400">{calculo.extra.nota}</p>}
+              <div className="mt-2">
+                <Lineas lineas={calculo.extra.lineas} />
+              </div>
+            </>
+          )}
+
           {calculo.excluidas && (
             <>
               <h3 className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-warning-500">{calculo.excluidas.titulo}</h3>
@@ -71,6 +83,12 @@ export const CostoCalculoModal = ({ titulo, sublabel, monto, calculo, onClose })
                 <Lineas lineas={calculo.excluidas.lineas} conMonto={calculo.excluidas.monto !== false} />
               </div>
             </>
+          )}
+
+          {calculo.tarifario && (
+            <button type="button" onClick={() => setVerTarifario(true)} className="mt-3 block text-left text-[13px] font-medium text-accent-400 hover:text-accent-300">
+              Ver el tarifario aproximado de peajes &rarr;
+            </button>
           )}
 
           {calculo.enlace && (
@@ -84,6 +102,7 @@ export const CostoCalculoModal = ({ titulo, sublabel, monto, calculo, onClose })
           Volver
         </Button>
       </div>
+      {verTarifario && <PeajesTarifarioModal onClose={() => setVerTarifario(false)} />}
     </div>,
     document.body
   );

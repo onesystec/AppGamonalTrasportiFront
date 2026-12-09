@@ -20,6 +20,14 @@ export const getCostosEstimadosRequest = () => api.get(`${BASE}/costos-estimados
 
 export const setCostosEstimadosRequest = (costos) => api.put(`${BASE}/costos-estimados`, costos).then((res) => res.data.data.costos);
 
+// Tarifario aproximado de peajes (aprendido de los mancatos ya subidos) y estado del recalculo de los peajes de los servicios. refrescar vuelve a leer el historial.
+export const getPeajesTarifarioRequest = ({ refrescar = false } = {}) =>
+  api.get(`${BASE}/peajes-tarifario`, { params: refrescar ? { refrescar: 1 } : {} }).then((res) => res.data.data);
+
+// Calcula los peajes de los servicios ya hechos (solo el Admin): corre en el servidor, de a uno; se mira el avance con getRecalculoPeajesRequest.
+export const iniciarRecalculoPeajesRequest = () => api.post(`${BASE}/peajes-estimados/recalcular`, {}).then((res) => res.data.data.recalculo);
+export const getRecalculoPeajesRequest = () => api.get(`${BASE}/peajes-estimados/estado`).then((res) => res.data.data.recalculo);
+
 // Ranking de km de choferes y vehiculos: los mismos km que se pagan. periodo: "mes" | "semana"; zona: "MILANO" | "ROMA" (opcional);
 // areas: claves de las areas a contar (por defecto las 5 principales, sin "Otros"). Solo OWNER/ADMIN.
 export const getKmRankingRequest = ({ periodo = "mes", zona, areas } = {}) =>

@@ -5,6 +5,7 @@ import { Alert } from "../ui/Alert";
 import { Spinner } from "../ui/Spinner";
 import { useAuth } from "../../context/AuthContext";
 import { parseApiError } from "../../lib/api";
+import { formatCurrency } from "../../lib/format";
 import { formatKmValue } from "../../lib/compactado";
 import { getCircuitoMapaRequest } from "../../lib/records.api";
 import { PEAJE_COLOR_EN_RUTA, RUTA_COLOR, RUTA_COLOR_SIN_PEAJE, nearestIndex, peajeTitulo } from "../../lib/peajes";
@@ -259,7 +260,10 @@ export const CircuitoMapaModal = ({ recordId, onClose }) => {
                           ) : r.pagos?.length ? (
                             <span style={{ color: PEAJE_COLOR_EN_RUTA }}>
                               {r.pagos.length} {r.pagos.length === 1 ? "pago" : "pagos"} de peaje (estimado):{" "}
-                              {r.pagos.map((pago) => (pago.hasta ? `${pago.desde} → ${pago.hasta}` : pago.desde)).join(" · ")}
+                              {r.pagos.map((pago) => `${pago.hasta ? `${pago.desde} → ${pago.hasta}` : pago.desde}${pago.precio ? ` ≈ ${formatCurrency(pago.precio.eur)}` : ""}`).join(" · ")}
+                              {r.pagos.every((pago) => pago.precio) && (
+                                <b className="text-ink-50"> · total aprox. {formatCurrency(r.pagos.reduce((sum, pago) => sum + pago.precio.eur, 0))}</b>
+                              )}
                               {r.pagos.some((pago) => pago.tipo === "BARRERA_UNICA") && (
                                 <span className="text-warning-500"> · caseta sin pareja: revisar (barrera única o falta la otra en el catálogo)</span>
                               )}
