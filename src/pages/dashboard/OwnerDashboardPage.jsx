@@ -40,6 +40,7 @@ import { dashboardAreas } from "../../lib/roles";
 import { formatCurrency, formatCurrencyCompact } from "../../lib/format";
 import { listRecordsRequest } from "../../lib/records.api";
 import { usePagoReal } from "../../hooks/usePagoReal";
+import { CostoCalculoModal } from "../../components/dashboard/CostoCalculoModal";
 
 // Lazy: los 4 graficos (y recharts, la libreria detras) se descargan y ejecutan en
 // paralelo en vez de bloquear el primer pintado de la pagina (titulo + anillos de
@@ -162,6 +163,9 @@ const vistaLabel = (value) => (value === "TODAS" ? "Vista general" : (AREAS_BY_K
 // en computeEconomicStats. Reutilizado para los 3 anillos, cada uno pasa sus
 // propias filas.
 const EconomicBreakdownModal = ({ title, sublabel, rows, total, onClose }) => {
+  // Fila abierta en el segundo modal con la explicacion de su calculo (solo las filas que traen "calculo").
+  const [detalle, setDetalle] = useState(null);
+
   useEffect(() => {
     const onKeyDown = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKeyDown);
@@ -181,34 +185,61 @@ const EconomicBreakdownModal = ({ title, sublabel, rows, total, onClose }) => {
         <p className="mt-1 text-[13px] text-ink-400">{sublabel}</p>
 
         <div className="mt-4 flex flex-col gap-2">
-          {rows.map(({ label, monto, count, aviso, detalle, enlace, nota }) => (
-            <div key={label} className="rounded-xl glass-surface-sm px-3 py-2 text-[13px]">
-              <div className="flex items-center justify-between gap-3">
-                <span className="min-w-0 text-ink-50">
-                  {label}
-                  {count != null && <span className="text-ink-400"> ({count})</span>}
-                  {/* Aviso de la fila (ej. Area C que falta pagar): se ve al lado del nombre, y si hay enlace lleva a donde se resuelve. */}
-                  {aviso &&
-                    (enlace ? (
-                      <Link to={enlace} className="ml-2 rounded-md bg-warning-500/15 px-1.5 py-0.5 text-[11px] font-medium text-warning-500 hover:bg-warning-500/25">
-                        {aviso}
-                      </Link>
-                    ) : (
-                      <span className="ml-2 rounded-md bg-warning-500/15 px-1.5 py-0.5 text-[11px] font-medium text-warning-500">{aviso}</span>
+          {rows.map((row) => {
+            const { label, monto, count, aviso, detalle: lista, enlace, nota, calculo } = row;
+            const contenido = (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 text-left text-ink-50">
+                    {label}
+                    {count != null && <span className="text-ink-400"> ({count})</span>}
+                    {/* Aviso de la fila (ej. Area C que falta pagar): se ve al lado del nombre, y si hay enlace lleva a donde se resuelve. */}
+                    {aviso &&
+                      (enlace ? (
+                        <Link
+                          to={enlace}
+                          onClick={(e) => e.stopPropagation()}
+                          className="ml-2 rounded-md bg-warning-500/15 px-1.5 py-0.5 text-[11px] font-medium text-warning-500 hover:bg-warning-500/25"
+                        >
+                          {aviso}
+                        </Link>
+                      ) : (
+                        <span className="ml-2 rounded-md bg-warning-500/15 px-1.5 py-0.5 text-[11px] font-medium text-warning-500">{aviso}</span>
+                      ))}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1 text-ink-300">
+                    {formatCurrency(monto)}
+                    {calculo && <ChevronRightIcon className="h-3.5 w-3.5 text-ink-400" />}
+                  </span>
+                </div>
+                {nota && <p className="mt-1 text-left text-[11px] leading-snug text-ink-400">{nota}</p>}
+                {lista?.length > 0 && (
+                  <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-left text-[11px] text-ink-300">
+                    {lista.map((d) => (
+                      <li key={d}>{d}</li>
                     ))}
-                </span>
-                <span className="shrink-0 text-ink-300">{formatCurrency(monto)}</span>
+                  </ul>
+                )}
+              </>
+            );
+            // Con "calculo", tocar la fila abre la explicacion de como se llego a ese monto.
+            return calculo ? (
+              <div
+                key={label}
+                role="button"
+                tabIndex={0}
+                onClick={() => setDetalle(row)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setDetalle(row))}
+                className="block w-full cursor-pointer rounded-xl glass-surface-sm px-3 py-2 text-[13px] transition-colors hover:bg-line/10"
+              >
+                {contenido}
               </div>
-              {nota && <p className="mt-1 text-[11px] leading-snug text-ink-400">{nota}</p>}
-              {detalle?.length > 0 && (
-                <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-300">
-                  {detalle.map((d) => (
-                    <li key={d}>{d}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+            ) : (
+              <div key={label} className="rounded-xl glass-surface-sm px-3 py-2 text-[13px]">
+                {contenido}
+              </div>
+            );
+          })}
           <div className="mt-1 flex items-center justify-between rounded-xl bg-accent-500/10 px-3 py-2 text-[13px] font-medium">
             <span className="text-ink-50">Total</span>
             <span className="text-ink-50">{formatCurrency(total)}</span>
@@ -219,6 +250,9 @@ const EconomicBreakdownModal = ({ title, sublabel, rows, total, onClose }) => {
           Cerrar
         </Button>
       </div>
+      {detalle && (
+        <CostoCalculoModal titulo={detalle.label} sublabel={sublabel} monto={detalle.monto} calculo={detalle.calculo} onClose={() => setDetalle(null)} />
+      )}
     </div>,
     document.body
   );

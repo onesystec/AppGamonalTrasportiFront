@@ -3,6 +3,7 @@ import { desdeCorte } from "./fechasCorte";
 import { formatCurrency, formatDate, formatDateTime } from "./format";
 import { RECORD_AREAS, classifyRecord } from "./recordAreas";
 import { kmRecorrido } from "./km";
+import { buildCostoCalculos } from "./costosCalculo";
 
 const isSameDay = (a, b) => {
   const dateA = new Date(a);
@@ -225,7 +226,7 @@ const areaCEntries = (pagoReal, vista, inPeriod) =>
   (pagoReal?.areaC ?? []).filter((e) => (vista === "TODAS" || e.areaKey === vista) && inPeriod(e.enteredAt));
 const areaCSummary = (entries, pagoReal) => {
   const pagadas = entries.filter((e) => e.pagado);
-  return { monto: pagadas.length * (pagoReal?.costos?.areaCEur ?? 0), pagadas: pagadas.length, sinPagar: entries.filter((e) => !e.pagado) };
+  return { monto: pagadas.length * (pagoReal?.costos?.areaCEur ?? 0), pagadas: pagadas.length, pagadasLista: pagadas, sinPagar: entries.filter((e) => !e.pagado) };
 };
 
 // "Costos operativos": pago al chofer (km, espera y reperibilidad), combustible aproximado, peajes/vignetta/hotel/traforo/otros. El Area C pagada se suma aparte
@@ -359,28 +360,36 @@ export const computeEconomicStats = (records, period, now = new Date(), selected
   if (areaCActual.sinPagar.length > SIN_PAGAR_VISIBLES) areaCDetalle.push(`+${areaCActual.sinPagar.length - SIN_PAGAR_VISIBLES} mas`);
   const reperibilidadMonto = sumPart("reperibilidad");
 
+  // Como se calcula cada fila (el modal que se abre al tocarla).
+  const calculos = buildCostoCalculos({ scoped, pagoReal, areaC: areaCActual, manualFields: ECONOMIC_COST_FIELDS });
+
   const costosBreakdown = [
-    { label: "Pago de km", monto: sumPart("km"), count: countPart("km") },
-    ...(reperibilidadMonto > 0 ? [{ label: "Reperibilidad", monto: reperibilidadMonto, count: countPart("reperibilidad") }] : []),
+    { label: "Pago de km", monto: sumPart("km"), count: countPart("km"), calculo: calculos.km },
+    ...(reperibilidadMonto > 0
+      ? [{ label: "Reperibilidad", monto: reperibilidadMonto, count: countPart("reperibilidad"), calculo: calculos.reperibilidad }]
+      : []),
     {
       label: "Area C",
+      calculo: calculos.areaC,
       monto: areaCActual.monto,
       count: areaCActual.pagadas,
       aviso: areaCActual.sinPagar.length > 0 ? `${areaCActual.sinPagar.length} sin pagar` : null,
       detalle: areaCDetalle,
       enlace: areaCActual.sinPagar.length > 0 ? "/finanzas/area-c" : null,
     },
-    { label: "Pago de hora de espera", monto: sumPart("espera"), count: countPart("espera") },
+    { label: "Pago de hora de espera", monto: sumPart("espera"), count: countPart("espera"), calculo: calculos.espera },
     {
       label: fuelEstimado ? "Combustible (aprox.)" : "Combustible",
       monto: fuels.reduce((sum, f) => sum + f.costo, 0),
       count: fuels.filter((f) => f.costo > 0).length,
       nota: fuelNota,
+      calculo: calculos.combustible,
     },
     ...ECONOMIC_COST_FIELDS.map((field) => ({
       label: ECONOMIC_COST_FIELD_LABELS[field],
       monto: scoped.reduce((sum, r) => sum + (r[field] ?? 0), 0),
       count: scoped.filter((r) => r[field]).length,
+      calculo: calculos[field],
     })),
   ];
 

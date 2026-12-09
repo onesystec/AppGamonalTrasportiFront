@@ -8,6 +8,7 @@ import { getPagoServiciosRequest } from "../lib/finanzas.api";
 //    precio del litro de benzina o diesel) y es null si no se pudo estimar (vehiculo sin categoria o sin combustible, o sin km).
 //  - areaC: entradas al Area C del rango ({ id, targa, enteredAt, pagado, areaKey }); las pagadas son gasto.
 //  - costos: { areaCEur, precioBenzinaEur, precioDieselEur } vigentes.
+//  - tarifas: { mes: { kmBloque, kmBloqueDiaEur, kmBloqueNocheEur, horaDiaEur, horaNocheEur, esperaHoraEur, reperibilidadEur, tiempoRutaHastaKm } }, para explicar el calculo.
 //  - adicionales: { mes: EUR }.
 export const usePagoReal = (desde, hasta, enabled = true) => {
   const [data, setData] = useState(null);
@@ -23,6 +24,7 @@ export const usePagoReal = (desde, hasta, enabled = true) => {
             detalle: new Map(d.items.map((i) => [i.id, i])),
             areaC: d.areaC ?? [],
             costos: d.costos ?? { areaCEur: 0, precioBenzinaEur: 0, precioDieselEur: 0 },
+            tarifas: d.tarifas ?? {},
             adicionales: d.adicionales ?? {},
           });
       })
