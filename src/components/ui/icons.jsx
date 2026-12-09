@@ -459,3 +459,13 @@ export const CheckIcon = (props) => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </Svg>
 );
+
+export const FingerprintIcon = (props) => (
+  <Svg {...props}>
+    <path d="M12 11v3a8 8 0 0 1-1.2 4.2" />
+    <path d="M8.5 9.5a3.5 3.5 0 0 1 7 0V12a12 12 0 0 1-.7 4" />
+    <path d="M5.5 15.5A12 12 0 0 0 6 12V9.5a6 6 0 0 1 10.4-4" />
+    <path d="M18 8.5c.3.6.5 1.3.5 2V12c0 2.3-.4 4.4-1.2 6.3" />
+    <path d="M8.6 19.5c.6-1.1 1-2.3 1.2-3.5" />
+  </Svg>
+);

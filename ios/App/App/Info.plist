@@ -35,6 +35,8 @@
 	<string>ONE DRIVER Express necesita compartir tu ubicacion en segundo plano durante tu horario laboral, aunque la pantalla este bloqueada o la app minimizada.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>ONE DRIVER Express usa la camara para que saques fotos de los mancatos pagamento, bollas, comprobantes y otros documentos del servicio.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>ONE DRIVER Express usa Face ID para que vuelvas a entrar sin escribir la contrasena cuando se cierra tu sesion.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ONE DRIVER Express necesita acceso a tus fotos para que puedas adjuntar imagenes de documentos y comprobantes.</string>
 	<key>UIBackgroundModes</key>

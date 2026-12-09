@@ -1,8 +1,9 @@
 import { clearConfirmacionVehiculo } from "../lib/confirmacionVehiculo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AUTH_LOGOUT_EVENT, parseApiError, setApiDriverMode } from "../lib/api";
-import { gmnlLoginRequest, loginRequest, meRequest, ssoLoginRequest } from "../lib/auth.api";
+import { accesoDispositivoRequest, gmnlLoginRequest, loginRequest, meRequest, ssoLoginRequest } from "../lib/auth.api";
 import { EN_GMNL, PASE_GMNL } from "../lib/gmnl";
+import { borrarHuella, esCancelacion, guardarHuella, leerHuella } from "../lib/dispositivo";
 import { rememberChoferView } from "../lib/choferTips";
 import { startVisibleInterval } from "../lib/polling";
 import { clearToken, getToken, sessionExpiresAt, setToken } from "../lib/token";
@@ -134,13 +135,42 @@ export const AuthProvider = ({ children }) => {
     return () => window.removeEventListener(AUTH_LOGOUT_EVENT, handleForcedLogout);
   }, []);
 
-  const login = useCallback(async (credentials) => {
+  // diferir: la sesion ya queda guardada pero la app no entra hasta llamar a completar() (el login ofrece antes activar la huella;
+  // con el usuario puesto, GuestRoute saltaria al inicio sin mostrar la oferta).
+  const login = useCallback(async (credentials, { diferir = false } = {}) => {
     try {
       const { user: loggedUser, token } = await loginRequest(credentials);
+      setToken(token);
+      const completar = () => setUser(loggedUser);
+      if (!diferir) completar();
+      return { ok: true, user: loggedUser, completar };
+    } catch (error) {
+      return { ok: false, error: parseApiError(error) };
+    }
+  }, []);
+
+  // Acceso con huella / Face ID / PIN: el movil comprueba a la persona, entrega el token del dispositivo y el servidor da una sesion
+  // normal y un token nuevo (rota en cada uso). Si el servidor ya no lo acepta (vencido, contrasena cambiada...) se borra del movil.
+  const loginConHuella = useCallback(async () => {
+    let guardado;
+    try {
+      guardado = await leerHuella();
+    } catch (error) {
+      return { ok: false, cancelado: esCancelacion(error), error: { message: esCancelacion(error) ? "" : "No se pudo comprobar tu identidad en este dispositivo." } };
+    }
+    if (!guardado) {
+      await borrarHuella();
+      return { ok: false, error: { message: "El acceso con huella ya no está activo en este dispositivo. Inicia sesión con tu contraseña." } };
+    }
+    try {
+      const { user: loggedUser, token, dispositivo } = await accesoDispositivoRequest({ dispositivoId: guardado.id, token: guardado.token });
+      await guardarHuella(dispositivo, loggedUser.nombre);
       setToken(token);
       setUser(loggedUser);
       return { ok: true };
     } catch (error) {
+      const status = error.response?.status;
+      if (status === 401 || status === 403) await borrarHuella();
       return { ok: false, error: parseApiError(error) };
     }
   }, []);
@@ -211,11 +241,12 @@ export const AuthProvider = ({ children }) => {
       isAuthenticated: Boolean(realUser),
       initializing,
       login,
+      loginConHuella,
       logout,
       setUser,
       refreshUser,
     }),
-    [user, realUser, canUseDriverMode, driverMode, setDriverMode, initializing, login, logout, refreshUser]
+    [user, realUser, canUseDriverMode, driverMode, setDriverMode, initializing, login, loginConHuella, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

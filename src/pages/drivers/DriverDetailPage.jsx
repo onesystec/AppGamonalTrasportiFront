@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { AsistenciaCard } from "../../components/calendario/AsistenciaCard";
 import { DocumentosPersona } from "../../components/drivers/DocumentosPersona";
+import { AccesosHuellaCard } from "../../components/drivers/AccesosHuellaCard";
 import { CuentaChoferCard } from "../../components/drivers/CuentaChoferCard";
 import { FusionChoferModal } from "../../components/drivers/FusionChoferModal";
 import { Alert } from "../../components/ui/Alert";
@@ -555,6 +556,8 @@ export const DriverDetailPage = () => {
           refreshDrivers();
         }}
       />
+
+      {user.cargo === "OWNER" && <AccesosHuellaCard key={`huella-${driver.id}`} userId={driver.id} />}
 
       <DocumentosPersona key={driver.id} usuarioId={driver.id} documentosNoTiene={driver.documentosNoTiene} editing={editing || isRrhh} />
 

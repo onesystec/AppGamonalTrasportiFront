@@ -3,6 +3,7 @@ import { MisBustaPagaCard } from "../../components/bustapaga/MisBustaPagaCard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import heroImage from "../../assets/login-hero.webp";
+import { AccesoHuellaBlock } from "../../components/profile/AccesoHuellaBlock";
 import { LocationSharingBlock } from "../../components/profile/LocationSharingBlock";
 import { Alert } from "../../components/ui/Alert";
 import { Avatar } from "../../components/ui/Avatar";
@@ -40,6 +41,7 @@ import { parseApiError } from "../../lib/api";
 import { AREA_OPTIONS, GRUPO_LABELS, TIPO_DOCUMENTO_LABELS } from "../../lib/constants";
 import { PHONE_GPS_ENABLED } from "../../lib/features";
 import { changePasswordRequest } from "../../lib/auth.api";
+import { borrarHuella } from "../../lib/dispositivo";
 import { createDocumentRequest, listDocumentsRequest, updateDocumentRequest } from "../../lib/documents.api";
 import { formatDate, formatDateOnly, formatKm, toDateInputValue } from "../../lib/format";
 import { AREA_LABEL_BY_KEY, roleText, userAreaKeys } from "../../lib/roles";
@@ -483,6 +485,8 @@ const ChangePasswordModal = ({ onClose, onDone }) => {
       const { token } = await changePasswordRequest({ currentPassword, newPassword: password });
       // El servidor cerro las demas sesiones y emitio una nueva para esta: sin guardarla, la app quedaria deslogueada.
       setToken(token);
+      // El cambio de contrasena tambien corta el acceso con huella (en el servidor): se borra el de este movil.
+      await borrarHuella();
       onDone();
     } catch (err) {
       setError(parseApiError(err).message);
@@ -1116,6 +1120,10 @@ export const ProfilePage = () => {
                 <LocationSharingBlock />
               </div>
             )}
+
+            <div className="mt-4 border-t border-line/10 pt-4 empty:hidden">
+              <AccesoHuellaBlock />
+            </div>
           </Section>
         </div>
       </div>

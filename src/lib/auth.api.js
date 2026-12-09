@@ -23,3 +23,21 @@ export const forgotPasswordRequest = (correoElectronico) =>
 
 export const resetPasswordRequest = (token, newPassword) =>
   api.post("/auth/reset-password", { token, newPassword }).then((res) => res.data);
+
+// Acceso con huella / Face ID / PIN del dispositivo (ver lib/dispositivo.js).
+export const activarDispositivoRequest = (payload) =>
+  api.post("/auth/dispositivos", payload).then((res) => res.data.data);
+
+export const accesoDispositivoRequest = (payload) =>
+  api.post("/auth/dispositivo/acceso", payload).then((res) => res.data.data);
+
+export const listarDispositivosRequest = () => api.get("/auth/dispositivos").then((res) => res.data.data.dispositivos);
+
+export const revocarDispositivoRequest = (id) => api.delete(`/auth/dispositivos/${id}`);
+
+// Solo el Admin: accesos con huella de otra persona.
+export const listarDispositivosUsuarioRequest = (userId) =>
+  api.get(`/users/${userId}/dispositivos`).then((res) => res.data.data.dispositivos);
+
+export const revocarDispositivosUsuarioRequest = (userId) =>
+  api.delete(`/users/${userId}/dispositivos`).then((res) => res.data.data.revocados);
