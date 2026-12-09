@@ -13,4 +13,15 @@ export const CATEGORIA_VEHICULO_LABELS = {
   CASONATO: "Casonato",
 };
 
+// Combustible que usa el vehiculo (espejo de TipoCombustible del backend): con su precio por litro se estima el gasto de combustible del Resumen.
+export const COMBUSTIBLE_VEHICULO_OPTIONS = [
+  { value: "BENZINA", label: "Benzina" },
+  { value: "DIESEL", label: "Diesel" },
+];
+
+export const COMBUSTIBLE_VEHICULO_LABELS = {
+  BENZINA: "Benzina",
+  DIESEL: "Diesel",
+};
+
 export const LITROS_MINIMOS_COMBUSTIBLE = 10;

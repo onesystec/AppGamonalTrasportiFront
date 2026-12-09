@@ -1,6 +1,6 @@
 import { BackLink } from "../../components/ui/BackLink";
 import { useCallback, useEffect, useState } from "react";
-import { CATEGORIA_VEHICULO_LABELS, CATEGORIA_VEHICULO_OPTIONS } from "../../lib/vehiculos";
+import { CATEGORIA_VEHICULO_LABELS, CATEGORIA_VEHICULO_OPTIONS, COMBUSTIBLE_VEHICULO_LABELS, COMBUSTIBLE_VEHICULO_OPTIONS } from "../../lib/vehiculos";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
@@ -36,6 +36,7 @@ const toFormState = (vehicle) => ({
   estado: vehicle.estado ?? "",
   empresa: vehicle.empresa ?? "GAMONAL",
   categoria: vehicle.categoria ?? "",
+  combustible: vehicle.combustible ?? "",
   poliza: toDateInputValue(vehicle.poliza),
   rTecnica: toDateInputValue(vehicle.rTecnica),
   autorizadoAreaC: vehicle.autorizadoAreaC ?? false,
@@ -347,6 +348,7 @@ export const VehicleDetailPage = () => {
             <VehicleStat label="Grupo" value={vehicle.grupo ? grupoLabel(vehicle.grupo) : null} />
             <VehicleStat label="Empresa" value={vehicle.empresa === "PIAZZA" ? "Piazza" : "Gamonal"} />
             <VehicleStat label="Categoria de consumo" value={vehicle.categoria ? CATEGORIA_VEHICULO_LABELS[vehicle.categoria] : null} />
+            <VehicleStat label="Combustible" value={vehicle.combustible ? COMBUSTIBLE_VEHICULO_LABELS[vehicle.combustible] : null} />
             <VehicleStat
               label="Area C (ZTL Milano)"
               value={vehicle.autorizadoAreaC ? "Autorizado" : "No autorizado"}
@@ -423,6 +425,15 @@ export const VehicleDetailPage = () => {
                 value={form.categoria}
                 onChange={(v) => setField("categoria", v)}
                 error={fieldErrors.categoria?.[0]}
+              />
+              <SearchableSelect
+                id="combustible"
+                label="Combustible (benzina o diesel)"
+                placeholder="Elige el combustible que usa"
+                options={COMBUSTIBLE_VEHICULO_OPTIONS}
+                value={form.combustible}
+                onChange={(v) => setField("combustible", v)}
+                error={fieldErrors.combustible?.[0]}
               />
             </div>
 

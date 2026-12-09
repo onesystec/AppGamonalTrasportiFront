@@ -1,6 +1,6 @@
 import { BackLink } from "../../components/ui/BackLink";
 import { useState } from "react";
-import { CATEGORIA_VEHICULO_OPTIONS } from "../../lib/vehiculos";
+import { CATEGORIA_VEHICULO_OPTIONS, COMBUSTIBLE_VEHICULO_OPTIONS } from "../../lib/vehiculos";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
@@ -23,6 +23,7 @@ const INITIAL_FORM = {
   estado: "DISPONIBLE",
   empresa: "GAMONAL",
   categoria: "",
+  combustible: "",
   poliza: "",
   rTecnica: "",
   autorizadoAreaC: false,
@@ -165,6 +166,16 @@ export const NewVehiclePage = () => {
               value={form.categoria}
               onChange={(v) => setField("categoria", v)}
               error={fieldErrors.categoria?.[0]}
+            />
+            <SearchableSelect
+              id="combustible"
+              label="Combustible (benzina o diesel)"
+              placeholder="Elige el combustible que usa"
+              options={COMBUSTIBLE_VEHICULO_OPTIONS}
+              value={form.combustible}
+              onChange={(v) => setField("combustible", v)}
+              error={fieldErrors.combustible?.[0]}
+              required
             />
             <TextField
               id="poliza"

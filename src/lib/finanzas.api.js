@@ -15,6 +15,11 @@ export const getPagosChoferesRequest = (params) =>
 export const getPagoServiciosRequest = (params) =>
   api.get(`${BASE}/pago-servicios`, { params }).then((res) => res.data.data.pagoServicios);
 
+// Costos que el Resumen estima: lo que cuesta cada Area C pagada (areaCEur) y el precio del litro de benzina y de diesel (precioBenzinaEur, precioDieselEur). Los ve la oficina y los cambia el Admin.
+export const getCostosEstimadosRequest = () => api.get(`${BASE}/costos-estimados`).then((res) => res.data.data.costos);
+
+export const setCostosEstimadosRequest = (costos) => api.put(`${BASE}/costos-estimados`, costos).then((res) => res.data.data.costos);
+
 // Ranking de km de choferes y vehiculos: los mismos km que se pagan. periodo: "mes" | "semana"; zona: "MILANO" | "ROMA" (opcional);
 // areas: claves de las areas a contar (por defecto las 5 principales, sin "Otros"). Solo OWNER/ADMIN.
 export const getKmRankingRequest = ({ periodo = "mes", zona, areas } = {}) =>

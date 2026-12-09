@@ -140,25 +140,16 @@ export const computeDriverStats = (users, records, now = new Date()) => {
   };
 };
 
-const ECONOMIC_COST_FIELDS = [
-  "costoCombustible",
-  "peajes",
-  "vignetta",
-  "costoHotel",
-  "costoTraforoFrejusBrennero",
-  "areaC",
-  "costoEspera",
-  "costoOtros",
-];
+// Gastos que se cargan a mano en el servicio. Fuera de esta lista a proposito (ver recordCost): el combustible (se estima, no se suma lo cargado),
+// el Area C (cuenta como gasto cuando se marca pagada en Finanzas) y la espera (costoEspera es lo que se le cobra al cliente: el gasto es lo que se
+// le paga al chofer por esperar, que va dentro del pago a choferes).
+const ECONOMIC_COST_FIELDS = ["peajes", "vignetta", "costoHotel", "costoTraforoFrejusBrennero", "costoOtros"];
 
 const ECONOMIC_COST_FIELD_LABELS = {
-  costoCombustible: "Combustible",
   peajes: "Peajes",
   vignetta: "Vignetta",
   costoHotel: "Hotel",
   costoTraforoFrejusBrennero: "Traforo/Frejus/Brennero",
-  areaC: "Area C",
-  costoEspera: "Espera",
   costoOtros: "Otros",
 };
 
@@ -202,17 +193,47 @@ const recordDriverHours = (record) => {
 // Mes (AAAA-MM, hora de Roma) de un servicio.
 const monthOf = (record) => new Date(record.fechaServicio).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" }).slice(0, 7);
 
-// Pago al chofer de un servicio. Con el pago real (pagoReal, de usePagoReal) y su mes cargado, es el que de verdad se paga (cero si todavia no se paga: sin entregar,
-// anulado, dentro de un viaje). Sin el, la estimacion de siempre (horas x tarifa, con las horas estimadas por km).
-const recordDriverPay = (record, pagoReal = null) =>
-  pagoReal && pagoReal.meses.has(monthOf(record)) ? (pagoReal.servicios.get(record.id) ?? 0) : recordDriverHours(record) * DRIVER_HOURLY_RATE;
+// El pago real de un servicio ya esta cargado (su mes llego de usePagoReal).
+const hasPagoReal = (record, pagoReal) => Boolean(pagoReal && pagoReal.meses.has(monthOf(record)));
 
-// "Costos operativos": combustible/peajes/vignetta/hotel/traforo/area C/espera,
-// mas el pago al chofer - DHL/AB Service ahora carga estos mismos gastos a mano
-// igual que Extras Piazza (antes se le estimaba un monto fijo por KM porque no
-// se cargaban).
+// Pago al chofer de un servicio, en sus tres piezas: km, hora de espera y reperibilidad. Con el pago real (pagoReal, de usePagoReal) y su mes cargado, es el que de
+// verdad se paga (cero si todavia no se paga: sin entregar, anulado, dentro de un viaje). Sin el, la estimacion de siempre (horas x tarifa, con las horas estimadas por
+// km), todo en la pieza de km.
+const recordPayParts = (record, pagoReal = null) => {
+  if (!hasPagoReal(record, pagoReal)) return { km: recordDriverHours(record) * DRIVER_HOURLY_RATE, espera: 0, reperibilidad: 0 };
+  const d = pagoReal.detalle.get(record.id);
+  return { km: d?.base ?? 0, espera: d?.espera ?? 0, reperibilidad: d?.reperibilidad ?? 0 };
+};
+
+const recordDriverPay = (record, pagoReal = null) => {
+  const { km, espera, reperibilidad } = recordPayParts(record, pagoReal);
+  return km + espera + reperibilidad;
+};
+
+// Combustible de un servicio. Con el pago real cargado es una ESTIMACION: km del servicio x consumo medio de la categoria de su vehiculo x precio del litro
+// (cada vehiculo marca su propio gasto, asi que no se suma lo cargado a mano); null si no se pudo estimar. Sin el, lo que se cargo a mano.
+const recordFuel = (record, pagoReal = null) => {
+  if (!hasPagoReal(record, pagoReal)) return { costo: record.costoCombustible ?? 0, litros: 0, estimado: false, sinEstimar: false };
+  const d = pagoReal.detalle.get(record.id);
+  if (!d) return { costo: 0, litros: 0, estimado: true, sinEstimar: false };
+  return { costo: d.combustible ?? 0, litros: d.litros ?? 0, estimado: true, sinEstimar: d.combustible == null };
+};
+
+// Area C: cada entrada marcada como pagada en Finanzas es un gasto del importe configurado. Se cuentan las del periodo (por el dia de la entrada) y de la vista elegida:
+// el Area C es de Milano, asi que una vista de Roma no la suma ("TODAS" cuenta todas).
+const areaCEntries = (pagoReal, vista, inPeriod) =>
+  (pagoReal?.areaC ?? []).filter((e) => (vista === "TODAS" || e.areaKey === vista) && inPeriod(e.enteredAt));
+const areaCSummary = (entries, pagoReal) => {
+  const pagadas = entries.filter((e) => e.pagado);
+  return { monto: pagadas.length * (pagoReal?.costos?.areaCEur ?? 0), pagadas: pagadas.length, sinPagar: entries.filter((e) => !e.pagado) };
+};
+
+// "Costos operativos": pago al chofer (km, espera y reperibilidad), combustible aproximado, peajes/vignetta/hotel/traforo/otros. El Area C pagada se suma aparte
+// (ver areaCEntries). DHL/AB Service ahora carga estos mismos gastos a mano igual que Extras Piazza (antes se le estimaba un monto fijo por KM porque no se cargaban).
 const recordCost = (record, pagoReal = null) =>
-  recordDriverPay(record, pagoReal) + ECONOMIC_COST_FIELDS.reduce((sum, field) => sum + (record[field] ?? 0), 0);
+  recordDriverPay(record, pagoReal) +
+  recordFuel(record, pagoReal).costo +
+  ECONOMIC_COST_FIELDS.reduce((sum, field) => sum + (record[field] ?? 0), 0);
 
 // DHL/AB Service tampoco carga facturacion manualmente todavia: mientras no se
 // cargue un pagoRecibido real, se estima con la tarifa de referencia por KM. El dia
@@ -264,23 +285,26 @@ export const computeWeeklyServiceTrend = (records, now = new Date()) => {
 // selectedMonth ({year, month(1-indexed)}): solo aplica con period "mes", para poder
 // mirar un mes puntual en vez de siempre el actual - ver monthRange mas arriba.
 // pagoReal (opcional, ver usePagoReal): el pago real a choferes por servicio; con el, "Pago a choferes" es lo que de verdad se paga por los servicios (los trabajos adicionales
-// aprobados, unos pocos euros, no van aca: no son de un servicio ni de un area).
-export const computeEconomicStats = (records, period, now = new Date(), selectedMonth = null, pagoReal = null) => {
+// aprobados, unos pocos euros, no van aca: no son de un servicio ni de un area). vista: "TODAS" o la clave de un area; solo cambia que Area C se cuenta (la de Milano).
+export const computeEconomicStats = (records, period, now = new Date(), selectedMonth = null, pagoReal = null, vista = "TODAS") => {
   const scoped = records.filter((r) => isWithinPeriod(r.fechaServicio, period, now, selectedMonth));
   const previousScoped = records.filter((r) =>
     isWithinPreviousPeriod(r.fechaServicio, period, now, selectedMonth)
   );
 
+  const areaCActual = areaCSummary(areaCEntries(pagoReal, vista, (v) => isWithinPeriod(v, period, now, selectedMonth)), pagoReal);
+  const areaCAnterior = areaCSummary(areaCEntries(pagoReal, vista, (v) => isWithinPreviousPeriod(v, period, now, selectedMonth)), pagoReal);
+
   const facturacion = scoped.reduce((sum, r) => sum + recordRevenue(r), 0);
-  const costos = scoped.reduce((sum, r) => sum + recordCost(r, pagoReal), 0);
+  const costos = scoped.reduce((sum, r) => sum + recordCost(r, pagoReal), 0) + areaCActual.monto;
   const ganancia = facturacion - costos;
 
   const facturacionAnterior = previousScoped.reduce((sum, r) => sum + recordRevenue(r), 0);
   const gananciaAnterior =
-    facturacionAnterior - previousScoped.reduce((sum, r) => sum + recordCost(r, pagoReal), 0);
+    facturacionAnterior - previousScoped.reduce((sum, r) => sum + recordCost(r, pagoReal), 0) - areaCAnterior.monto;
 
   const withProfit = scoped
-    .map((r) => ({ record: r, profit: recordProfit(r) }))
+    .map((r) => ({ record: r, profit: recordProfit(r, pagoReal) }))
     .sort((a, b) => b.profit - a.profit);
 
   const masRentables = withProfit.filter((r) => r.profit > 0).slice(0, 5);
@@ -294,8 +318,6 @@ export const computeEconomicStats = (records, period, now = new Date(), selected
   // y recordCost, solo que agrupados en vez de sumados directo a un total).
   const conPago = scoped.filter((r) => r.pagoRecibido != null);
   const sinPagoDhlAb = scoped.filter((r) => r.pagoRecibido == null && isDhlAbRecord(r));
-  const OTHER_COST_FIELDS = ECONOMIC_COST_FIELDS.filter((f) => f !== "areaC" && f !== "costoEspera");
-
   const facturacionBreakdown = [
     {
       label: "Pagos reales cargados",
@@ -314,23 +336,48 @@ export const computeEconomicStats = (records, period, now = new Date(), selected
     },
   ];
 
+  // Costos: el pago al chofer separado en km y hora de espera (y reperibilidad, solo si la hay), el Area C pagada (con lo que falta pagar), el combustible
+  // aproximado y los gastos cargados a mano. "nota"/"aviso"/"detalle" son informacion extra de la fila para el modal.
+  const parts = scoped.map((r) => recordPayParts(r, pagoReal));
+  const sumPart = (key) => parts.reduce((sum, p) => sum + p[key], 0);
+  const countPart = (key) => parts.filter((p) => p[key] > 0).length;
+  const fuels = scoped.map((r) => recordFuel(r, pagoReal));
+  const fuelEstimado = fuels.some((f) => f.estimado);
+  const fuelLitros = fuels.reduce((sum, f) => sum + f.litros, 0);
+  const fuelSinEstimar = fuels.filter((f) => f.sinEstimar).length;
+  const fuelNota = fuelEstimado
+    ? [
+        `Aprox. ${Math.round(fuelLitros).toLocaleString("es-AR")} L: km del servicio x consumo de su vehiculo x precio del litro de su combustible`,
+        fuelSinEstimar > 0 ? `${fuelSinEstimar} ${fuelSinEstimar === 1 ? "servicio sin estimar" : "servicios sin estimar"} (vehiculo sin categoria o sin combustible cargado, o sin km)` : null,
+      ]
+        .filter(Boolean)
+        .join(". ")
+    : null;
+  const SIN_PAGAR_VISIBLES = 6;
+  const sinPagarFecha = (v) => new Date(v).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Rome" });
+  const areaCDetalle = areaCActual.sinPagar.slice(0, SIN_PAGAR_VISIBLES).map((e) => `${e.targa} - ${sinPagarFecha(e.enteredAt)}`);
+  if (areaCActual.sinPagar.length > SIN_PAGAR_VISIBLES) areaCDetalle.push(`+${areaCActual.sinPagar.length - SIN_PAGAR_VISIBLES} mas`);
+  const reperibilidadMonto = sumPart("reperibilidad");
+
   const costosBreakdown = [
-    {
-      label: "Pago a choferes",
-      monto: scoped.reduce((sum, r) => sum + recordDriverPay(r, pagoReal), 0),
-      count: scoped.filter((r) => recordDriverPay(r, pagoReal) > 0).length,
-    },
+    { label: "Pago de km", monto: sumPart("km"), count: countPart("km") },
+    ...(reperibilidadMonto > 0 ? [{ label: "Reperibilidad", monto: reperibilidadMonto, count: countPart("reperibilidad") }] : []),
     {
       label: "Area C",
-      monto: scoped.reduce((sum, r) => sum + (r.areaC ?? 0), 0),
-      count: scoped.filter((r) => r.areaC).length,
+      monto: areaCActual.monto,
+      count: areaCActual.pagadas,
+      aviso: areaCActual.sinPagar.length > 0 ? `${areaCActual.sinPagar.length} sin pagar` : null,
+      detalle: areaCDetalle,
+      enlace: areaCActual.sinPagar.length > 0 ? "/finanzas/area-c" : null,
     },
+    { label: "Pago de hora de espera", monto: sumPart("espera"), count: countPart("espera") },
     {
-      label: "Espera",
-      monto: scoped.reduce((sum, r) => sum + (r.costoEspera ?? 0), 0),
-      count: scoped.filter((r) => r.costoEspera).length,
+      label: fuelEstimado ? "Combustible (aprox.)" : "Combustible",
+      monto: fuels.reduce((sum, f) => sum + f.costo, 0),
+      count: fuels.filter((f) => f.costo > 0).length,
+      nota: fuelNota,
     },
-    ...OTHER_COST_FIELDS.map((field) => ({
+    ...ECONOMIC_COST_FIELDS.map((field) => ({
       label: ECONOMIC_COST_FIELD_LABELS[field],
       monto: scoped.reduce((sum, r) => sum + (r[field] ?? 0), 0),
       count: scoped.filter((r) => r[field]).length,
@@ -357,7 +404,7 @@ const MONTH_LABELS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "S
 // el periodo elegido en el selector), esto siempre es el anio calendario completo.
 // ANNULLATO se excluye: un servicio anulado no se llego a hacer, no debe sumar
 // facturacion/km aunque haya quedado con esos campos cargados de antes de anularlo.
-export const computeMonthlyRevenueTrend = (records, now = new Date(), pagoReal = null) => {
+export const computeMonthlyRevenueTrend = (records, now = new Date(), pagoReal = null, vista = "TODAS") => {
   const year = now.getFullYear();
   const buckets = MONTH_LABELS.map((month) => ({ month, facturacion: 0, facturacionPotencial: 0, ganancia: 0 }));
 
@@ -370,6 +417,14 @@ export const computeMonthlyRevenueTrend = (records, now = new Date(), pagoReal =
     bucket.facturacionPotencial += recordPotentialRevenue(r);
     bucket.ganancia += recordProfit(r, pagoReal);
   });
+
+  // El Area C pagada tambien es gasto de su mes (por el dia de la entrada, hora de Roma).
+  areaCEntries(pagoReal, vista, () => true)
+    .filter((e) => e.pagado)
+    .forEach((e) => {
+      const [y, m] = new Date(e.enteredAt).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" }).split("-").map(Number);
+      if (y === year) buckets[m - 1].ganancia -= pagoReal.costos.areaCEur;
+    });
 
   return buckets;
 };

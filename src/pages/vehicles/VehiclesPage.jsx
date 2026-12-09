@@ -42,6 +42,7 @@ import { SpeedingAlertsPanel } from "../../components/vehicles/SpeedingAlertsPan
 import { getNotificationScopeRequest, vehicleInScope } from "../../lib/notifications.api";
 import { listVehiclesRequest, setMapaVisibilityRequest, syncVehiclesFromVelocityFleetRequest } from "../../lib/vehicles.api";
 import { setListSearch, useListSearch } from "../../lib/listSearchStore";
+import { COMBUSTIBLE_VEHICULO_LABELS } from "../../lib/vehiculos";
 
 const areaLabel = (value) => VEHICLE_AREA_OPTIONS.find((opt) => opt.value === value)?.label ?? value;
 const centroLabel = (grupo) => (grupo ? GRUPO_LABELS[grupo] ?? grupo : "Sin grupo");
@@ -194,7 +195,10 @@ const VehicleTable = ({ vehicles, onToggleMap }) => {
                     >
                       {vehicle.modelo}
                     </Link>
-                    <span className="block truncate text-[12px] text-ink-400">{areaLabel(vehicle.area)}</span>
+                    <span className="block truncate text-[12px] text-ink-400">
+                      {areaLabel(vehicle.area)} ·{" "}
+                      {vehicle.combustible ? COMBUSTIBLE_VEHICULO_LABELS[vehicle.combustible] : <span className="text-warning-500">Sin combustible</span>}
+                    </span>
                   </div>
                 </div>
               </td>

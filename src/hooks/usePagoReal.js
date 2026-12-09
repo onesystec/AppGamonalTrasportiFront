@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { getPagoServiciosRequest } from "../lib/finanzas.api";
 
 // Pago real a choferes por servicio de un rango de meses (AAAA-MM), para que los numeros economicos usen lo que de verdad se paga y no una estimacion.
-// Devuelve null mientras carga (o si falla: ahi se sigue con la estimacion de siempre) o { meses, servicios: Map(id -> EUR), adicionales: { mes: EUR } }.
+// Devuelve null mientras carga (o si falla: ahi se sigue con la estimacion de siempre) o:
+//  - meses: Set de meses cargados.
+//  - detalle: Map(id -> { total, base (km), espera, reperibilidad, combustible, litros }); combustible es una estimacion (km x consumo de la categoria x
+//    precio del litro de benzina o diesel) y es null si no se pudo estimar (vehiculo sin categoria o sin combustible, o sin km).
+//  - areaC: entradas al Area C del rango ({ id, targa, enteredAt, pagado, areaKey }); las pagadas son gasto.
+//  - costos: { areaCEur, precioBenzinaEur, precioDieselEur } vigentes.
+//  - adicionales: { mes: EUR }.
 export const usePagoReal = (desde, hasta, enabled = true) => {
   const [data, setData] = useState(null);
 
@@ -11,7 +17,14 @@ export const usePagoReal = (desde, hasta, enabled = true) => {
     let cancelled = false;
     getPagoServiciosRequest({ desde, hasta })
       .then((d) => {
-        if (!cancelled) setData({ meses: new Set(d.meses), servicios: new Map(d.items.map((i) => [i.id, i.total])), adicionales: d.adicionales ?? {} });
+        if (!cancelled)
+          setData({
+            meses: new Set(d.meses),
+            detalle: new Map(d.items.map((i) => [i.id, i])),
+            areaC: d.areaC ?? [],
+            costos: d.costos ?? { areaCEur: 0, precioBenzinaEur: 0, precioDieselEur: 0 },
+            adicionales: d.adicionales ?? {},
+          });
       })
       .catch(() => {});
     return () => {

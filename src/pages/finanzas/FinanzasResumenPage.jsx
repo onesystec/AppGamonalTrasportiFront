@@ -20,6 +20,7 @@ import {
   TruckIcon,
   UsersIcon,
 } from "../../components/ui/icons";
+import { CostosEstimadosCard } from "../../components/finanzas/CostosEstimadosCard";
 import { TarifasKmCard } from "../../components/finanzas/TarifasKmCard";
 import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
@@ -254,6 +255,7 @@ const ResumenOficinaPage = () => {
       </div>
 
       <TarifasKmCard canEdit={canConfigureFinance(user)} />
+      <CostosEstimadosCard canEdit={canConfigureFinance(user)} />
     </div>
   );
 };

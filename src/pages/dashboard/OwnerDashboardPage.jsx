@@ -181,16 +181,32 @@ const EconomicBreakdownModal = ({ title, sublabel, rows, total, onClose }) => {
         <p className="mt-1 text-[13px] text-ink-400">{sublabel}</p>
 
         <div className="mt-4 flex flex-col gap-2">
-          {rows.map(({ label, monto, count }) => (
-            <div
-              key={label}
-              className="flex items-center justify-between gap-3 rounded-xl glass-surface-sm px-3 py-2 text-[13px]"
-            >
-              <span className="text-ink-50">
-                {label}
-                {count != null && <span className="text-ink-400"> ({count})</span>}
-              </span>
-              <span className="shrink-0 text-ink-300">{formatCurrency(monto)}</span>
+          {rows.map(({ label, monto, count, aviso, detalle, enlace, nota }) => (
+            <div key={label} className="rounded-xl glass-surface-sm px-3 py-2 text-[13px]">
+              <div className="flex items-center justify-between gap-3">
+                <span className="min-w-0 text-ink-50">
+                  {label}
+                  {count != null && <span className="text-ink-400"> ({count})</span>}
+                  {/* Aviso de la fila (ej. Area C que falta pagar): se ve al lado del nombre, y si hay enlace lleva a donde se resuelve. */}
+                  {aviso &&
+                    (enlace ? (
+                      <Link to={enlace} className="ml-2 rounded-md bg-warning-500/15 px-1.5 py-0.5 text-[11px] font-medium text-warning-500 hover:bg-warning-500/25">
+                        {aviso}
+                      </Link>
+                    ) : (
+                      <span className="ml-2 rounded-md bg-warning-500/15 px-1.5 py-0.5 text-[11px] font-medium text-warning-500">{aviso}</span>
+                    ))}
+                </span>
+                <span className="shrink-0 text-ink-300">{formatCurrency(monto)}</span>
+              </div>
+              {nota && <p className="mt-1 text-[11px] leading-snug text-ink-400">{nota}</p>}
+              {detalle?.length > 0 && (
+                <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-300">
+                  {detalle.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           ))}
           <div className="mt-1 flex items-center justify-between rounded-xl bg-accent-500/10 px-3 py-2 text-[13px] font-medium">
@@ -340,12 +356,12 @@ export const OwnerDashboardPage = () => {
   const pagoReal = usePagoReal(wantYear && eneroDelAnio < prevMonthKey ? eneroDelAnio : prevMonthKey, hoyMes > selectedKey ? hoyMes : selectedKey);
 
   const economicStats = useMemo(
-    () => (loaded ? computeEconomicStats(scopedRecords, period, new Date(), selectedMonth, pagoReal) : null),
-    [loaded, scopedRecords, period, selectedMonth, pagoReal]
+    () => (loaded ? computeEconomicStats(scopedRecords, period, new Date(), selectedMonth, pagoReal, misAreasVista) : null),
+    [loaded, scopedRecords, period, selectedMonth, pagoReal, misAreasVista]
   );
   const monthlyTrend = useMemo(
-    () => (loaded ? computeMonthlyRevenueTrend(scopedRecords, new Date(), pagoReal) : null),
-    [loaded, scopedRecords, pagoReal]
+    () => (loaded ? computeMonthlyRevenueTrend(scopedRecords, new Date(), pagoReal, misAreasVista) : null),
+    [loaded, scopedRecords, pagoReal, misAreasVista]
   );
   const monthlyKmTrend = useMemo(
     () => (loaded ? computeMonthlyKmTrend(scopedRecords) : null),
