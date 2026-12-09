@@ -545,7 +545,7 @@ export const computeReperibilidadPiazza = (records, users, vehicles, now = new D
   );
 
   // Choferes de CUALQUIER area con una nota de servicio futuro cargada (ver "Agregar
-  // chofer" en DailySummaryPage.jsx) - un aviso manual de que ese chofer va a tener
+  // chofer" en el resumen diario, ya retirado) - un aviso manual de que ese chofer va a tener
   // otra consegna, aunque todavia no exista un Registro formal para esa fecha.
   const choferesConServicioFuturo = users
     .filter((u) => u.estado === "ACTIVO" && u.proximoServicioFecha)
@@ -602,7 +602,7 @@ export const computeDriverDocumentAlerts = (documents, users, now = new Date(), 
         ...(propio ? {} : { link: `/choferes/${d.usuarioId}` }),
         date: d.fechaScadenza,
         // Grupo del chofer (Milano Nord/Sud/Roma/etc) - para poder filtrar por zona en
-        // Resumen > Diario (ver DIARIO_ZONA_OPTIONS en DailySummaryPage.jsx). null si el
+        // Resumen > Diario (ver DIARIO_ZONA_OPTIONS en el resumen diario, ya retirado). null si el
         // chofer no tiene grupo cargado.
         grupo: user?.grupo ?? null,
       };

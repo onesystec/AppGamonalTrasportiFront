@@ -6,7 +6,6 @@ import { NotificationsProvider } from "../../context/NotificationsContext";
 // Recursos Humanos no aparece: no se ve desde GMNL (el servidor tambien lo bloquea).
 const MODULOS = [
   { to: "/", label: "Inicio", end: true },
-  { to: "/resumen", label: "Resumen" },
   { to: "/records", label: "Registros" },
   {
     to: "/finanzas",

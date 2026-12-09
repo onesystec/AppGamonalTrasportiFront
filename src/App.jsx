@@ -48,9 +48,6 @@ const SeguimientoPage = lazy(() => import("./pages/map/SeguimientoPage").then((m
 const PuntoEncuentroPage = lazy(() => import("./pages/map/PuntoEncuentroPage").then((m) => ({ default: m.PuntoEncuentroPage })));
 const AreaCPage = lazy(() => import("./pages/finanzas/AreaCPage").then((m) => ({ default: m.AreaCPage })));
 const MecanicaPage = lazy(() => import("./pages/mecanica/MecanicaPage").then((m) => ({ default: m.MecanicaPage })));
-const DailySummaryPage = lazy(() =>
-  import("./pages/notifications/DailySummaryPage").then((m) => ({ default: m.DailySummaryPage })),
-);
 const SettingsPage = lazy(() => import("./pages/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const ProfilePage = lazy(() => import("./pages/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })));
 const ServicioDesdeTextoPage = lazy(() =>
@@ -290,7 +287,7 @@ function App() {
             <Route element={<RrhhGuard />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/resumen" element={<RoleOnly privileged><DailySummaryPage /></RoleOnly>} />
+              <Route path="/resumen" element={<Navigate to="/" replace />} />
               <Route path="/cronologia-vehicular" element={<CronologiaVehicularPage />} />
               <Route path="/mis-horas" element={<MisHorasPage />} />
               <Route path="/trabajos-adicionales" element={<TrabajosAdicionalesPage />} />

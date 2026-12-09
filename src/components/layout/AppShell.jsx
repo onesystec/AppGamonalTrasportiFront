@@ -69,22 +69,6 @@ const HomeIcon = (props) => (
   </svg>
 );
 
-const ChecklistIcon = (props) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    {...props}
-  >
-    <rect x="4" y="4" width="16" height="16" rx="2.5" />
-    <path d="M8 10.5l1.8 1.8L13.5 8.5" />
-    <path d="M8 16h8" />
-  </svg>
-);
-
 const ListIcon = (props) => (
   <svg
     viewBox="0 0 24 24"
@@ -511,7 +495,6 @@ const AppShellContent = () => {
               {isPrivileged ? (
                 <>
                   <SidebarNavTab to="/" label="Inicio" icon={HomeIcon} compact={compact} />
-                  <SidebarNavTab to="/resumen" label="Resumen" icon={ChecklistIcon} compact={compact} />
                   <SidebarNavTab to="/records" label="Registros" icon={ListIcon} compact={compact} />
                   <SidebarNavTab to="/finanzas" label="Finanzas" icon={WalletIcon} compact={compact} />
                 </>
@@ -682,7 +665,6 @@ const AppShellContent = () => {
         {isPrivileged ? (
           <>
             <BottomNavTab to="/" label="Inicio" icon={HomeIcon} />
-            <BottomNavTab to="/resumen" label="Resumen" icon={ChecklistIcon} />
             <BottomNavTab to="/records" label="Registros" icon={ListIcon} />
           </>
         ) : isRrhh ? (
