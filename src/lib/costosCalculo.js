@@ -204,6 +204,7 @@ const BASE_PRECIO = {
   KM: (p) => `por distancia, ~${num(p.km, 0)} km`,
   REFERENCIA: (p) => `~${num(p.km, 0)} km × ${num(p.eurKm * 100, 2)} c€/km (tarifa de referencia, concesionaria sin identificar)`,
   UNICO: () => "promedio de las barreras",
+  TIPICO: (p) => `caseta suelta: ~${num(p.km, 0)} km × ${num(p.eurKm * 100, 2)} c€/km de ${p.concesionaria}, clase ${p.clase}${p.verificado === false ? " (tarifa sin confirmar)" : ""}`,
   DEFECTO: () => "valor supuesto, todavia no hay datos",
 };
 const sentido = { IDA: "Ida", VUELTA: "Vuelta" };
