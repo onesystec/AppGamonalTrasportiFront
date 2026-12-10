@@ -100,18 +100,18 @@ export const PeajesTarifarioModal = ({ onClose }) => {
                     <div className="flex items-start justify-between gap-3">
                       <span className="min-w-0 font-medium text-ink-50">{o.nombre}</span>
                       <span className="shrink-0 text-ink-100">
-                        A {num(o.A * 100, 2)} · B {num(o.B * 100, 2)} c€/km
+                        {o.fijo != null ? `${formatCurrency(o.fijo)} fijo por barrera` : `A ${num(o.A * 100, 2)} · B ${num(o.B * 100, 2)} c€/km`}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-ink-400">
                       {o.montanaA ? `Montana: A ${num(o.montanaA * 100, 2)} · B ${num(o.montanaB * 100, 2)}. ` : ""}
                       {o.fuente}
-                      {o.verificado ? "" : " · TODAVIA SIN CONFIRMAR"}
+                      {o.verificado ? "" : " · APROXIMADO, SIN CONFIRMAR"}
                     </p>
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 text-[11px] leading-snug text-ink-400">Las demas concesionarias usan, por ahora, la tarifa de Autostrade per l'Italia como referencia.</p>
+              <p className="mt-1 text-[11px] leading-snug text-ink-400">Las casetas sin concesionaria identificada usan la tarifa de Autostrade per l'Italia como referencia.</p>
 
               <h3 className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-ink-400">Tramos vistos ({tramos.length})</h3>
               {tramos.length === 0 ? (

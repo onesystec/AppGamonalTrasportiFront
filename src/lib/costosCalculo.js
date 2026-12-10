@@ -200,6 +200,7 @@ const calculoManual = (field, scoped) => {
 const BASE_PRECIO = {
   TRAMO: (p) => `promedio de ${p.n} avisos de ese tramo`,
   OFICIAL: (p) => `~${num(p.km, 0)} km × ${num(p.eurKm * 100, 2)} c€/km de ${p.concesionaria}, clase ${p.clase}${p.verificado === false ? " (tarifa sin confirmar)" : ""}`,
+  FIJO: (p) => `tarifa fija por barrera de ${p.concesionaria}${p.verificado === false ? " (valor aproximado, sin confirmar)" : ""}`,
   KM: (p) => `por distancia, ~${num(p.km, 0)} km`,
   REFERENCIA: (p) => `~${num(p.km, 0)} km × ${num(p.eurKm * 100, 2)} c€/km (tarifa de referencia, concesionaria sin identificar)`,
   UNICO: () => "promedio de las barreras",
