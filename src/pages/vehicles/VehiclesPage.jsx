@@ -646,6 +646,11 @@ export const VehiclesPage = () => {
           <h1 className="text-[28px] font-semibold tracking-tight text-ink-50">Vehículos</h1>
           <p className="mt-1 text-[14px] text-ink-300">Gestiona y monitorea tu flota en tiempo real.</p>
         </div>
+        {vehicles?.some((v) => v.gestionadoEnGmnl) ? (
+          <p className="max-w-xs text-[13px] text-ink-300">
+            La flota se gestiona en GMNL Logistic: los vehículos nuevos y las bajas se hacen allí y llegan aquí solos.
+          </p>
+        ) : (
         <div className="flex flex-wrap gap-2">
           {user?.cargo === "OWNER" && (
             <Button variant="ghost" className="!w-auto px-5" onClick={handleSyncFromVelocity} loading={syncing}>
@@ -656,6 +661,7 @@ export const VehiclesPage = () => {
             <Button className="!w-auto px-5">+ Nuevo vehículo</Button>
           </Link>
         </div>
+        )}
       </div>
 
       {syncMessage && <Alert variant="success">{syncMessage}</Alert>}
