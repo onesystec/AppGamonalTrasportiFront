@@ -97,6 +97,7 @@ const VehicleDocumentField = ({
   dateValue,
   onDateChange,
   dateDisabled = false,
+  fileDisabled = false,
 }) => {
   const hasDoc = Boolean(url) || Boolean(fileName);
   return (
@@ -116,12 +117,18 @@ const VehicleDocumentField = ({
           <span className="text-[14px] text-ink-50">Sin subir</span>
         )
       ) : (
-        <label className="mt-1 flex cursor-pointer items-center justify-between gap-2 rounded-lg glass-input px-3 py-2 text-[13px] text-ink-50 hover:bg-line/10">
-          <span className="truncate">
-            {fileName ?? (url ? "Reemplazar archivo" : "Subir archivo")}
+        fileDisabled ? (
+          <span className="mt-1 block rounded-lg glass-input px-3 py-2 text-[13px] text-ink-300 opacity-70" title="Se sube en GMNL Logistic">
+            {url ? "Viene de GMNL Logistic" : "Se sube en GMNL Logistic"}
           </span>
-          <input type="file" accept="application/pdf" className="hidden" onChange={onFileChange} />
-        </label>
+        ) : (
+          <label className="mt-1 flex cursor-pointer items-center justify-between gap-2 rounded-lg glass-input px-3 py-2 text-[13px] text-ink-50 hover:bg-line/10">
+            <span className="truncate">
+              {fileName ?? (url ? "Reemplazar archivo" : "Subir archivo")}
+            </span>
+            <input type="file" accept="application/pdf" className="hidden" onChange={onFileChange} />
+          </label>
+        )
       )}
 
       <div className="mt-2 border-t border-line/10 pt-2">
@@ -368,8 +375,8 @@ export const VehicleDetailPage = () => {
             <Alert>{saveError}</Alert>
             {vehicle.gestionadoEnGmnl && (
               <Alert variant="warning">
-                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa, el combustible y los vencimientos se
-                cambian allí y llegan aquí solos. Aquí solo se editan el área, el grupo, la categoría, el Área C, el Mapa y los archivos.
+                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa, el combustible, los vencimientos y los
+                documentos (Libretto y Seguro) se cambian allí y llegan aquí solos. Aquí solo se editan el área, el grupo, la categoría, el Área C y el Mapa.
               </Alert>
             )}
 
@@ -499,6 +506,7 @@ export const VehicleDetailPage = () => {
                   dateValue={form.rTecnica}
                   onDateChange={handleChange("rTecnica")}
                   dateDisabled={vehicle.gestionadoEnGmnl}
+                  fileDisabled={vehicle.gestionadoEnGmnl}
                 />
                 <VehicleDocumentField
                   label="Assicurazione"
@@ -510,6 +518,7 @@ export const VehicleDetailPage = () => {
                   dateValue={form.poliza}
                   onDateChange={handleChange("poliza")}
                   dateDisabled={vehicle.gestionadoEnGmnl}
+                  fileDisabled={vehicle.gestionadoEnGmnl}
                 />
               </div>
             </div>
