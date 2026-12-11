@@ -106,13 +106,13 @@ export const DriverDetailPage = () => {
   const isPrivileged = user?.cargo === "OWNER" || user?.cargo === "ADMIN";
   // Recursos Humanos edita la ficha del chofer (datos, estado, vehiculo) pero no su cargo, nivel ni areas.
   const isRrhh = user?.cargo === "RRHH";
-  // Persona enlazada con GMNL Logistic (GMNL manda en el personal): datos personales, estado y contrasena se cambian alla.
-  const gmnl = Boolean(driver?.gestionadoEnGmnl);
-  const gmnlLabel = (texto) => (gmnl ? `${texto} (se cambia en GMNL Logistic)` : texto);
   const canView = isPrivileged || isRrhh;
   const { refresh: refreshDrivers } = useDataRefresh("drivers");
 
   const [driver, setDriver] = useState(null);
+  // Persona enlazada con GMNL Logistic (GMNL manda en el personal): datos personales, estado y contrasena se cambian alla.
+  const gmnl = Boolean(driver?.gestionadoEnGmnl);
+  const gmnlLabel = (texto) => (gmnl ? `${texto} (se cambia en GMNL Logistic)` : texto);
   const [form, setForm] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [editing, setEditing] = useState(false);
