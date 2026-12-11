@@ -269,6 +269,9 @@ const DetalleChofer = ({ fila, month, reglas, onClose, onCategoriaSaved }) => {
 
 // ---------------------------------------------------------------------------------------------- pagina
 
+// El importe que de verdad se paga (driver.total, del servidor) manda sobre el que arma la pantalla: asi todo el sistema suma lo mismo.
+const conPagoReal = (calc, driver) => (driver.pagoPorCategoria && Number.isFinite(Number(driver.total)) ? { ...calc, resultado: Number(driver.total) } : calc);
+
 export const ResumenChoferesPage = () => {
   const { user } = useAuth();
   const isPrivileged = canManageFinance(user);
@@ -339,7 +342,8 @@ export const ResumenChoferesPage = () => {
         manual,
         servicios: svc,
         cargando: !svc,
-        calc: calcularCategoria(driver, manual ?? {}, svc),
+        // Desde Octubre 2026 lo que se paga lo calcula el servidor (el mismo calculo por categoria + los trabajos adicionales aprobados): se muestra ese importe.
+        calc: conPagoReal(calcularCategoria(driver, manual ?? {}, svc), driver),
       };
     });
   }, [data, categorias, servicios, usuarios]);

@@ -117,7 +117,16 @@ const ServiceList = ({ servicios, reglas, location, marcarAparte = false }) =>
           </span>
           <div className="min-w-0 text-[12px] text-ink-300">
             {!pagaPorKm({ fechaServicio: s.fecha }) && <HorasEstadoChip estado={s.horasEstado} className="mr-1.5" />}
-            {payCalcText(s, reglas)}
+            {s.pagoPorCategoria ? (
+              <span title={`Cálculo antiguo de este servicio: ${formatCurrency(s.totalAntiguo ?? s.total)}`}>
+                Parte del pago por categoría: {formatCurrency(s.pagoBase)}
+                {s.pagoReperibilidad > 0 && ` + ${formatCurrency(s.pagoReperibilidad)} de reperibilità`}
+                {s.pagoEspera > 0 && ` + ${formatCurrency(s.pagoEspera)} de espera`}
+                <span className="ml-1.5 text-ink-400">(antes {formatCurrency(s.totalAntiguo ?? s.total)})</span>
+              </span>
+            ) : (
+              payCalcText(s, reglas)
+            )}
             {s.modo === "KM" && s.kmFuente !== "SIN_DATO" && s.kmFuente !== "TRASPASO_SIN_KM" && (
               <span className="ml-1.5 rounded bg-line/10 px-1.5 py-0.5 text-[10px] text-ink-400">
                 {kmSourceLabel(s.kmFuente)}
@@ -270,8 +279,8 @@ const DesglosePago = ({ driver, onVerCalculo }) => {
               </div>
             ))}
             <div className="flex items-center justify-between gap-3 border-t border-line/20 bg-line/[0.06] px-4 py-3">
-              <span className="text-[13px] font-semibold text-ink-50">Total a pagar</span>
-              <span className="text-[16px] font-bold text-ink-50">{formatCurrency(driver.total)}</span>
+              <span className="text-[13px] font-semibold text-ink-50">{driver.pagoPorCategoria ? "Total del cálculo antiguo" : "Total a pagar"}</span>
+              <span className="text-[16px] font-bold text-ink-50">{formatCurrency(driver.totalAntiguo ?? driver.total)}</span>
             </div>
           </>
         )}
@@ -457,7 +466,7 @@ const DriverDetail = ({ driver, month, reglas, location, velocidades, onVelocida
         <details className="group overflow-hidden rounded-xl border border-line/10">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-line/[0.05] px-4 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-ink-300 hover:text-ink-100">
             <span>
-              Cálculo antiguo <span className="ml-1 normal-case tracking-normal text-ink-400">(desglose por servicio · {formatCurrency(driver.total)})</span>
+              Cálculo antiguo <span className="ml-1 normal-case tracking-normal text-ink-400">(solo referencia · desglose por servicio · {formatCurrency(driver.totalAntiguo ?? driver.total)})</span>
             </span>
             <ChevronDownIcon className="h-4 w-4 transition-transform group-open:rotate-180" />
           </summary>
@@ -701,7 +710,17 @@ export const PagosChoferesPage = () => {
     }
   };
 
-  const onCategoriaSaved = (driverId, row) => setCategorias((prev) => ({ ...prev, [driverId]: row }));
+  // Lo ajustado a mano en el calculo por categoria cambia lo que se paga: se vuelve a pedir el pago del mes (lista, totales y servicios del chofer).
+  const [versionPago, setVersionPago] = useState(0);
+  const onCategoriaSaved = (driverId, row) => {
+    setCategorias((prev) => ({ ...prev, [driverId]: row }));
+    getPagosChoferesRequest({ month })
+      .then((pagos) => {
+        setData(pagos);
+        setVersionPago((v) => v + 1);
+      })
+      .catch((err) => setError(parseApiError(err).message));
+  };
 
   // El chofer ve su pago dentro de "Mis horas".
   if (!isPrivileged) return <Navigate to="/mis-horas" replace />;
@@ -887,7 +906,7 @@ export const PagosChoferesPage = () => {
 
                 {selected ? (
                   <DriverDetail
-                    key={`${selected.driverId}-${month}`}
+                    key={`${selected.driverId}-${month}-${versionPago}`}
                     driver={selected}
                     month={month}
                     reglas={data.reglas}
@@ -942,8 +961,8 @@ export const PagosChoferesPage = () => {
                   </div>
                 ))}
                 <div className="flex items-center justify-between gap-3 border-t border-line/20 bg-line/[0.06] px-4 py-3">
-                  <span className="text-[13px] font-semibold text-ink-50">Total a pagar</span>
-                  <span className="text-[15px] font-bold text-ink-50">{formatCurrency(info.driver.total)}</span>
+                  <span className="text-[13px] font-semibold text-ink-50">{info.driver.pagoPorCategoria ? "Total del cálculo antiguo" : "Total a pagar"}</span>
+                  <span className="text-[15px] font-bold text-ink-50">{formatCurrency(info.driver.totalAntiguo ?? info.driver.total)}</span>
                 </div>
               </div>
             )}
@@ -955,7 +974,9 @@ export const PagosChoferesPage = () => {
                 </div>
               </>
             )}
-            <p className="mb-2.5 text-[12px] font-semibold uppercase tracking-wide text-ink-400">Reglas de pago vigentes</p>
+            <p className="mb-2.5 text-[12px] font-semibold uppercase tracking-wide text-ink-400">
+              {data.reglas?.pagoPorCategoria ? "Reglas del cálculo antiguo por servicio (solo referencia: lo que se paga es el cálculo por categoría)" : "Reglas de pago vigentes"}
+            </p>
             <PayRulesCard reglas={data.reglas} variant="stacked" />
           </InfoModal>
         </>

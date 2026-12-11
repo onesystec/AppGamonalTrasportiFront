@@ -39,8 +39,15 @@ const detalleDe = (r, pagoReal) => (pagoReal && pagoReal.meses.has(monthKey(r.fe
 const calculoKm = (scoped, pagoReal) => {
   const t = tarifaReciente(scoped, pagoReal);
   const reglas = ["Cada servicio entregado se paga por los km de su circuito (o los km que fijo la oficina)."];
-  if (t?.kmBloque) reglas.push(`Cada ${num(t.kmBloque, 0)} km valen ${eur(t.kmBloqueDiaEur)} si salen de dia y ${eur(t.kmBloqueNocheEur)} si salen de noche.`);
-  if (t?.tiempoRutaHastaKm)
+  if (t?.pagoPorCategoria) {
+    const c = t.categoria ?? {};
+    reglas.length = 0;
+    reglas.push(
+      `Desde Octubre 2026 se paga por categoría (Junior, Senior o Master según los km del mes de cada chofer): conducción = km ÷ factor (85, 90 o 95) x ${eur(c.conduccionEur ?? 10)}, más los bonos de disponibilidad y productividad y lo que la oficina ajuste a mano.`,
+      "El pago del mes de cada chofer se reparte entre sus servicios según sus km: así cada servicio suma lo que de verdad se paga."
+    );
+  } else if (t?.kmBloque) reglas.push(`Cada ${num(t.kmBloque, 0)} km valen ${eur(t.kmBloqueDiaEur)} si salen de dia y ${eur(t.kmBloqueNocheEur)} si salen de noche.`);
+  if (t?.tiempoRutaHastaKm && !t?.pagoPorCategoria)
     reglas.push(`Los servicios cortos (menos de ${num(t.tiempoRutaHastaKm, 0)} km) se pagan por el tiempo de ruta: ${eur(t.horaDiaEur)} la hora de dia y ${eur(t.horaNocheEur)} de noche.`);
   reglas.push("Un viaje con varios servicios se paga una sola vez, en el servicio principal.");
 
@@ -52,7 +59,9 @@ const calculoKm = (scoped, pagoReal) => {
     const esDia = d.franja !== "NOCHE";
     const franja = esDia ? "de dia" : "de noche";
     let formula = `${num(d.km)} km pagados`;
-    if (tm && d.km > 0) {
+    if (tm?.pagoPorCategoria) {
+      formula = `${num(d.km)} km: parte del pago por categoría de su chofer (conducción + bonos)${d.totalAntiguo != null ? ` · antes ${eur(d.totalAntiguo)}` : ""}`;
+    } else if (tm && d.km > 0) {
       if (d.tiempoRuta) {
         const tarifaHora = esDia ? tm.horaDiaEur : tm.horaNocheEur;
         if (Math.abs(d.horasManejo * tarifaHora - d.base) < 0.05)
