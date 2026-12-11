@@ -411,9 +411,9 @@ export const VehicleDetailPage = () => {
             <Alert>{saveError}</Alert>
             {vehicle.gestionadoEnGmnl && (
               <Alert variant="warning">
-                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa, el combustible, los vencimientos, la foto,
-                los documentos (Libretto, Seguro, Bollo...), los km y los datos de la ficha se cambian allí y llegan aquí solos. Aquí solo se
-                editan el área, el grupo, la categoría, el Área C y el Mapa.
+                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa, el combustible, la categoría de consumo,
+                los vencimientos, la foto, los documentos (Libretto, Seguro, Bollo...), los km y los datos de la ficha se cambian allí y llegan
+                aquí solos. Aquí solo se editan el área, el grupo, el Área C y el Mapa.
               </Alert>
             )}
 
@@ -480,20 +480,30 @@ export const VehicleDetailPage = () => {
                   error={fieldErrors.empresa?.[0]}
                 />
               )}
-              <SearchableSelect
-                id="categoria"
-                label="Categoria de consumo (para estimar carburante)"
-                placeholder="Elige la categoria del vehiculo"
-                options={CATEGORIA_VEHICULO_OPTIONS}
-                value={form.categoria}
-                onChange={(v) => setField("categoria", v)}
-                error={fieldErrors.categoria?.[0]}
-              />
-              {vehicle.gestionadoEnGmnl && vehicle.combustible ? (
+              {vehicle.gestionadoEnGmnl ? (
+                <TextField
+                  id="categoria"
+                  label="Categoria de consumo (se elige en GMNL Logistic)"
+                  value={CATEGORIA_VEHICULO_OPTIONS.find((o) => o.value === form.categoria)?.label ?? "Sin indicar en GMNL"}
+                  disabled
+                  readOnly
+                />
+              ) : (
+                <SearchableSelect
+                  id="categoria"
+                  label="Categoria de consumo (para estimar carburante)"
+                  placeholder="Elige la categoria del vehiculo"
+                  options={CATEGORIA_VEHICULO_OPTIONS}
+                  value={form.categoria}
+                  onChange={(v) => setField("categoria", v)}
+                  error={fieldErrors.categoria?.[0]}
+                />
+              )}
+              {vehicle.gestionadoEnGmnl ? (
                 <TextField
                   id="combustible"
-                  label="Combustible (benzina o diesel)"
-                  value={COMBUSTIBLE_VEHICULO_OPTIONS.find((o) => o.value === form.combustible)?.label ?? form.combustible ?? ""}
+                  label="Combustible (se elige en GMNL Logistic)"
+                  value={COMBUSTIBLE_VEHICULO_OPTIONS.find((o) => o.value === form.combustible)?.label ?? "Sin indicar en GMNL"}
                   disabled
                   readOnly
                 />
