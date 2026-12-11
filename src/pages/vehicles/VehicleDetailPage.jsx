@@ -368,8 +368,8 @@ export const VehicleDetailPage = () => {
             <Alert>{saveError}</Alert>
             {vehicle.gestionadoEnGmnl && (
               <Alert variant="warning">
-                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa y los vencimientos se cambian allí y
-                llegan aquí solos. Aquí se editan el área, el grupo, la categoría, el combustible, el Área C, el Mapa y los archivos.
+                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa, el combustible y los vencimientos se
+                cambian allí y llegan aquí solos. Aquí solo se editan el área, el grupo, la categoría, el Área C, el Mapa y los archivos.
               </Alert>
             )}
 
@@ -445,15 +445,25 @@ export const VehicleDetailPage = () => {
                 onChange={(v) => setField("categoria", v)}
                 error={fieldErrors.categoria?.[0]}
               />
-              <SearchableSelect
-                id="combustible"
-                label="Combustible (benzina o diesel)"
-                placeholder="Elige el combustible que usa"
-                options={COMBUSTIBLE_VEHICULO_OPTIONS}
-                value={form.combustible}
-                onChange={(v) => setField("combustible", v)}
-                error={fieldErrors.combustible?.[0]}
-              />
+              {vehicle.gestionadoEnGmnl && vehicle.combustible ? (
+                <TextField
+                  id="combustible"
+                  label="Combustible (benzina o diesel)"
+                  value={COMBUSTIBLE_VEHICULO_OPTIONS.find((o) => o.value === form.combustible)?.label ?? form.combustible ?? ""}
+                  disabled
+                  readOnly
+                />
+              ) : (
+                <SearchableSelect
+                  id="combustible"
+                  label="Combustible (benzina o diesel)"
+                  placeholder="Elige el combustible que usa"
+                  options={COMBUSTIBLE_VEHICULO_OPTIONS}
+                  value={form.combustible}
+                  onChange={(v) => setField("combustible", v)}
+                  error={fieldErrors.combustible?.[0]}
+                />
+              )}
             </div>
 
             <label className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-ink-200">
