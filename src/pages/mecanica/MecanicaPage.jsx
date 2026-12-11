@@ -167,7 +167,9 @@ export const MecanicaPage = () => {
   // Cuenta los km del GPS del vehiculo elegido: al abrirlo (y despues de guardar el tagliando) se piden los dias que faltan y, mientras queden, se
   // vuelve a pedir cada pocos segundos hasta completar.
   const [gpsTick, setGpsTick] = useState(0);
-  const hasBase = Boolean(selectedVehicle?.fechaLecturaBase);
+  // Con GMNL los km (odometro y proximo service) los manda GMNL: aqui no se cuentan por GPS ni se cargan a mano.
+  const enGmnl = Boolean(selectedVehicle?.kmEnGmnl);
+  const hasBase = Boolean(selectedVehicle?.fechaLecturaBase) && !enGmnl;
   useEffect(() => {
     if (!selectedId || !hasBase) {
       setGps({ loading: false, estado: null, pendientes: 0 });
@@ -338,6 +340,23 @@ export const MecanicaPage = () => {
                   </Alert>
                 )}
 
+                {enGmnl ? (
+                  <div className="rounded-2xl border border-line/10 bg-line/[0.04] px-4 py-3.5">
+                    <span className="block text-[12px] uppercase tracking-wide text-ink-400">KM actual (de GMNL Logistic)</span>
+                    <span className="block text-[28px] font-semibold leading-tight text-ink-50">
+                      {selectedVehicle.kmActual != null ? km(selectedVehicle.kmActual) : "-"}
+                    </span>
+                    <span className="block text-[13px] text-ink-300">
+                      {selectedVehicle.kmUltimoMantenimiento != null
+                        ? `Tagliando de referencia: ${km(selectedVehicle.kmUltimoMantenimiento)} km`
+                        : "GMNL todavia no manda el proximo service de este vehiculo"}
+                    </span>
+                    <p className="mt-1.5 text-[12px] text-ink-400">
+                      Los km y el proximo service de este vehiculo se cargan en GMNL Logistic y llegan aqui solos. Los km de los servicios no cambian.
+                    </p>
+                  </div>
+                ) : (
+                  <>
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <TextField
                     id="kmUltimoMantenimiento"
@@ -425,6 +444,8 @@ export const MecanicaPage = () => {
                 <Button type="submit" loading={saving} className="sm:w-auto sm:px-8">
                   {corrigiendo ? "Guardar correccion" : "Guardar tagliando"}
                 </Button>
+                  </>
+                )}
 
                 <div className="border-t border-line/10 pt-5">
                   <h3 className="mb-3 text-[13px] font-medium uppercase tracking-wide text-ink-400">

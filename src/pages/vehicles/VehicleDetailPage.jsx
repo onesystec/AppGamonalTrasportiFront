@@ -158,6 +158,39 @@ const VehicleDocumentField = ({
   );
 };
 
+// Ficha del vehiculo que llega de GMNL Logistic (solo lectura) y el chofer habitual estimado con la cronologia vehicular.
+const FichaGmnl = ({ vehicle }) => {
+  const habitual = vehicle.choferHabitual;
+  const datos = [
+    ["Marca", vehicle.marca],
+    ["Tipo", vehicle.tipo],
+    ["Año", vehicle.anio],
+    ["VIN / telaio", vehicle.vin],
+    ["Codigo interno", vehicle.codigo],
+    ["Fecha de compra", vehicle.fechaCompra ? formatDate(vehicle.fechaCompra) : null],
+    ["Titular", vehicle.titular],
+    ["Compañia del seguro", vehicle.companiaSeguro],
+    ["Estado de la cobertura", vehicle.estadoCobertura],
+    ["Nota del estado", vehicle.estadoNota],
+    ["Km actual (GMNL)", vehicle.kmActual != null ? `${Math.round(vehicle.kmActual).toLocaleString("es-AR")} km` : null],
+  ].filter(([, valor]) => valor !== null && valor !== undefined && valor !== "");
+  return (
+    <div className="mt-6 border-t border-line/10 pt-6">
+      <h3 className="mb-4 text-[13px] font-medium uppercase tracking-wide text-ink-400">Datos de GMNL Logistic</h3>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {datos.map(([label, value]) => (
+          <VehicleStat key={label} label={label} value={String(value)} />
+        ))}
+        <VehicleStat
+          label="Chofer habitual (estimado)"
+          value={habitual ? `${habitual.nombre} · ${habitual.dias} ${habitual.dias === 1 ? "dia" : "dias"} de uso en los ultimos ${habitual.ventanaDias} dias` : null}
+        />
+      </div>
+      {vehicle.notas && <p className="mt-3 whitespace-pre-line text-[13px] text-ink-300">{vehicle.notas}</p>}
+    </div>
+  );
+};
+
 export const VehicleDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -336,7 +369,10 @@ export const VehicleDetailPage = () => {
           {!editing && <VehicleStatusBadge status={vehicle.estado} />}
         </div>
 
-        {editing && (
+        {editing && vehicle.gestionadoEnGmnl && (
+          <p className="mt-4 text-center text-[12px] text-ink-400 sm:text-left">La foto se cambia en GMNL Logistic y llega aqui sola.</p>
+        )}
+        {editing && !vehicle.gestionadoEnGmnl && (
           <div className="mt-4 flex flex-col items-center gap-2 sm:items-start">
             <label className="flex w-fit cursor-pointer items-center gap-2 rounded-full glass-input px-4 py-2 text-[13px] font-medium text-ink-50 hover:bg-line/10">
               <span className="truncate">
@@ -375,8 +411,9 @@ export const VehicleDetailPage = () => {
             <Alert>{saveError}</Alert>
             {vehicle.gestionadoEnGmnl && (
               <Alert variant="warning">
-                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa, el combustible, los vencimientos y los
-                documentos (Libretto y Seguro) se cambian allí y llegan aquí solos. Aquí solo se editan el área, el grupo, la categoría, el Área C y el Mapa.
+                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa, el combustible, los vencimientos, la foto,
+                los documentos (Libretto, Seguro, Bollo...), los km y los datos de la ficha se cambian allí y llegan aquí solos. Aquí solo se
+                editan el área, el grupo, la categoría, el Área C y el Mapa.
               </Alert>
             )}
 
@@ -560,9 +597,17 @@ export const VehicleDetailPage = () => {
                 dateLabel="Vence poliza"
                 dateValue={vehicle.poliza}
               />
+              {vehicle.gestionadoEnGmnl && (
+                <>
+                  <VehicleDocumentField label="Bollo" url={vehicle.bolloUrl} editing={false} dateLabel="Vence bollo" dateValue={vehicle.bolloVence} />
+                  <VehicleDocumentField label="Otro documento" url={vehicle.otroDocUrl} editing={false} dateLabel="Vence" dateValue={vehicle.otroDocVence} />
+                </>
+              )}
             </div>
           </div>
         )}
+
+        {!editing && vehicle.gestionadoEnGmnl && <FichaGmnl vehicle={vehicle} />}
 
         {!editing && (user?.cargo === "OWNER" || user?.cargo === "ADMIN") && <VehicleSpeedingSection vehicleId={vehicle.id} />}
       </GlassCard>
