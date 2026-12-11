@@ -106,6 +106,9 @@ export const DriverDetailPage = () => {
   const isPrivileged = user?.cargo === "OWNER" || user?.cargo === "ADMIN";
   // Recursos Humanos edita la ficha del chofer (datos, estado, vehiculo) pero no su cargo, nivel ni areas.
   const isRrhh = user?.cargo === "RRHH";
+  // Persona enlazada con GMNL Logistic (GMNL manda en el personal): datos personales, estado y contrasena se cambian alla.
+  const gmnl = Boolean(driver?.gestionadoEnGmnl);
+  const gmnlLabel = (texto) => (gmnl ? `${texto} (se cambia en GMNL Logistic)` : texto);
   const canView = isPrivileged || isRrhh;
   const { refresh: refreshDrivers } = useDataRefresh("drivers");
 
@@ -172,9 +175,10 @@ export const DriverDetailPage = () => {
 
     const ROLE_FIELDS = ["responsableTipo", "areasPermitidas", "nivelChofer"];
     const RRHH_FIELDS = ["nombre", "apellido", "numeroCelular", "fechaNacimiento", "estado"];
+    const GMNL_FIELDS = ["nombre", "apellido", "correoElectronico", "numeroCelular", "fechaNacimiento", "estado", "direccion"];
     const payload = Object.fromEntries(
       Object.entries(form).filter(
-        ([key, value]) => value !== "" && !ROLE_FIELDS.includes(key) && (!isRrhh || RRHH_FIELDS.includes(key))
+        ([key, value]) => value !== "" && !ROLE_FIELDS.includes(key) && (!isRrhh || RRHH_FIELDS.includes(key)) && !(gmnl && GMNL_FIELDS.includes(key))
       )
     );
     // El nivel se puede quitar (null). Sub-rol y areas del Responsable solo las define un Admin.
@@ -264,7 +268,7 @@ export const DriverDetailPage = () => {
         </BackLink>
         {!editing && (
           <div className="flex items-center gap-2">
-            {driver.id !== user.id && !isRrhh && (
+            {driver.id !== user.id && !isRrhh && !gmnl && (
               <button
                 type="button"
                 aria-label="Eliminar chofer"
@@ -356,11 +360,17 @@ export const DriverDetailPage = () => {
         ) : (
           <form className="mt-8 flex flex-col gap-5" onSubmit={handleSave}>
             <Alert>{saveError}</Alert>
+            {gmnl && (
+              <p className="rounded-xl bg-accent-500/10 px-4 py-3 text-[13px] text-ink-200">
+                Esta persona se gestiona en GMNL Logistic: nombre, correo, celular, fecha de nacimiento, estado, contraseña, documentos y foto se cambian allá y llegan solos. Aquí se editan cargo, área, grupo, nivel y lo operativo. Lo que subas aquí (documentos o foto) se guarda también en GMNL.
+              </p>
+            )}
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <TextField
                 id="nombre"
-                label="Nombre"
+                label={gmnlLabel("Nombre")}
+                disabled={gmnl}
                 value={form.nombre}
                 onChange={handleChange("nombre")}
                 error={fieldErrors.nombre?.[0]}
@@ -368,7 +378,8 @@ export const DriverDetailPage = () => {
               />
               <TextField
                 id="apellido"
-                label="Apellido"
+                label={gmnlLabel("Apellido")}
+                disabled={gmnl}
                 value={form.apellido}
                 onChange={handleChange("apellido")}
                 error={fieldErrors.apellido?.[0]}
@@ -376,18 +387,19 @@ export const DriverDetailPage = () => {
               />
               <TextField
                 id="correoElectronico"
-                label={isRrhh ? "Correo electronico (solo la oficina lo cambia)" : "Correo electronico"}
+                label={gmnl ? gmnlLabel("Correo electronico") : isRrhh ? "Correo electronico (solo la oficina lo cambia)" : "Correo electronico"}
                 type="email"
                 value={form.correoElectronico}
                 onChange={handleChange("correoElectronico")}
                 error={fieldErrors.correoElectronico?.[0]}
-                disabled={isRrhh}
+                disabled={isRrhh || gmnl}
                 title={isRrhh ? "Solo la oficina puede cambiar el correo: es con lo que se accede a la cuenta" : undefined}
                 required
               />
               <TextField
                 id="numeroCelular"
-                label="Numero de celular"
+                label={gmnlLabel("Numero de celular")}
+                disabled={gmnl}
                 type="tel"
                 value={form.numeroCelular}
                 onChange={handleChange("numeroCelular")}
@@ -416,6 +428,9 @@ export const DriverDetailPage = () => {
                   error={fieldErrors.grupo?.[0]}
                 />
               )}
+              {gmnl ? (
+                <TextField id="estado" label={gmnlLabel("Estado de la cuenta")} value={estadoLabel(form.estado)} disabled onChange={() => {}} />
+              ) : (
               <SearchableSelect
                 id="estado"
                 label="Estado de la cuenta"
@@ -425,9 +440,11 @@ export const DriverDetailPage = () => {
                 onChange={(v) => setField("estado", v)}
                 error={fieldErrors.estado?.[0]}
               />
+              )}
               <TextField
                 id="fechaNacimiento"
-                label="Fecha de nacimiento"
+                label={gmnlLabel("Fecha de nacimiento")}
+                disabled={gmnl}
                 type="date"
                 value={form.fechaNacimiento}
                 onChange={handleChange("fechaNacimiento")}
@@ -550,6 +567,7 @@ export const DriverDetailPage = () => {
 
       <CuentaChoferCard
         driver={driver}
+        gestionadoEnGmnl={gmnl}
         isAdmin={user.cargo === "OWNER"}
         onUpdated={(updated) => {
           setDriver(updated);

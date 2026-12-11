@@ -27,7 +27,7 @@ const Fila = ({ label, value, copy = true }) => (
 
 // Cuenta de acceso del chofer: su usuario y la app, para mandarselos por WhatsApp.
 // La contrasena actual no se puede ver (se guarda cifrada): el Admin puede poner una nueva y mandarla.
-export const CuentaChoferCard = ({ driver, isAdmin, onUpdated }) => {
+export const CuentaChoferCard = ({ driver, isAdmin, onUpdated, gestionadoEnGmnl = false }) => {
   const [password, setPassword] = useState("");
   const [enviable, setEnviable] = useState(""); // la contrasena recien guardada, para incluirla en el mensaje
   const [saving, setSaving] = useState(false);
@@ -95,7 +95,7 @@ export const CuentaChoferCard = ({ driver, isAdmin, onUpdated }) => {
           <WhatsappIcon />
           {enviable ? "Enviar usuario y contraseña" : "Enviar acceso por WhatsApp"}
         </a>
-        {isAdmin && !abierto && (
+        {isAdmin && !abierto && !gestionadoEnGmnl && (
           <Button variant="ghost" className="sm:w-auto sm:px-6" onClick={() => { setAbierto(true); setError(""); }}>
             Cambiar contraseña
           </Button>
@@ -130,7 +130,10 @@ export const CuentaChoferCard = ({ driver, isAdmin, onUpdated }) => {
         </div>
       )}
 
-      {!isAdmin && (
+      {gestionadoEnGmnl && (
+        <p className="mt-4 text-[12px] text-ink-400">La contraseña se crea en GMNL Logistic (ficha de la persona &gt; Apps): GMNL manda usuario y contraseña al responsable que elijas.</p>
+      )}
+      {!isAdmin && !gestionadoEnGmnl && (
         <p className="mt-4 text-[12px] text-ink-400">Solo el Admin puede cambiar contraseñas y crear cuentas.</p>
       )}
     </GlassCard>

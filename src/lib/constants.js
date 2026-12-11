@@ -241,6 +241,8 @@ export const TIPO_DOCUMENTO_OPTIONS = [
   { value: "PASSAPORTO", label: "Passaporto" },
   { value: "SOGGIORNO", label: "Permesso di soggiorno" },
   { value: "TREDICESIMA_QUATTORDICESIMA", label: "13ma/14ma" },
+  { value: "TESSERA_SANITARIA", label: "Tessera sanitaria" },
+  { value: "OTRO_DOCUMENTO", label: "Otro documento" },
 ];
 
 export const TIPO_DOCUMENTO_LABELS = Object.fromEntries(
