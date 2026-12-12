@@ -660,14 +660,16 @@ export const DriversPage = () => {
           <h1 className="text-[28px] font-semibold tracking-tight text-ink-50">Choferes</h1>
           <p className="mt-1 text-[14px] text-ink-300">Gestiona y monitorea a tu equipo en tiempo real.</p>
         </div>
-        {/* Las cuentas las crea solo el Admin. Con GMNL Logistic mandando en el personal, se crean alla. */}
-        {user?.cargo === "OWNER" && !drivers?.some((d) => d.gestionadoEnGmnl) && (
-          <Link to="/choferes/new" state={{ backgroundLocation: location }}>
-            <Button className="!w-auto px-5">+ Nuevo chofer</Button>
-          </Link>
-        )}
-        {drivers?.some((d) => d.gestionadoEnGmnl) && (
-          <p className="max-w-xs text-right text-[12px] text-ink-400">El personal se crea y se edita en GMNL Logistic (Trabajadores). Aquí llega solo.</p>
+        {/* Crean choferes el Admin y el Responsable. */}
+        {(user?.cargo === "OWNER" || user?.cargo === "ADMIN") && (
+          <div className="flex flex-col items-end gap-1">
+            <Link to="/choferes/new" state={{ backgroundLocation: location }}>
+              <Button className="!w-auto px-5">+ Nuevo chofer</Button>
+            </Link>
+            {drivers?.some((d) => d.gestionadoEnGmnl) && (
+              <p className="max-w-xs text-right text-[12px] text-ink-400">Las personas enlazadas con GMNL Logistic se editan allá.</p>
+            )}
+          </div>
         )}
       </div>
 

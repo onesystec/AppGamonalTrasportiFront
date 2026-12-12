@@ -29,8 +29,8 @@ const INITIAL_FORM = {
 export const NewDriverPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  // Las cuentas las crea solo el Admin (el backend tambien lo exige).
-  const isAdmin = user?.cargo === "OWNER";
+  // Crean choferes el Admin y el Responsable (el backend tambien lo exige).
+  const puedeCrear = user?.cargo === "OWNER" || user?.cargo === "ADMIN";
   const { refresh: refreshDrivers } = useDataRefresh("drivers");
 
   const [form, setForm] = useState(INITIAL_FORM);
@@ -69,7 +69,7 @@ export const NewDriverPage = () => {
     }
   };
 
-  if (!isAdmin) return <Navigate to="/choferes" replace />;
+  if (!puedeCrear) return <Navigate to="/choferes" replace />;
 
   return (
     <SlideOverPanel closeTo="/choferes">
