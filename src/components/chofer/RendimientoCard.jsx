@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { nivelLabel } from "../../lib/roles";
+import { TelecamaraIcon } from "./TelecamaraIcon";
 import { MesSelector } from "./MesSelector";
 import { AlertTriangleIcon, CameraIcon, CheckCircleIcon, ChevronRightIcon, RouteIcon, ShieldIcon, TrendIcon } from "../ui/icons";
 
@@ -207,11 +208,20 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
           className={clsx("relative overflow-hidden", multaAlerta && "estilo-multa")}
         >
           {/* Multa enviada por la oficina: destello de telecámara sobre toda la tarjeta. */}
-          {multaAlerta && <span aria-hidden="true" className="camara-flash pointer-events-none absolute inset-0 bg-white" />}
+          {multaAlerta && (
+            <span
+              aria-hidden="true"
+              className="camara-flash pointer-events-none absolute inset-0"
+              style={{ background: "radial-gradient(circle at 76% 42%, #ffffff 0%, rgba(255,255,255,0.92) 30%, rgba(255,255,255,0.5) 65%, rgba(255,255,255,0.25) 100%)" }}
+            />
+          )}
           {estilo != null ? (
             <>
-              <span className="text-[30px] font-semibold leading-none" style={{ color: `hsl(${styleHsl})` }}>
-                {estilo}%
+              <span className="-my-3 flex items-center justify-between gap-2">
+                <span className="text-[30px] font-semibold leading-none" style={{ color: `hsl(${styleHsl})` }}>
+                  {estilo}%
+                </span>
+                {multaAlerta && <TelecamaraIcon />}
               </span>
               <ProgressBar pct={estilo} color={styleHsl} />
               <span className="text-[12px] font-medium" style={{ color: `hsl(${styleHsl})` }}>
@@ -220,7 +230,10 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
             </>
           ) : (
             <>
-              <span className="text-[30px] font-semibold leading-none text-ink-400">—</span>
+              <span className="-my-3 flex items-center justify-between gap-2">
+                <span className="text-[30px] font-semibold leading-none text-ink-400">—</span>
+                {multaAlerta && <TelecamaraIcon />}
+              </span>
               <span className="text-[12px] text-ink-300">
                 {estiloData?.calculando
                   ? "Calculando tu manejo…"
