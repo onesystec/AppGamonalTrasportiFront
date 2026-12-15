@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ServicioPendienteRow } from "../../components/chofer/ServiciosPendientesCard";
+import { MesSelector } from "../../components/chofer/MesSelector";
 import { StatusPill } from "../../components/chofer/StatusPill";
 import { HorasEstadoChip } from "../../components/horas/HorasEstadoChip";
 import { Alert } from "../../components/ui/Alert";
@@ -135,10 +136,13 @@ const Stat = ({ label, value, tone }) => (
 // Todos los servicios del chofer, ordenados para el celular: primero lo pendiente (con su boton para resolverlo)
 // y despues el historial en un acordeon por mes. Es el contenido de la pantalla "Mis servicios" y tambien del modal del
 // dashboard (`showTitle` false). El formulario de cierre (`actions.modal`) lo dibuja quien lo usa.
-export const MisServiciosContent = ({ records, error, actions, showTitle = true }) => {
-  const { pending, months, stats } = useMemo(() => {
-    const list = records ?? [];
+export const MisServiciosContent = ({ records, error, actions, showTitle = true, month = null, onMonthChange }) => {
+  const { pending, months, stats, otrosPendientes } = useMemo(() => {
+    const all = records ?? [];
+    // Con `month` (modal del dashboard) solo se ve ese mes; lo pendiente de otros meses se avisa aparte.
+    const list = month ? all.filter((r) => monthKey(r.fechaServicio) === month) : all;
     const pend = list.filter(isPending).sort(sortPending);
+    const otros = month ? all.filter((r) => monthKey(r.fechaServicio) !== month && isPending(r)) : [];
     const pendingIds = new Set(pend.map((r) => r.id));
     // Las paradas de un viaje pendiente se ven dentro de su servicio principal, no por separado.
     const pendingTrips = new Set(pend.filter((r) => r.compactado?.principal).map((r) => r.compactado.id));
@@ -157,12 +161,16 @@ export const MisServiciosContent = ({ records, error, actions, showTitle = true 
     return {
       pending: pend,
       months: sorted,
+      // Mes mas reciente (que no es el que se ve) con pendientes, para saltar ahi.
+      otrosPendientes: { count: otros.length, month: otros.map((r) => monthKey(r.fechaServicio)).sort().at(-1) ?? null },
       stats: {
         hoy: list.filter((r) => dayKey(r.fechaServicio) === today).length,
         mes: list.filter((r) => monthKey(r.fechaServicio) === today.slice(0, 7)).length,
+        completados: list.filter((r) => r.estado === "CONSEGNATO").length,
+        total: list.length,
       },
     };
-  }, [records]);
+  }, [records, month]);
 
   const currentMonth = dayKey(new Date()).slice(0, 7);
 
@@ -175,15 +183,41 @@ export const MisServiciosContent = ({ records, error, actions, showTitle = true 
         </div>
       )}
 
+      {month && (
+        <div className="flex justify-end">
+          <MesSelector month={month} onChange={onMonthChange} />
+        </div>
+      )}
+
       <div className="grid grid-cols-3 gap-2.5">
         <Stat label="Pendientes" value={pending.length} tone={pending.length > 0 ? "danger" : "success"} />
-        <Stat label="Hoy" value={stats.hoy} />
-        <Stat label="Este mes" value={stats.mes} />
+        {month ? (
+          <>
+            <Stat label="Completados" value={stats.completados} />
+            <Stat label="Del mes" value={stats.total} />
+          </>
+        ) : (
+          <>
+            <Stat label="Hoy" value={stats.hoy} />
+            <Stat label="Este mes" value={stats.mes} />
+          </>
+        )}
       </div>
+
+      {month && otrosPendientes.count > 0 && (
+        <button
+          type="button"
+          onClick={() => onMonthChange(otrosPendientes.month)}
+          className="rounded-xl bg-warning-500/10 px-4 py-2.5 text-left text-[13px] font-medium text-warning-500 transition hover:bg-warning-500/15"
+        >
+          Tienes {otrosPendientes.count} {otrosPendientes.count === 1 ? "pendiente" : "pendientes"} en otros meses · Ver →
+        </button>
+      )}
 
       <Alert>{error}</Alert>
 
       <Acordeon
+        key={`pend-${month}`}
         title="Pendientes"
         count={pending.length}
         badge={pending.length === 0 ? "Todo al día" : null}
@@ -214,11 +248,11 @@ export const MisServiciosContent = ({ records, error, actions, showTitle = true 
       </Acordeon>
 
       {months.length === 0 && pending.length === 0 && (
-        <p className="px-1 text-[14px] text-ink-300">Todavía no tienes servicios.</p>
+        <p className="px-1 text-[14px] text-ink-300">{month ? "No hay servicios en este mes." : "Todavía no tienes servicios."}</p>
       )}
 
       {months.map(([key, items]) => (
-        <Acordeon key={key} title={monthLabel(key)} count={items.length} defaultOpen={key === currentMonth}>
+        <Acordeon key={key} title={monthLabel(key)} count={items.length} defaultOpen={Boolean(month) || key === currentMonth}>
           <div className="flex flex-col divide-y divide-line/10">
             {groupTrips(items).map((group) =>
               group.trip && group.services.length > 1 ? (

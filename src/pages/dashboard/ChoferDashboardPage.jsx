@@ -166,7 +166,7 @@ export const ChoferDashboardPage = () => {
       <RendimientoModal open={metaOpen} month={month} monthLabel={monthName} progress={progress} onDismiss={() => setMetaOpen(false)} />
 
       <SheetModal open={serviciosOpen} title="Mis servicios" onDismiss={() => setServiciosOpen(false)} wide>
-        <MisServiciosContent records={records} error="" actions={actions} showTitle={false} />
+        <MisServiciosContent records={records} error="" actions={actions} showTitle={false} month={month} onMonthChange={changeMonth} />
       </SheetModal>
 
       {actions.modal}
