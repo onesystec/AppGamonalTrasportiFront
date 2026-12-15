@@ -181,7 +181,6 @@ export const ChoferDashboardPage = () => {
         open={estiloOpen}
         month={month}
         monthLabel={monthName}
-        estilo={estilo}
         multas={multas}
         onMultasChanged={() => listMyMultasRequest().then(setMultas).catch(() => {})}
         onDismiss={() => setEstiloOpen(false)}
