@@ -970,6 +970,32 @@ html {
 }
 
 
+/* "Sin sustentar" en rojo (chofer): emergencia. Parpadeo fuerte del fondo, halo que se expande, temblor y texto que alterna rojo/blanco. */
+@keyframes sin-sustentar-flash {
+  0%, 100% { background-color: rgba(220, 38, 38, 0.12); border-color: rgba(248, 113, 113, 0.9); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  50% { background-color: rgba(220, 38, 38, 0.97); border-color: rgba(254, 202, 202, 1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0), 0 0 34px 6px rgba(239, 68, 68, 0.85); }
+}
+@keyframes sin-sustentar-texto {
+  0%, 100% { color: #f87171; }
+  50% { color: #ffffff; }
+}
+@keyframes sin-sustentar-temblor {
+  0%, 82%, 100% { transform: translateX(0) rotate(0); }
+  86% { transform: translateX(-4px) rotate(-0.8deg); }
+  90% { transform: translateX(4px) rotate(0.8deg); }
+  94% { transform: translateX(-3px) rotate(-0.5deg); }
+  97% { transform: translateX(3px) rotate(0.5deg); }
+}
+.sin-sustentar-alarma {
+  animation: sin-sustentar-flash 0.8s ease-in-out infinite, sin-sustentar-temblor 2.4s ease-in-out infinite;
+  border-width: 2px;
+}
+.alarma-texto { animation: sin-sustentar-texto 0.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sin-sustentar-alarma { animation: none; background-color: rgba(220, 38, 38, 0.95); border-color: #fecaca; }
+  .alarma-texto { animation: none; color: #ffffff; }
+}
+
 /* ================= Vista dentro de GMNL (solo lectura) =================
    Modulos arriba, compactos, y el submenu del modulo activo pegado debajo en su mismo color. Colores de GMNL. */
 html[data-gmnl] { --gmnl-bg: #f3f6f9; --gmnl-card: #ffffff; --gmnl-ink: #0f1f33; --gmnl-mute: #4a5c70; --gmnl-line: #d5dde6; --gmnl-gp: #0b2a4a; }

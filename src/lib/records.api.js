@@ -117,7 +117,9 @@ export const ajustarKmViajeRequest = (compactadoId, { reparto, nota }) =>
 
 // Registros sin sustentar del propio chofer: peajes y carburante de sus servicios hechos que nadie subio ni declaro.
 // { registros, servicios }.
-export const getSinSustentarRequest = () => api.get("/records/sin-sustentar").then((res) => res.data.data);
+// Con `month` (AAAA-MM): { registros, servicios } de ese mes y `otrosMeses` con lo que queda sin sustentar en los demas.
+export const getSinSustentarRequest = (month) =>
+  api.get("/records/sin-sustentar", { params: { month } }).then((res) => res.data.data);
 
 // Circuito del servicio (o del viaje) para verlo en un mapa: { circuito, puntos: [{ tipo, nombre, lat, lng }], geometria }.
 // recalcular (solo el Admin): vuelve a calcular el circuito guardado con el calculo de rutas actual.

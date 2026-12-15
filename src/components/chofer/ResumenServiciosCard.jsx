@@ -1,5 +1,4 @@
 import clsx from "clsx";
-import { Link } from "react-router-dom";
 import { CalendarIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, RouteIcon } from "../ui/icons";
 
 const XCircleIcon = (props) => (
@@ -41,8 +40,20 @@ const Tile = ({ label, value, tone, icon: Icon }) => {
   );
 };
 
-export const ResumenServiciosCard = ({ counts }) => (
-  <section className="glass-surface rounded-3xl p-5 sm:p-7">
+// Toda la tarjeta es un boton: al tocarla se abre el modal con todos los servicios (pendientes e historial).
+export const ResumenServiciosCard = ({ counts, onOpen }) => (
+  <section
+    role="button"
+    tabIndex={0}
+    onClick={onOpen}
+    onKeyDown={(e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onOpen();
+      }
+    }}
+    className="glass-surface cursor-pointer rounded-3xl p-5 transition active:scale-[0.995] sm:p-7"
+  >
     <h2 className="flex items-center gap-3 text-[20px] font-semibold text-ink-50">
       <RouteIcon className="h-6 w-6 text-accent-400" />
       Mis servicios
@@ -55,15 +66,12 @@ export const ResumenServiciosCard = ({ counts }) => (
       <Tile label="Cancelados" value={counts.cancelados} tone="red" icon={XCircleIcon} />
     </div>
 
-    <Link
-      to="/mis-servicios"
-      className="mt-4 flex items-center justify-between gap-3 text-[14px] font-medium text-accent-400 hover:text-accent-300"
-    >
+    <span className="mt-4 flex items-center justify-between gap-3 text-[14px] font-medium text-accent-400">
       <span className="flex items-center gap-2.5">
         <ClockIcon className="h-5 w-5" />
-        Ver historial completo &rarr;
+        Ver todos mis servicios &rarr;
       </span>
       <ChevronRightIcon className="h-5 w-5 text-ink-400" />
-    </Link>
+    </span>
   </section>
 );

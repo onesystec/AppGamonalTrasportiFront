@@ -133,33 +133,9 @@ const Stat = ({ label, value, tone }) => (
 );
 
 // Todos los servicios del chofer, ordenados para el celular: primero lo pendiente (con su boton para resolverlo)
-// y despues el historial en un acordeon por mes.
-export const MisServiciosPage = () => {
-  const [records, setRecords] = useState(null);
-  const [error, setError] = useState("");
-
-  const load = useCallback(() => {
-    setError("");
-    listRecordsRequest()
-      .then(setRecords)
-      .catch((err) => setError(parseApiError(err).message));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  // Al cerrar un servicio con "Guardar y salir" la lista se actualiza sola.
-  const { version: recordsVersion } = useDataRefresh("records");
-  const seenRecordsVersion = useRef(recordsVersion);
-  useEffect(() => {
-    if (seenRecordsVersion.current === recordsVersion) return;
-    seenRecordsVersion.current = recordsVersion;
-    load();
-  }, [recordsVersion, load]);
-
-  const actions = useCerrarServicio(load);
-
+// y despues el historial en un acordeon por mes. Es el contenido de la pantalla "Mis servicios" y tambien del modal del
+// dashboard (`showTitle` false). El formulario de cierre (`actions.modal`) lo dibuja quien lo usa.
+export const MisServiciosContent = ({ records, error, actions, showTitle = true }) => {
   const { pending, months, stats } = useMemo(() => {
     const list = records ?? [];
     const pend = list.filter(isPending).sort(sortPending);
@@ -188,17 +164,16 @@ export const MisServiciosPage = () => {
     };
   }, [records]);
 
-  if (error && !records) return <Alert>{error}</Alert>;
-  if (!records) return <PageLoader />;
-
   const currentMonth = dayKey(new Date()).slice(0, 7);
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-[26px] font-semibold tracking-tight text-ink-50">Mis servicios</h1>
-        <p className="mt-0.5 text-[13px] text-ink-300">Lo pendiente primero, y tu historial por mes.</p>
-      </div>
+      {showTitle && (
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-tight text-ink-50">Mis servicios</h1>
+          <p className="mt-0.5 text-[13px] text-ink-300">Lo pendiente primero, y tu historial por mes.</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-2.5">
         <Stat label="Pendientes" value={pending.length} tone={pending.length > 0 ? "danger" : "success"} />
@@ -255,8 +230,43 @@ export const MisServiciosPage = () => {
           </div>
         </Acordeon>
       ))}
-
-      {actions.modal}
     </div>
+  );
+};
+
+export const MisServiciosPage = () => {
+  const [records, setRecords] = useState(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    listRecordsRequest()
+      .then(setRecords)
+      .catch((err) => setError(parseApiError(err).message));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Al cerrar un servicio con "Guardar y salir" la lista se actualiza sola.
+  const { version: recordsVersion } = useDataRefresh("records");
+  const seenRecordsVersion = useRef(recordsVersion);
+  useEffect(() => {
+    if (seenRecordsVersion.current === recordsVersion) return;
+    seenRecordsVersion.current = recordsVersion;
+    load();
+  }, [recordsVersion, load]);
+
+  const actions = useCerrarServicio(load);
+
+  if (error && !records) return <Alert>{error}</Alert>;
+  if (!records) return <PageLoader />;
+
+  return (
+    <>
+      <MisServiciosContent records={records} error={error} actions={actions} />
+      {actions.modal}
+    </>
   );
 };

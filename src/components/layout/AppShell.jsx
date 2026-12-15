@@ -677,10 +677,8 @@ const AppShellContent = () => {
         ) : (
           <>
             <BottomNavTab to="/" label="Hoy" icon={HomeIcon} />
-            <BottomNavTab to="/mis-horas" label="Mis horas" icon={ClockIcon} />
             <BottomNavTab to="/calendario" label="Calendario" icon={CalendarIcon} />
             <BottomNavTab to="/finanzas" label="Mis cargos" icon={WalletIcon} />
-            <BottomNavTab to="/mis-servicios" label="Mis servicios" icon={ListIcon} />
           </>
         )}
         {(isPrivileged || isRrhh) && <BottomNavTab to="/choferes" label="Choferes" icon={UsersIcon} />}

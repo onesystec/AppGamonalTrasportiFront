@@ -12,8 +12,9 @@ export const getMyProgressRequest = (month) =>
   api.get(`${BASE}/mi-progreso`, { params: { month } }).then((res) => res.data.data);
 
 // Estilo de manejo (OneSystec) de los ultimos 30 dias: { puntaje, dias, vehiculos } o null si no hay datos.
-export const getMyDrivingStyleRequest = () =>
-  api.get(`${BASE}/mi-estilo-manejo`).then((res) => res.data.data.estilo);
+// Con `month` (AAAA-MM): solo los servicios de ese mes; sin el, los ultimos 30 dias.
+export const getMyDrivingStyleRequest = (month) =>
+  api.get(`${BASE}/mi-estilo-manejo`, { params: { month } }).then((res) => res.data.data.estilo);
 
 // Oficina: { month, metas, items: [{ id, nombre, apellido, nivel, meta, km, porcentaje, ... }] }.
 export const listDriversProgressRequest = (month) =>

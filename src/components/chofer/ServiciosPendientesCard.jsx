@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Alert } from "../ui/Alert";
 import { CameraPickButton } from "../ui/CameraPickButton";
+import { SheetModal } from "../ui/SheetModal";
 import { Spinner } from "../ui/Spinner";
 import {
   CalendarIcon,
@@ -15,7 +16,6 @@ import {
   TruckIcon,
   UserIcon,
 } from "../ui/icons";
-import { TruckArt } from "./illustrations";
 import { StatusPill } from "./StatusPill";
 import { ViajeStops } from "./ViajeStops";
 import { formatDateTime } from "../../lib/format";
@@ -195,77 +195,30 @@ export const ServicioPendienteRow = ({ service, opening, uploading, error, onClo
   );
 };
 
-// Tarjeta principal del dashboard del chofer: solo los servicios que le piden algo (terminarlos, cargar horas,
-// declarar peajes o carburante), con el boton para resolverlos a la vista. Lo ya resuelto vive en Mis servicios.
-export const ServiciosPendientesCard = ({ services, limit = 4, openingId, uploadingId, errors, onClose, onUpload }) => {
-  const enServicio = services.some((s) => s.estado === "IN_CONSEGNA" || s.estado === "RITIRATO");
-  const shown = services.slice(0, limit);
-
-  return (
-    <section className="glass-surface relative overflow-hidden rounded-3xl p-5 sm:p-7">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-6 top-2 h-40 w-72 text-accent-400 opacity-[0.3] [mask-image:linear-gradient(to_left,black_35%,transparent)] sm:opacity-40"
-      >
-        <TruckArt className="h-full w-full" />
-      </div>
-
-      <div className="relative">
-        <span
-          className={clsx(
-            "inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-medium",
-            enServicio
-              ? "bg-success-500/15 text-success-500"
-              : services.length > 0
-                ? "bg-warning-500/20 text-warning-500"
-                : "bg-success-500/15 text-success-500"
-          )}
-        >
-          <span
-            className={clsx(
-              "h-2 w-2 rounded-full",
-              enServicio ? "bg-success-500" : services.length > 0 ? "bg-warning-500" : "bg-success-500"
-            )}
-          />
-          {enServicio ? "En servicio" : services.length > 0 ? "Con pendientes" : "Todo al día"}
-        </span>
-
-        <h2 className="mt-3 text-[22px] font-semibold leading-tight text-ink-50">
-          Mis servicios pendientes
-          {services.length > 0 && <span className="ml-2 text-[16px] font-medium text-ink-400">({services.length})</span>}
-        </h2>
-
-        {services.length === 0 ? (
-          <p className="mt-4 flex items-center gap-2 text-[14px] text-ink-300">
-            <CheckCircleIcon className="h-5 w-5 shrink-0 text-success-500" />
-            No tienes nada pendiente: servicios, horas, peajes y carburante al día.
-          </p>
-        ) : (
-          <div className="mt-4 flex flex-col divide-y divide-line/10">
-            {shown.map((service) => (
-              <div key={service.id} className="py-5 first:pt-0 last:pb-0">
-                <ServicioPendienteRow
-                  service={service}
-                  opening={openingId === service.id}
-                  uploading={uploadingId === service.id}
-                  error={errors[service.id]}
-                  onClose={onClose(service.id)}
-                  onUpload={onUpload(service.id)}
-                />
-              </div>
-            ))}
+// Contenido del modal "Mis servicios pendientes": los servicios que le piden algo al chofer (terminarlos, cargar horas, declarar
+// peajes o carburante) con el boton para resolverlos. Lo ya resuelto vive en Mis servicios.
+export const ServiciosPendientesModal = ({ open, services, openingId, uploadingId, errors, onClose, onUpload, onDismiss }) => (
+  <SheetModal open={open} title="Mis servicios pendientes" count={services.length} onDismiss={onDismiss}>
+    {services.length === 0 ? (
+      <p className="flex items-center gap-2 text-[14px] text-ink-300">
+        <CheckCircleIcon className="h-5 w-5 shrink-0 text-success-500" />
+        No tienes nada pendiente: servicios, horas, peajes y carburante al día.
+      </p>
+    ) : (
+      <div className="flex flex-col divide-y divide-line/10">
+        {services.map((service) => (
+          <div key={service.id} className="py-5 first:pt-0 last:pb-0">
+            <ServicioPendienteRow
+              service={service}
+              opening={openingId === service.id}
+              uploading={uploadingId === service.id}
+              error={errors[service.id]}
+              onClose={onClose(service.id)}
+              onUpload={onUpload(service.id)}
+            />
           </div>
-        )}
-
-        {services.length > limit && (
-          <Link
-            to="/mis-servicios"
-            className="mt-4 inline-block text-[14px] font-medium text-accent-400 hover:text-accent-300"
-          >
-            Ver los {services.length} pendientes &rarr;
-          </Link>
-        )}
+        ))}
       </div>
-    </section>
-  );
-};
+    )}
+  </SheetModal>
+);

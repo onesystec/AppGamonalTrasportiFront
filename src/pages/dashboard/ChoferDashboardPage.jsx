@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MancatoBanner } from "../../components/chofer/MancatoBanner";
 import { RendimientoCard } from "../../components/chofer/RendimientoCard";
+import { RendimientoModal } from "../../components/chofer/RendimientoModal";
 import { ResumenServiciosCard } from "../../components/chofer/ResumenServiciosCard";
-import { ServiciosPendientesCard } from "../../components/chofer/ServiciosPendientesCard";
+import { ServiciosPendientesModal } from "../../components/chofer/ServiciosPendientesCard";
 import { RecepcionPaqueteCard } from "../../components/horas/RecepcionPaqueteCard";
 import { Alert } from "../../components/ui/Alert";
+import { SheetModal } from "../../components/ui/SheetModal";
 import { GlassCard } from "../../components/ui/GlassCard";
 import { PageLoader } from "../../components/ui/PageLoader";
 import { useDataRefresh } from "../../context/DataRefreshContext";
@@ -12,9 +14,15 @@ import { useCerrarServicio } from "../../hooks/useCerrarServicio";
 import { parseApiError } from "../../lib/api";
 import { computeMyServiceCounts } from "../../lib/dashboardStats";
 import { desdeCorte } from "../../lib/fechasCorte";
+import { currentMonth } from "../../lib/finanzas";
+import { useT } from "../../i18n/index.jsx";
 import { isPending, sortPending } from "../../lib/pendientes";
 import { getSinSustentarRequest, listRecordsRequest } from "../../lib/records.api";
+import { MisServiciosContent } from "../servicios/MisServiciosPage";
 import { getMyDrivingStyleRequest, getMyProgressRequest } from "../../lib/metas.api";
+
+// Mes (AAAA-MM) de Roma de una fecha: el mismo criterio que el servidor.
+const romeMonth = (value) => new Date(value).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" }).slice(0, 7);
 
 export const ChoferDashboardPage = () => {
   const [records, setRecords] = useState(null);
@@ -22,25 +30,49 @@ export const ChoferDashboardPage = () => {
   const [progress, setProgress] = useState(null);
   const [estilo, setEstilo] = useState(null);
   const [sinSustentar, setSinSustentar] = useState(null);
+  const [pendientesOpen, setPendientesOpen] = useState(false);
+  const [metaOpen, setMetaOpen] = useState(false);
+  const [serviciosOpen, setServiciosOpen] = useState(false);
+
+  // Mes que muestra "Mi rendimiento" (meta, km, estilo de manejo y sin sustentar): el actual o el que elija con < >.
+  const [month, setMonth] = useState(currentMonth);
+  const monthRef = useRef(month);
+
+  // Lo que depende del mes. Si se cambia de mes antes de que llegue una respuesta, la vieja se descarta.
+  const loadMonth = useCallback((m) => {
+    const apply = (setter) => (value) => {
+      if (monthRef.current === m) setter(value);
+    };
+    // La meta es un extra: si falla, el resto del dashboard se ve igual.
+    getMyProgressRequest(m)
+      .then(apply(setProgress))
+      .catch(() => {});
+    // Registros sin sustentar (peajes y carburante): tambien un extra, no frena el resto.
+    getSinSustentarRequest(m)
+      .then(apply(setSinSustentar))
+      .catch(() => {});
+    // El estilo de manejo viene del GPS y puede tardar: va aparte para no demorar el resto de la tarjeta.
+    getMyDrivingStyleRequest(m)
+      .then(apply(setEstilo))
+      .catch(() => {});
+  }, []);
+
+  const changeMonth = (m) => {
+    monthRef.current = m;
+    setProgress(null);
+    setSinSustentar(null);
+    setEstilo(null);
+    setMonth(m);
+    loadMonth(m);
+  };
 
   const load = useCallback(() => {
     setError("");
     listRecordsRequest()
       .then(setRecords)
       .catch((err) => setError(parseApiError(err).message));
-    // La meta es un extra: si falla, el resto del dashboard se ve igual.
-    getMyProgressRequest()
-      .then(setProgress)
-      .catch(() => {});
-    // Registros sin sustentar (peajes y carburante): tambien un extra, no frena el resto.
-    getSinSustentarRequest()
-      .then(setSinSustentar)
-      .catch(() => {});
-    // El estilo de manejo viene del GPS y puede tardar: va aparte para no demorar el resto de la tarjeta.
-    getMyDrivingStyleRequest()
-      .then(setEstilo)
-      .catch(() => {});
-  }, []);
+    loadMonth(monthRef.current);
+  }, [loadMonth]);
 
   useEffect(() => {
     load();
@@ -66,8 +98,9 @@ export const ChoferDashboardPage = () => {
     const id = setInterval(() => {
       tries += 1;
       if (tries > 15) return clearInterval(id);
-      getMyDrivingStyleRequest()
-        .then(setEstilo)
+      const m = monthRef.current;
+      getMyDrivingStyleRequest(m)
+        .then((value) => monthRef.current === m && setEstilo(value))
         .catch(() => {});
       return undefined;
     }, 20000);
@@ -75,13 +108,17 @@ export const ChoferDashboardPage = () => {
   }, [calculandoEstilo]);
 
   const actions = useCerrarServicio(load);
+  const t = useT();
+  const monthName = t(`month.${Number(month.slice(5, 7))}`).replace(/^./, (c) => c.toUpperCase());
 
   if (error) return <Alert>{error}</Alert>;
 
   if (!records) return <PageLoader />;
 
-  // Solo lo que le pide algo: terminar el servicio, cargar horas, declarar peajes o carburante.
-  const pendingServices = records.filter(isPending).sort(sortPending);
+  // Solo lo que le pide algo: terminar el servicio, cargar horas, declarar peajes o carburante. Los del mes que se esta viendo.
+  const pendingServices = records
+    .filter((r) => isPending(r) && romeMonth(r.fechaServicio) === month)
+    .sort(sortPending);
   // Servicios que otro chofer no pudo terminar y se le asignaron a este: falta la hora de recepcion.
   const awaitingReception = records.filter(
     (r) => r.origen && !r.traspasoHora && r.estado !== "ANNULLATO" && desdeCorte(r.fechaServicio)
@@ -100,20 +137,37 @@ export const ChoferDashboardPage = () => {
         </GlassCard>
       )}
 
-      <ServiciosPendientesCard
+      <RendimientoCard
+        month={month}
+        onMonthChange={changeMonth}
+        progress={progress}
+        estilo={estilo}
+        sinSustentar={sinSustentar}
+        pendientes={pendingServices.length}
+        onOpenPendientes={() => setPendientesOpen(true)}
+        onOpenMeta={() => setMetaOpen(true)}
+      />
+
+      <ResumenServiciosCard counts={myServiceCounts} onOpen={() => setServiciosOpen(true)} />
+
+      <MancatoBanner />
+
+      <ServiciosPendientesModal
+        open={pendientesOpen}
         services={pendingServices}
         openingId={actions.openingId}
         uploadingId={actions.uploadingId}
         errors={actions.errors}
         onClose={actions.onClose}
         onUpload={actions.onUpload}
+        onDismiss={() => setPendientesOpen(false)}
       />
 
-      <RendimientoCard progress={progress} estilo={estilo} sinSustentar={sinSustentar} />
+      <RendimientoModal open={metaOpen} month={month} monthLabel={monthName} progress={progress} onDismiss={() => setMetaOpen(false)} />
 
-      <ResumenServiciosCard counts={myServiceCounts} />
-
-      <MancatoBanner />
+      <SheetModal open={serviciosOpen} title="Mis servicios" onDismiss={() => setServiciosOpen(false)} wide>
+        <MisServiciosContent records={records} error="" actions={actions} showTitle={false} />
+      </SheetModal>
 
       {actions.modal}
     </div>
