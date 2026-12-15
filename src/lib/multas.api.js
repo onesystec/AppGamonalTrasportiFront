@@ -65,3 +65,10 @@ export const uploadMyMultaComprobanteRequest = (id, file) => {
   formData.append("comprobante", file);
   return api.post(`${BASE}/${id}/comprobante-chofer`, formData).then((res) => res.data.data.multa);
 };
+
+// Chofer: las multas que la oficina le envio (con su PDF). { items }.
+export const listMyMultasRequest = () => api.get(`${BASE}/mias`).then((res) => res.data.data.items);
+
+// Oficina: enviar la multa al chofer (enviar = true) o retirarla (false).
+export const sendMultaToDriverRequest = (id, enviar = true) =>
+  api.post(`${BASE}/${id}/enviar-chofer`, { enviar }).then((res) => res.data.data.multa);

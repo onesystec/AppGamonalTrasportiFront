@@ -19,3 +19,7 @@ export const getMyDrivingStyleRequest = (month) =>
 // Oficina: { month, metas, items: [{ id, nombre, apellido, nivel, meta, km, porcentaje, ... }] }.
 export const listDriversProgressRequest = (month) =>
   api.get(`${BASE}/choferes`, { params: { month } }).then((res) => res.data.data);
+
+// Detalle del estilo de manejo del mes: { incidentes por categoria, excesosVelocidad, ... }.
+export const getMyDrivingDetailRequest = (month) =>
+  api.get(`${BASE}/mi-estilo-manejo/detalle`, { params: { month } }).then((res) => res.data.data);

@@ -59,7 +59,7 @@ const countUntil = (data, estado, cutoff) =>
 
 const LEGEND = [
   ["TRABAJADO", "Trabajado"],
-  ["NO_TRABAJADO", "No trabajado"],
+  ["NO_TRABAJADO", "Sin consegna"],
   ["JUSTIFICADO", "Justificado (aprobado)"],
   ["PERMISO_PENDIENTE", "Permiso en revision"],
   ["DESCANSO", "Dia libre"],
@@ -84,7 +84,7 @@ export const CalendarioChofer = ({ data, prev, selected, onSelect }) => {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
         <Tile label="Trabajados" value={summary.trabajados} tone="green" icon={CheckCircleIcon} goodWhen="up" {...cmp("TRABAJADO")} />
-        <Tile label="No trabajados" value={summary.noTrabajados} tone="red" icon={XIcon} goodWhen="down" {...cmp("NO_TRABAJADO")} />
+        <Tile label="Sin consegna" value={summary.noTrabajados} tone="red" icon={XIcon} goodWhen="down" {...cmp("NO_TRABAJADO")} />
         <Tile label="Justificados" value={summary.justificados} tone="amber" icon={ClockIcon} {...cmp("JUSTIFICADO")} />
         <Tile label="En revision" value={summary.pendientes} tone="blue" icon={CalendarIcon} {...cmp("PERMISO_PENDIENTE")} />
         <Tile label="Dias libres" value={summary.descansos} tone="violet" icon={FileTextIcon} {...cmp("DESCANSO")} />

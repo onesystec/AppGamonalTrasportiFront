@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { nivelLabel } from "../../lib/roles";
 import { MesSelector } from "./MesSelector";
-import { AlertTriangleIcon, CheckCircleIcon, ChevronRightIcon, RouteIcon, ShieldIcon, TrendIcon } from "../ui/icons";
+import { AlertTriangleIcon, CameraIcon, CheckCircleIcon, ChevronRightIcon, RouteIcon, ShieldIcon, TrendIcon } from "../ui/icons";
 
 const km = (value) => `${Math.round(value).toLocaleString("es-AR")} km`;
 
@@ -135,7 +135,7 @@ const ProgressBar = ({ pct, color }) => (
 // registros sin sustentar. `estilo` = { puntaje 1-100, dias, calculando } o null mientras carga o si no hay datos. Sale
 // solo de las jornadas del propio chofer (no del vehiculo entero, que otros tambien manejan). `sinSustentar` =
 // { registros, servicios } (peajes y carburante de servicios hechos que faltan subir o declarar) o null mientras carga.
-export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estiloData, sinSustentar, pendientes = 0, onOpenPendientes, onOpenMeta }) => {
+export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estiloData, sinSustentar, pendientes = 0, multaAlerta = false, onOpenPendientes, onOpenMeta, onOpenEstilo }) => {
   const { meta, km: done = 0, porcentaje, faltan, cumplida, nivel } = progress ?? {};
   const estilo = typeof estiloData?.puntaje === "number" ? Math.round(estiloData.puntaje) : null;
   const goalColor = cumplida ? "142 70% 45%" : "212 90% 60%";
@@ -199,7 +199,15 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
       </button>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <Tile label="Estilo de manejo" icon={ShieldIcon} accent={styleHsl}>
+        <Tile
+          label="Estilo de manejo"
+          icon={multaAlerta ? CameraIcon : ShieldIcon}
+          accent={multaAlerta ? "0 80% 58%" : styleHsl}
+          onClick={onOpenEstilo}
+          className={clsx("relative overflow-hidden", multaAlerta && "estilo-multa")}
+        >
+          {/* Multa enviada por la oficina: destello de telecámara sobre toda la tarjeta. */}
+          {multaAlerta && <span aria-hidden="true" className="camara-flash pointer-events-none absolute inset-0 bg-white" />}
           {estilo != null ? (
             <>
               <span className="text-[30px] font-semibold leading-none" style={{ color: `hsl(${styleHsl})` }}>

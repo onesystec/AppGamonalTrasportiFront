@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MancatoBanner } from "../../components/chofer/MancatoBanner";
 import { MesSelector } from "../../components/chofer/MesSelector";
+import { EstiloManejoModal } from "../../components/chofer/EstiloManejoModal";
 import { RendimientoCard } from "../../components/chofer/RendimientoCard";
 import { RendimientoModal } from "../../components/chofer/RendimientoModal";
 import { ResumenServiciosCard } from "../../components/chofer/ResumenServiciosCard";
@@ -18,6 +19,7 @@ import { desdeCorte } from "../../lib/fechasCorte";
 import { currentMonth } from "../../lib/finanzas";
 import { useT } from "../../i18n/index.jsx";
 import { isPending, sortPending } from "../../lib/pendientes";
+import { listMyMultasRequest } from "../../lib/multas.api";
 import { getSinSustentarRequest, listRecordsRequest } from "../../lib/records.api";
 import { MisServiciosContent } from "../servicios/MisServiciosPage";
 import { getMyDrivingStyleRequest, getMyProgressRequest } from "../../lib/metas.api";
@@ -33,6 +35,9 @@ export const ChoferDashboardPage = () => {
   const [sinSustentar, setSinSustentar] = useState(null);
   const [pendientesOpen, setPendientesOpen] = useState(false);
   const [metaOpen, setMetaOpen] = useState(false);
+  const [estiloOpen, setEstiloOpen] = useState(false);
+  // Multas que la oficina le envio (no dependen del mes).
+  const [multas, setMultas] = useState([]);
   const [serviciosOpen, setServiciosOpen] = useState(false);
 
   // Mes que muestra "Mi rendimiento" (meta, km, estilo de manejo y sin sustentar): el actual o el que elija con < >.
@@ -73,6 +78,10 @@ export const ChoferDashboardPage = () => {
       .then(setRecords)
       .catch((err) => setError(parseApiError(err).message));
     loadMonth(monthRef.current);
+    // Extra: si falla, el resto del dashboard se ve igual.
+    listMyMultasRequest()
+      .then(setMultas)
+      .catch(() => {});
   }, [loadMonth]);
 
   useEffect(() => {
@@ -110,6 +119,8 @@ export const ChoferDashboardPage = () => {
 
   const actions = useCerrarServicio(load);
   const t = useT();
+  // Alerta de multa: hay alguna enviada por la oficina que todavia no esta resuelta (pagada, o descontada si la paga la empresa).
+  const multaAlerta = multas.some((m) => !(m.quienPaga === "A_DESCONTAR" ? m.descontado : m.pagado));
   const monthName = t(`month.${Number(month.slice(5, 7))}`).replace(/^./, (c) => c.toUpperCase());
 
   if (error) return <Alert>{error}</Alert>;
@@ -147,6 +158,8 @@ export const ChoferDashboardPage = () => {
         pendientes={pendingServices.length}
         onOpenPendientes={() => setPendientesOpen(true)}
         onOpenMeta={() => setMetaOpen(true)}
+        onOpenEstilo={() => setEstiloOpen(true)}
+        multaAlerta={multaAlerta}
       />
 
       <ResumenServiciosCard counts={myServiceCounts} onOpen={() => setServiciosOpen(true)} />
@@ -162,6 +175,16 @@ export const ChoferDashboardPage = () => {
         onClose={actions.onClose}
         onUpload={actions.onUpload}
         onDismiss={() => setPendientesOpen(false)}
+      />
+
+      <EstiloManejoModal
+        open={estiloOpen}
+        month={month}
+        monthLabel={monthName}
+        estilo={estilo}
+        multas={multas}
+        onMultasChanged={() => listMyMultasRequest().then(setMultas).catch(() => {})}
+        onDismiss={() => setEstiloOpen(false)}
       />
 
       <RendimientoModal open={metaOpen} month={month} monthLabel={monthName} progress={progress} onDismiss={() => setMetaOpen(false)} />

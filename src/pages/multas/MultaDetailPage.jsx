@@ -26,10 +26,10 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
-import { formatCurrency, formatDateOnly } from "../../lib/format";
+import { formatCurrency, formatDateOnly, formatDateTime } from "../../lib/format";
 import { AREA_LABEL_BY_KEY } from "../../lib/roles";
 import { DATI_ESTADO_OPTIONS, MULTA_ESTADO_BY_VALUE, datiConducenteInfo, gestorLabel, quienPagaLabel, titularLabel } from "../../lib/multas";
-import { deleteMultaRequest, getMultaRequest, updateMultaRequest } from "../../lib/multas.api";
+import { deleteMultaRequest, getMultaRequest, sendMultaToDriverRequest, updateMultaRequest } from "../../lib/multas.api";
 
 // Fecha y hora siempre en hora de Roma (la operacion es ahi), sin importar donde se mire.
 const formatRomeDateTime = (value) =>
@@ -154,6 +154,19 @@ const MultaOficinaDetail = () => {
     }
   };
 
+  // Enviar la multa (con su PDF) al chofer: desde ahi la ve en su app y se le avisa. `enviar` false la retira.
+  const handleEnviar = async (enviar) => {
+    setBusy(true);
+    setActionError("");
+    try {
+      applyUpdate(await sendMultaToDriverRequest(id, enviar));
+    } catch (err) {
+      setActionError(parseApiError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleComprobante = (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -270,6 +283,9 @@ const MultaOficinaDetail = () => {
                 <Fact label="Titular">{titularLabel(multa.titular)}</Fact>
                 <Fact label="Responsable">{gestorLabel(multa.gestor)}</Fact>
                 <Fact label="Area">{AREA_LABEL_BY_KEY[multa.area] ?? "Sin area (solo Admin)"}</Fact>
+                <Fact label="Enviada al chofer">
+                  {multa.enviadaChoferAt ? `Si, el ${formatDateTime(multa.enviadaChoferAt)}` : "No (el chofer no la ve)"}
+                </Fact>
                 <Fact label="Chofer responsable">
                   {multa.driver ? `${multa.driver.nombre} ${multa.driver.apellido}` : "Sin asignar"}
                   {multa.driver && isPrivileged && (
@@ -448,6 +464,20 @@ const MultaOficinaDetail = () => {
                 >
                   <CheckCircleIcon className="h-4 w-4" />
                   {multa.pagado ? "Reabrir (marcar pendiente)" : "Marcar como pagada"}
+                </Button>
+                {multa.enviadaChoferAt ? (
+                  <Button variant="ghost" className="sm:w-auto sm:px-5" disabled={busy} onClick={() => handleEnviar(false)}>
+                    Retirar del chofer
+                  </Button>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  className="sm:w-auto sm:px-5"
+                  disabled={busy || !multa.driver || !multa.multa}
+                  title={!multa.driver ? "Asigna un chofer primero" : !multa.multa ? "Sube el PDF o la foto de la multa primero" : undefined}
+                  onClick={() => handleEnviar(true)}
+                >
+                  {multa.enviadaChoferAt ? "Reenviar al chofer" : "Enviar al chofer"}
                 </Button>
                 <Button className="sm:w-auto sm:px-6" disabled={busy} onClick={() => setEditing(true)}>
                   <PencilIcon className="h-4 w-4" />
