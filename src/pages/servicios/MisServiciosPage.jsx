@@ -2,7 +2,6 @@ import clsx from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ServicioPendienteRow } from "../../components/chofer/ServiciosPendientesCard";
-import { MesSelector } from "../../components/chofer/MesSelector";
 import { StatusPill } from "../../components/chofer/StatusPill";
 import { HorasEstadoChip } from "../../components/horas/HorasEstadoChip";
 import { Alert } from "../../components/ui/Alert";
@@ -135,7 +134,7 @@ const Stat = ({ label, value, tone }) => (
 
 // Todos los servicios del chofer, ordenados para el celular: primero lo pendiente (con su boton para resolverlo)
 // y despues el historial en un acordeon por mes. Es el contenido de la pantalla "Mis servicios" y tambien del modal del
-// dashboard (`showTitle` false). El formulario de cierre (`actions.modal`) lo dibuja quien lo usa.
+// dashboard (`showTitle` false; con `month` solo ese mes, y el selector de mes lo pone el modal en su encabezado). El formulario de cierre (`actions.modal`) lo dibuja quien lo usa.
 export const MisServiciosContent = ({ records, error, actions, showTitle = true, month = null, onMonthChange }) => {
   const { pending, months, stats, otrosPendientes } = useMemo(() => {
     const all = records ?? [];
@@ -180,12 +179,6 @@ export const MisServiciosContent = ({ records, error, actions, showTitle = true,
         <div>
           <h1 className="text-[26px] font-semibold tracking-tight text-ink-50">Mis servicios</h1>
           <p className="mt-0.5 text-[13px] text-ink-300">Lo pendiente primero, y tu historial por mes.</p>
-        </div>
-      )}
-
-      {month && (
-        <div className="flex justify-end">
-          <MesSelector month={month} onChange={onMonthChange} />
         </div>
       )}
 

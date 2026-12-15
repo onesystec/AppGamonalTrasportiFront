@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MancatoBanner } from "../../components/chofer/MancatoBanner";
+import { MesSelector } from "../../components/chofer/MesSelector";
 import { RendimientoCard } from "../../components/chofer/RendimientoCard";
 import { RendimientoModal } from "../../components/chofer/RendimientoModal";
 import { ResumenServiciosCard } from "../../components/chofer/ResumenServiciosCard";
@@ -165,7 +166,13 @@ export const ChoferDashboardPage = () => {
 
       <RendimientoModal open={metaOpen} month={month} monthLabel={monthName} progress={progress} onDismiss={() => setMetaOpen(false)} />
 
-      <SheetModal open={serviciosOpen} title="Mis servicios" onDismiss={() => setServiciosOpen(false)} wide>
+      <SheetModal
+        open={serviciosOpen}
+        title="Mis servicios"
+        onDismiss={() => setServiciosOpen(false)}
+        wide
+        headerExtra={<MesSelector month={month} onChange={changeMonth} />}
+      >
         <MisServiciosContent records={records} error="" actions={actions} showTitle={false} month={month} onMonthChange={changeMonth} />
       </SheetModal>
 
