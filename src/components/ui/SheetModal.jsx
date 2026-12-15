@@ -2,8 +2,8 @@ import clsx from "clsx";
 import { useEffect } from "react";
 
 // Modal del chofer: hoja que sube desde abajo en el celular y se centra en pantallas grandes. Cierra con la X, tocando
-// afuera o con Esc. Los links de adentro abren pantallas que quedan por debajo (z-30), asi que cierra el modal antes de navegar.
-export const SheetModal = ({ open, title, count, onDismiss, wide = false, headerExtra = null, children }) => {
+// afuera o con Esc. `nested` = se abre encima de otro modal. Los links de adentro abren pantallas que quedan por debajo (z-30), asi que cierra el modal antes de navegar.
+export const SheetModal = ({ open, title, count, onDismiss, wide = false, nested = false, headerExtra = null, children }) => {
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (e) => {
@@ -16,7 +16,7 @@ export const SheetModal = ({ open, title, count, onDismiss, wide = false, header
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-4">
+    <div className={clsx("fixed inset-0 flex items-end justify-center sm:items-center sm:p-4", nested ? "z-50" : "z-40")}>
       <button type="button" aria-label="Cerrar" onClick={onDismiss} className="absolute inset-0 bg-backdrop backdrop-blur-sm" />
 
       <div
