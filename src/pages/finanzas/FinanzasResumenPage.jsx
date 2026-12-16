@@ -1,7 +1,7 @@
 import { canConfigureFinance, canManageFinance } from "../../lib/financeAccess";
 import clsx from "clsx";
 import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { CostosChart } from "../../components/finanzas/CostosChart";
 import { MonthSelector } from "../../components/finanzas/MonthSelector";
 import { MancatoKpi } from "../../components/mancato/MancatoKpi";
@@ -28,6 +28,7 @@ import { parseApiError } from "../../lib/api";
 import { COSTO_COLORS, currentMonth, monthName } from "../../lib/finanzas";
 import { getFinanzasResumenRequest } from "../../lib/finanzas.api";
 import { formatCurrency } from "../../lib/format";
+import { MisGastosInicio } from "./MisGastosInicio";
 
 const TONE = {
   danger: { dot: "bg-danger-500 shadow-[0_0_6px_var(--danger-500)]", edge: "border-l-danger-500" },
@@ -264,6 +265,6 @@ const ResumenOficinaPage = () => {
 export const FinanzasResumenPage = () => {
   const { user } = useAuth();
   const isPrivileged = canManageFinance(user);
-  // El chofer no tiene "Resumen" en Mis cargos: entra directo a Combustible (y sin importes de pago).
-  return isPrivileged ? <ResumenOficinaPage /> : <Navigate to="/finanzas/combustible" replace />;
+  // El chofer no tiene "Resumen": en "Mis gastos" ve los tres botones para fotografiar sus comprobantes.
+  return isPrivileged ? <ResumenOficinaPage /> : <MisGastosInicio />;
 };

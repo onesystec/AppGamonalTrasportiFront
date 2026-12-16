@@ -271,6 +271,8 @@ export const MancatoDetailPage = () => {
                 )}
                 <Fact label="Costo">{formatCurrency(mancato.costo)}</Fact>
                 <Fact label="Targa">{mancato.targa}</Fact>
+                {mancato.entrada && <Fact label="Entrada">{mancato.entrada}</Fact>}
+                {mancato.salida && <Fact label="Salida">{mancato.salida}</Fact>}
                 <Fact label="Chofer">
                   {mancato.driver ? `${mancato.driver.nombre} ${mancato.driver.apellido}` : "-"}
                 </Fact>

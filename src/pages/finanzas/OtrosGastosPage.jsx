@@ -23,16 +23,9 @@ import {
   reviewOtroGastoRequest,
   updateOtroGastoRequest,
 } from "../../lib/otrosGastos.api";
+import { CONCEPTOS } from "../../lib/otrosGastos";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
 
-const CONCEPTOS = [
-  { value: "ACEITE", label: "Aceite" },
-  { value: "REFRIGERANTE", label: "Liquido refrigerante" },
-  { value: "LAVADO", label: "Lavado" },
-  { value: "NEUMATICOS", label: "Neumaticos" },
-  { value: "REPUESTO", label: "Repuesto" },
-  { value: "OTRO", label: "Otro" },
-];
 
 const ESTADO = {
   PENDIENTE: { label: "En revision", tone: "bg-warning-500/20 text-warning-500" },
@@ -155,11 +148,12 @@ const Detalle = ({ g, showDriver }) => (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
         {showDriver && g.driver && <p className="text-[15px] font-semibold text-ink-50">{g.driver.nombre} {g.driver.apellido}</p>}
-        <p className="text-[14px] font-medium text-ink-50">{g.conceptoLabel}</p>
+        <p className="text-[14px] font-medium text-ink-50">{(g.concepto === "OTRO" && g.descripcion) || g.conceptoLabel}</p>
       </div>
       <EstadoChip estado={g.estado} />
     </div>
-    {g.descripcion && <p className="whitespace-pre-wrap text-[14px] text-ink-200">{g.descripcion}</p>}
+    {g.concepto !== "OTRO" && g.descripcion && <p className="whitespace-pre-wrap text-[14px] text-ink-200">{g.descripcion}</p>}
+    {(g.hora || g.direccion) && <p className="text-[13px] text-ink-300">{[g.hora, g.direccion].filter(Boolean).join(" · ")}</p>}
     <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
       <Fact label="Importe">{formatCurrency(g.monto)}</Fact>
       <Fact label="Fecha">{fechaTexto(g.fecha)}</Fact>

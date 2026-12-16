@@ -511,7 +511,7 @@ const AppShellContent = () => {
                   <SidebarNavTab to="/mis-horas" label="Mis horas" icon={ClockIcon} compact={compact} />
                   <SidebarNavTab to="/trabajos-adicionales" label="Trabajos adicionales" icon={BriefcaseIcon} compact={compact} />
                   <SidebarNavTab to="/calendario" label="Calendario" icon={CalendarIcon} compact={compact} />
-                  <SidebarNavTab to="/finanzas" label="Mis cargos" icon={WalletIcon} compact={compact} />
+                  <SidebarNavTab to="/finanzas" label="Mis gastos" icon={WalletIcon} compact={compact} />
                 </>
               )}
               {(isPrivileged || isRrhh) && <SidebarNavTab to="/choferes" label="Choferes" icon={UsersIcon} compact={compact} />}
@@ -678,7 +678,7 @@ const AppShellContent = () => {
           <>
             <BottomNavTab to="/" label="Hoy" icon={HomeIcon} />
             <BottomNavTab to="/calendario" label="Calendario" icon={CalendarIcon} />
-            <BottomNavTab to="/finanzas" label="Mis cargos" icon={WalletIcon} />
+            <BottomNavTab to="/finanzas" label="Mis gastos" icon={WalletIcon} />
           </>
         )}
         {(isPrivileged || isRrhh) && <BottomNavTab to="/choferes" label="Choferes" icon={UsersIcon} />}

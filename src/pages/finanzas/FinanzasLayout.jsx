@@ -1,7 +1,7 @@
 import { canManageFinance } from "../../lib/financeAccess";
 import clsx from "clsx";
 import { useCallback, useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { TruckArt } from "../../components/chofer/illustrations";
 import { EuroIcon, FuelIcon, ReceiptIcon, WalletIcon } from "../../components/ui/icons";
 import { useAuth } from "../../context/AuthContext";
@@ -26,7 +26,7 @@ const choferTabClass = ({ isActive }) =>
       : "text-ink-300 hover:text-ink-50"
   );
 
-// Cabecera y pestañas de "Mis cargos" (chofer): tarjeta con ilustracion y pestañas con icono.
+// Cabecera y pestañas de "Mis envios" dentro de "Mis gastos" (chofer): tarjeta con ilustracion y pestañas con icono.
 const ChoferHeader = () => (
   <div className="flex flex-col gap-4">
     <section className="glass-surface relative overflow-hidden rounded-3xl p-4 sm:p-6">
@@ -41,7 +41,7 @@ const ChoferHeader = () => (
           <WalletIcon className="h-7 w-7" />
         </span>
         <div>
-          <h1 className="text-[28px] font-semibold leading-tight text-ink-50">Mis cargos</h1>
+          <h1 className="text-[28px] font-semibold leading-tight text-ink-50">Mis gastos</h1>
           <p className="mt-0.5 max-w-sm text-[14px] text-ink-200">
             Consulta tus cargas de combustible y tus avisos de mancato pagamento, y carga tus otros gastos.
           </p>
@@ -50,7 +50,7 @@ const ChoferHeader = () => (
     </section>
 
     <nav
-      aria-label="Secciones de mis cargos"
+      aria-label="Secciones de mis gastos"
       className="glass-surface-sm flex overflow-x-auto rounded-2xl"
     >
       <NavLink to="/finanzas/combustible" className={choferTabClass}>
@@ -86,10 +86,13 @@ export const FinanzasLayout = () => {
     refreshPendingCount();
   }, [refreshPendingCount]);
 
+  // El inicio de "Mis gastos" del chofer son solo los tres botones de camara; las pestañas aparecen en "Ver mis envios".
+  const enInicio = useLocation().pathname.replace(/\/$/, "") === "/finanzas";
+
   if (!isPrivileged) {
     return (
       <div className="flex flex-col gap-5">
-        <ChoferHeader />
+        {!enInicio && <ChoferHeader />}
         <Outlet context={{ refreshPendingCount }} />
       </div>
     );
@@ -103,7 +106,7 @@ export const FinanzasLayout = () => {
         </span>
         <div>
           <h1 className="text-[26px] font-semibold leading-tight text-ink-50">
-            {isPrivileged ? "Finanzas Operativas" : "Mis cargos"}
+            {isPrivileged ? "Finanzas Operativas" : "Mis gastos"}
           </h1>
           <p className="mt-0.5 text-[14px] text-ink-300">
             {isPrivileged

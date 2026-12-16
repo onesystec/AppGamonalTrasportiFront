@@ -200,6 +200,10 @@ export const CombustibleDetailPage = () => {
                 <Fact label="Área">{area.label}</Fact>
                 <Fact label="Targa">{registro.targa}</Fact>
                 <Fact label="Chofer">{driverName}</Fact>
+                {registro.numero && <Fact label="N.º de ticket">{registro.numero}</Fact>}
+                {registro.litros != null && <Fact label="Litros">{registro.litros.toLocaleString("es-ES")}</Fact>}
+                {registro.precioLitro != null && <Fact label="Precio por litro">{registro.precioLitro.toLocaleString("es-ES", { minimumFractionDigits: 3 })} €</Fact>}
+                {registro.direccion && <Fact label="Dirección">{registro.direccion}</Fact>}
               </div>
             </GlassCard>
 
