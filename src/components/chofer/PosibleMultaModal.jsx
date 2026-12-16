@@ -96,7 +96,7 @@ export const PosibleMultaModal = ({ multa, onDismiss }) => {
   };
 
   return (
-    <SheetModal open title="Posible multa" onDismiss={onDismiss} nested wide>
+    <SheetModal open title="Posible multa" onDismiss={onDismiss} nested>
       <div className="flex flex-col gap-4">
         <p className="flex items-start gap-2 rounded-xl bg-danger-500/10 px-3.5 py-2.5 text-[13px] text-danger-500">
           <CameraIcon className="mt-0.5 h-4 w-4 shrink-0" />

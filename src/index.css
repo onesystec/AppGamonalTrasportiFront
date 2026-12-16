@@ -1050,3 +1050,25 @@ html[data-gmnl] body, html[data-gmnl] .gmnl-shell { background: var(--gmnl-bg); 
 html[data-gmnl] nav[aria-label="Secciones de finanzas"], html[data-gmnl] nav[aria-label="Vistas del mapa"] { display: none; }
 /* Dentro de GMNL: la misma letra que GMNL y las demás apps integradas (los números siguen alineados). */
 html[data-gmnl] body, html[data-gmnl] body * { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; font-variant-numeric: tabular-nums; }
+
+/* Campanita del chofer con avisos pendientes: se balancea como sonando durante ~1 s, descansa y repite; el punto emite una onda. */
+@keyframes campana-suena {
+  0%, 45%, 100% { transform: rotate(0); }
+  4% { transform: rotate(22deg); }
+  9% { transform: rotate(-20deg); }
+  14% { transform: rotate(17deg); }
+  19% { transform: rotate(-14deg); }
+  24% { transform: rotate(11deg); }
+  29% { transform: rotate(-8deg); }
+  34% { transform: rotate(5deg); }
+  39% { transform: rotate(-3deg); }
+}
+@keyframes campana-onda {
+  0% { transform: scale(1); opacity: 0.8; }
+  60%, 100% { transform: scale(3); opacity: 0; }
+}
+.campana-suena { transform-origin: 50% 8%; animation: campana-suena 2.2s ease-in-out infinite; }
+.campana-onda { animation: campana-onda 1.6s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .campana-suena, .campana-onda { animation: none; }
+}

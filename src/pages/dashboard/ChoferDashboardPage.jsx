@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { MancatoBanner } from "../../components/chofer/MancatoBanner";
 import { MesSelector } from "../../components/chofer/MesSelector";
 import { EstiloManejoModal } from "../../components/chofer/EstiloManejoModal";
@@ -12,6 +13,7 @@ import { SheetModal } from "../../components/ui/SheetModal";
 import { GlassCard } from "../../components/ui/GlassCard";
 import { PageLoader } from "../../components/ui/PageLoader";
 import { useDataRefresh } from "../../context/DataRefreshContext";
+import { useOverlayAbierto } from "../../context/OverlayContext";
 import { useCerrarServicio } from "../../hooks/useCerrarServicio";
 import { parseApiError } from "../../lib/api";
 import { computeMyServiceCounts } from "../../lib/dashboardStats";
@@ -33,15 +35,17 @@ export const ChoferDashboardPage = () => {
   const [progress, setProgress] = useState(null);
   const [estilo, setEstilo] = useState(null);
   const [sinSustentar, setSinSustentar] = useState(null);
-  const [pendientesOpen, setPendientesOpen] = useState(false);
-  const [metaOpen, setMetaOpen] = useState(false);
-  const [estiloOpen, setEstiloOpen] = useState(false);
+  // El modal abierto y el mes van en la direccion (?ver=servicios&mes=2026-11): al volver de un servicio aparece otra vez, y el boton
+  // "atras" del celular cierra el modal como si fuera una pantalla.
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const ver = params.get("ver");
   // Multas que la oficina le envio (no dependen del mes).
   const [multas, setMultas] = useState([]);
-  const [serviciosOpen, setServiciosOpen] = useState(false);
 
   // Mes que muestra "Mi rendimiento" (meta, km, estilo de manejo y sin sustentar): el actual o el que elija con < >.
-  const [month, setMonth] = useState(currentMonth);
+  const [month, setMonth] = useState(() => params.get("mes") ?? currentMonth());
   const monthRef = useRef(month);
 
   // Lo que depende del mes. Si se cambia de mes antes de que llegue una respuesta, la vieja se descarta.
@@ -70,6 +74,27 @@ export const ChoferDashboardPage = () => {
     setEstilo(null);
     setMonth(m);
     loadMonth(m);
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("mes", m);
+      return next;
+    }, { replace: true, state: location.state });
+  };
+
+  const abrir = (nombre) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("ver", nombre);
+      return next;
+    }, { state: { modal: true } });
+
+  const cerrar = () => {
+    if (location.state?.modal) return navigate(-1);
+    return setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("ver");
+      return next;
+    }, { replace: true });
   };
 
   const load = useCallback(() => {
@@ -98,6 +123,14 @@ export const ChoferDashboardPage = () => {
       .then(setRecords)
       .catch(() => {});
   }, [recordsVersion]);
+
+  // Al volver de una pantalla abierta encima (un servicio) se actualiza todo: pudo subir peajes, carburante u horas.
+  const overlayAbierto = useOverlayAbierto();
+  const habiaOverlay = useRef(overlayAbierto);
+  useEffect(() => {
+    if (habiaOverlay.current && !overlayAbierto) load();
+    habiaOverlay.current = overlayAbierto;
+  }, [overlayAbierto, load]);
 
   // Los servicios que aun no tienen su estilo de manejo se piden de a uno al GPS en segundo plano: mientras se calcula, se vuelve a consultar
   // cada tanto (hasta unos 5 minutos) para que el porcentaje aparezca solo.
@@ -135,7 +168,8 @@ export const ChoferDashboardPage = () => {
   const awaitingReception = records.filter(
     (r) => r.origen && !r.traspasoHora && r.estado !== "ANNULLATO" && desdeCorte(r.fechaServicio)
   );
-  const myServiceCounts = computeMyServiceCounts(records);
+  // La tarjeta "Mis servicios" cuenta solo los del mes elegido.
+  const myServiceCounts = computeMyServiceCounts(records.filter((r) => romeMonth(r.fechaServicio) === month));
 
   return (
     <div className="flex flex-col gap-5">
@@ -154,45 +188,47 @@ export const ChoferDashboardPage = () => {
         onMonthChange={changeMonth}
         progress={progress}
         estilo={estilo}
-        sinSustentar={sinSustentar}
-        pendientes={pendingServices.length}
-        onOpenPendientes={() => setPendientesOpen(true)}
-        onOpenMeta={() => setMetaOpen(true)}
-        onOpenEstilo={() => setEstiloOpen(true)}
+        onOpenMeta={() => abrir("meta")}
+        onOpenEstilo={() => abrir("estilo")}
         multaAlerta={multaAlerta}
       />
 
-      <ResumenServiciosCard counts={myServiceCounts} onOpen={() => setServiciosOpen(true)} />
+      <ResumenServiciosCard
+        counts={myServiceCounts}
+        monthLabel={monthName}
+        sinSustentar={sinSustentar}
+        onOpen={() => abrir("servicios")}
+        onOpenPendientes={() => abrir("pendientes")}
+      />
 
       <MancatoBanner />
 
       <ServiciosPendientesModal
-        open={pendientesOpen}
+        open={ver === "pendientes"}
         services={pendingServices}
         openingId={actions.openingId}
         uploadingId={actions.uploadingId}
         errors={actions.errors}
         onClose={actions.onClose}
         onUpload={actions.onUpload}
-        onDismiss={() => setPendientesOpen(false)}
+        onDismiss={cerrar}
       />
 
       <EstiloManejoModal
-        open={estiloOpen}
+        open={ver === "estilo"}
         month={month}
         monthLabel={monthName}
         multas={multas}
         onMultasChanged={() => listMyMultasRequest().then(setMultas).catch(() => {})}
-        onDismiss={() => setEstiloOpen(false)}
+        onDismiss={cerrar}
       />
 
-      <RendimientoModal open={metaOpen} month={month} monthLabel={monthName} progress={progress} onDismiss={() => setMetaOpen(false)} />
+      <RendimientoModal open={ver === "meta"} month={month} monthLabel={monthName} progress={progress} onDismiss={cerrar} />
 
       <SheetModal
-        open={serviciosOpen}
+        open={ver === "servicios"}
         title="Mis servicios"
-        onDismiss={() => setServiciosOpen(false)}
-        wide
+        onDismiss={cerrar}
         headerExtra={<MesSelector month={month} onChange={changeMonth} />}
       >
         <MisServiciosContent records={records} error="" actions={actions} showTitle={false} month={month} onMonthChange={changeMonth} />

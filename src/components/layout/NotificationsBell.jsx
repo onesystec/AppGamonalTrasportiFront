@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { useNotifications } from "../../context/NotificationsContext";
 import { Spinner } from "../ui/Spinner";
 
@@ -56,6 +57,9 @@ export const NotificationsBell = ({ variant = "default" }) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const isSidebar = variant === "sidebar";
+  // Al chofer la campanita le suena (se mueve) mientras tenga avisos sin abrir. A la oficina no: siempre tiene alguno.
+  const { user } = useAuth();
+  const suena = user?.cargo === "CHOFER" && alerts.length > 0 && !open;
 
   // El punto del boton toma el color de la alerta mas grave presente (urgente >
   // por vencer > recordatorio), asi de un vistazo se sabe si algo es realmente urgente.
@@ -98,14 +102,12 @@ export const NotificationsBell = ({ variant = "default" }) => {
               )
         )}
       >
-        <BellIcon className="h-[18px] w-[18px]" />
+        <BellIcon className={clsx("h-[18px] w-[18px]", suena && "campana-suena text-warning-500")} />
         {alerts.length > 0 && (
-          <span
-            className={clsx(
-              "absolute right-1.5 top-1.5 h-2 w-2 rounded-full",
-              SEVERITY_DOT_CLASSES[topSeverity]
-            )}
-          />
+          <span className="absolute right-1.5 top-1.5 flex h-2 w-2">
+            {suena && <span className={clsx("campana-onda absolute inset-0 rounded-full", SEVERITY_DOT_CLASSES[topSeverity])} />}
+            <span className={clsx("relative h-2 w-2 rounded-full", SEVERITY_DOT_CLASSES[topSeverity])} />
+          </span>
         )}
       </button>
 

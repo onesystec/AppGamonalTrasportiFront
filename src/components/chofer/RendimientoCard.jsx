@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { nivelLabel } from "../../lib/roles";
 import { TelecamaraIcon } from "./TelecamaraIcon";
 import { MesSelector } from "./MesSelector";
-import { AlertTriangleIcon, CameraIcon, CheckCircleIcon, ChevronRightIcon, RouteIcon, ShieldIcon, TrendIcon } from "../ui/icons";
+import { CameraIcon, ChevronRightIcon, RouteIcon, ShieldIcon, TrendIcon } from "../ui/icons";
 
 const km = (value) => `${Math.round(value).toLocaleString("es-AR")} km`;
 
@@ -65,78 +65,16 @@ const Tile = ({ label, icon: Icon, accent, children, className, onClick }) => {
   );
 };
 
-// Registros sin sustentar: con 1 o mas, la tarjeta parpadea en rojo como una emergencia (puede haber descuentos en el pago
-// del mes; la explicacion se ve al abrirla, aqui solo el subtitulo para que la tarjeta no crezca). Al tocarla se abre "Mis servicios pendientes" para resolverlos. `pendientes` = servicios que piden algo.
-export const SinSustentarTile = ({ data, pendientes = 0, onOpen }) => {
-  const n = data?.registros ?? 0;
-  const red = "0 80% 58%";
-  const ok = "142 70% 45%";
-  const alerta = n > 0;
-  return (
-    <Tile
-      label="Sin sustentar"
-      icon={alerta ? AlertTriangleIcon : CheckCircleIcon}
-      accent={data ? (alerta ? red : ok) : null}
-      onClick={onOpen}
-      className={clsx(alerta && "sin-sustentar-alarma")}
-    >
-      {data ? (
-        <>
-          <span
-            className={clsx("text-[30px] font-semibold leading-none", alerta && "alarma-texto")}
-            style={alerta ? undefined : { color: `hsl(${ok})` }}
-          >
-            {n}
-          </span>
-          {alerta ? (
-            <>
-              <span className="alarma-texto text-[12px] font-bold uppercase leading-snug">
-                {n === 1 ? "registro" : "registros"} de peajes o carburante en {data.servicios}{" "}
-                {data.servicios === 1 ? "servicio" : "servicios"}
-              </span>
-              {data.otrosMeses?.registros > 0 && (
-                <span className="alarma-texto text-[11px] font-medium leading-snug">
-                  + {data.otrosMeses.registros} en otros meses
-                </span>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="text-[12px] text-ink-300">Todo sustentado este mes</span>
-              {data.otrosMeses?.registros > 0 && (
-                <span className="text-[11.5px] font-medium text-warning-500">
-                  Hay {data.otrosMeses.registros} sin sustentar en otros meses
-                </span>
-              )}
-              {pendientes > 0 && (
-                <span className="text-[11.5px] font-medium text-warning-500">
-                  {pendientes} {pendientes === 1 ? "servicio pendiente" : "servicios pendientes"} →
-                </span>
-              )}
-            </>
-          )}
-        </>
-      ) : (
-        <>
-          <span className="text-[30px] font-semibold leading-none text-ink-400">—</span>
-          <span className="text-[12px] text-ink-300">Revisando tus servicios…</span>
-        </>
-      )}
-    </Tile>
-  );
-};
-
 const ProgressBar = ({ pct, color }) => (
   <div className="h-2 overflow-hidden rounded-full bg-line/15">
     <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: `hsl(${color})` }} />
   </div>
 );
 
-// "Mi rendimiento": avance de la meta de km, km del mes, estilo de manejo (OneSystec, de los ultimos dias) y los
-// registros sin sustentar. `estilo` = { puntaje 1-100, dias, calculando } o null mientras carga o si no hay datos. Sale
-// solo de las jornadas del propio chofer (no del vehiculo entero, que otros tambien manejan). `sinSustentar` =
-// { registros, servicios } (peajes y carburante de servicios hechos que faltan subir o declarar) o null mientras carga.
-export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estiloData, sinSustentar, pendientes = 0, multaAlerta = false, onOpenPendientes, onOpenMeta, onOpenEstilo }) => {
+// "Mi rendimiento": avance de la meta de km, km del mes y estilo de manejo (OneSystec, de los ultimos dias).
+// `estilo` = { puntaje 1-100, dias, calculando } o null mientras carga o si no hay datos. Sale solo de las jornadas del propio chofer
+// (no del vehiculo entero, que otros tambien manejan).
+export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estiloData, multaAlerta = false, onOpenMeta, onOpenEstilo }) => {
   const { meta, km: done = 0, porcentaje, faltan, cumplida, nivel } = progress ?? {};
   const estilo = typeof estiloData?.puntaje === "number" ? Math.round(estiloData.puntaje) : null;
   const goalColor = cumplida ? "142 70% 45%" : "212 90% 60%";
@@ -199,7 +137,7 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
         <ChevronRightIcon className="h-5 w-5 shrink-0 text-ink-400" />
       </button>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid grid-cols-1">
         <Tile
           label="Estilo de manejo"
           icon={multaAlerta ? CameraIcon : ShieldIcon}
@@ -212,7 +150,7 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
             <span
               aria-hidden="true"
               className="camara-flash pointer-events-none absolute inset-0"
-              style={{ background: "radial-gradient(circle at 76% 42%, #ffffff 0%, rgba(255,255,255,0.92) 30%, rgba(255,255,255,0.5) 65%, rgba(255,255,255,0.25) 100%)" }}
+              style={{ background: "radial-gradient(circle at 90% 45%, #ffffff 0%, rgba(255,255,255,0.92) 30%, rgba(255,255,255,0.5) 65%, rgba(255,255,255,0.25) 100%)" }}
             />
           )}
           {estilo != null ? (
@@ -242,8 +180,6 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
             </>
           )}
         </Tile>
-
-        <SinSustentarTile data={sinSustentar} pendientes={pendientes} onOpen={onOpenPendientes} />
       </div>
     </section>
   );

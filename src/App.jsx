@@ -1,3 +1,4 @@
+import { OverlayAbiertoContext } from "./context/OverlayContext";
 import { ConfirmacionVehiculo } from "./components/layout/ConfirmacionVehiculo";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -192,6 +193,12 @@ const ClienteRutaPendiente = () => {
   return <Navigate to={isAuthenticated ? "/" : "/login"} replace />;
 };
 
+// Las listas de Registros son de la oficina: un chofer que caiga ahi vuelve a su inicio con "Mis servicios" abierto.
+const ListaDeOficina = ({ children }) => {
+  const { user } = useAuth();
+  return user?.cargo === "CHOFER" ? <Navigate to="/?ver=servicios" replace /> : children;
+};
+
 const OverlayRoutes = () => (
   <Suspense fallback={<PageLoader />}>
     <Routes>
@@ -274,6 +281,7 @@ function App() {
   return (
     <ConfirmacionVehiculo>
     <DataRefreshProvider>
+      <OverlayAbiertoContext.Provider value={Boolean(backgroundLocation)}>
       <RoleChangeNotice />
       <Suspense fallback={<PageLoader />}>
         <Routes location={backgroundLocation ?? location}>
@@ -333,13 +341,13 @@ function App() {
               />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/ajustes" element={<SettingsPage />} />
-              <Route path="/records" element={<RecordsListPage />} />
-              <Route path="/records/extras-piazza" element={<RecordsListPage section="extras-piazza" />} />
+              <Route path="/records" element={<ListaDeOficina><RecordsListPage /></ListaDeOficina>} />
+              <Route path="/records/extras-piazza" element={<ListaDeOficina><RecordsListPage section="extras-piazza" /></ListaDeOficina>} />
               <Route path="/records/extras-piazza/new" element={<NewRecordPage />} />
-              <Route path="/records/dhl-ab-service" element={<RecordsListPage section="dhl-ab-service" />} />
+              <Route path="/records/dhl-ab-service" element={<ListaDeOficina><RecordsListPage section="dhl-ab-service" /></ListaDeOficina>} />
               <Route path="/records/dhl-ab-service/new" element={<NewDhlAbServiceRecordPage />} />
               <Route path="/records/desde-texto" element={<ServicioDesdeTextoPage />} />
-              <Route path="/records/extras-stefania" element={<RecordsListPage section="extras-stefania" />} />
+              <Route path="/records/extras-stefania" element={<ListaDeOficina><RecordsListPage section="extras-stefania" /></ListaDeOficina>} />
               <Route path="/records/extras-stefania/new" element={<NewExtrasStefaniaRecordPage />} />
               <Route path="/records/:id" element={<RecordDetailPage />} />
               <Route path="/vencimientos" element={<RoleOnly privileged allowRrhh><VencimientosPage /></RoleOnly>} />
@@ -403,6 +411,7 @@ function App() {
       </Suspense>
 
       {backgroundLocation && <OverlayRoutes />}
+      </OverlayAbiertoContext.Provider>
     </DataRefreshProvider>
     </ConfirmacionVehiculo>
   );

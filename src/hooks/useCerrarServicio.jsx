@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CerrarServicioModal } from "../components/horas/CerrarServicioModal";
 import { parseApiError } from "../lib/api";
 import { getRecordRequest, uploadRecordFileRequest } from "../lib/records.api";
@@ -8,6 +8,7 @@ import { getRecordRequest, uploadRecordFileRequest } from "../lib/records.api";
 // y subir evidencia. `reload` vuelve a pedir la lista cuando algo cambia. Devuelve tambien el `modal` a renderizar.
 export const useCerrarServicio = (reload) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [closing, setClosing] = useState(null);
   const [openingId, setOpeningId] = useState(null);
   const [uploadingId, setUploadingId] = useState(null);
@@ -22,7 +23,7 @@ export const useCerrarServicio = (reload) => {
     try {
       const record = await getRecordRequest(recordId);
       if (["PENDIENTE", "VEHICULO_PENDIENTE"].includes(record.aceptacionChofer) && ["IN_SOSPESO", "IN_CONSEGNA", "RITIRATO"].includes(record.estado)) {
-        navigate(`/records/${recordId}`);
+        navigate(`/records/${recordId}`, { state: { backgroundLocation: location } });
       } else {
         setClosing(record);
       }

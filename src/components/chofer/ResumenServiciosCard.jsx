@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { CalendarIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, RouteIcon } from "../ui/icons";
+import { AlertTriangleIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, RouteIcon } from "../ui/icons";
 
 const XCircleIcon = (props) => (
   <svg
@@ -27,12 +27,12 @@ const TONES = {
 const Tile = ({ label, value, tone, icon: Icon }) => {
   const t = TONES[tone];
   return (
-    <div className={clsx("flex items-center gap-2.5 rounded-2xl border bg-line/[0.03] px-3 py-3.5", t.box)}>
+    <div className={clsx("flex items-center gap-2 rounded-2xl border bg-line/[0.03] px-2.5 py-3.5", t.box)}>
       <span className={clsx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", t.icon)}>
         <Icon className="h-5 w-5" />
       </span>
       <div className="min-w-0 leading-tight">
-        <span className="block truncate text-[10.5px] font-medium uppercase tracking-normal text-ink-300">{label}</span>
+        <span className="block text-[10px] font-medium uppercase tracking-tight text-ink-300">{label}</span>
         <span className={clsx("block text-[30px] font-semibold leading-none", t.value)}>{value}</span>
         <span className="mt-0.5 block text-[12px] text-ink-300">{value === 1 ? "servicio" : "servicios"}</span>
       </div>
@@ -40,38 +40,60 @@ const Tile = ({ label, value, tone, icon: Icon }) => {
   );
 };
 
-// Toda la tarjeta es un boton: al tocarla se abre el modal con todos los servicios (pendientes e historial).
-export const ResumenServiciosCard = ({ counts, onOpen }) => (
-  <section
-    role="button"
-    tabIndex={0}
-    onClick={onOpen}
-    onKeyDown={(e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
+// Registros sin sustentar (peajes y carburante) del mes. Con 1 o mas parpadea en rojo como una emergencia. Al tocarlo se abren los
+// servicios pendientes (no la lista completa). `data` = { registros, otrosMeses } o null mientras carga.
+const SinSustentarTile = ({ data, onOpen }) => {
+  const n = data?.registros ?? 0;
+  const alerta = n > 0;
+  const texto = alerta && "alarma-texto";
+  const Icon = alerta ? AlertTriangleIcon : CheckCircleIcon;
+  const tone = TONES[alerta ? "red" : "green"];
+  const otros = data?.otrosMeses?.registros ?? 0;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
         onOpen();
-      }
-    }}
-    className="glass-surface cursor-pointer rounded-3xl p-5 transition active:scale-[0.995] sm:p-7"
-  >
+      }}
+      className={clsx("flex items-center gap-2 rounded-2xl border bg-line/[0.03] px-2.5 py-3.5 text-left", data ? tone.box : "border-line/15", alerta && "sin-sustentar-alarma")}
+    >
+      <span className={clsx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", tone.icon, texto)}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 leading-tight">
+        <span className={clsx("block text-[10.5px] font-medium uppercase tracking-normal text-ink-300", texto)}>Sin sustentar</span>
+        <span className={clsx("block text-[30px] font-semibold leading-none", data ? tone.value : "text-ink-400", texto)}>{data ? n : "—"}</span>
+        <span className={clsx("mt-0.5 block text-[12px] text-ink-300", texto)}>
+          {alerta ? (n === 1 ? "registro" : "registros") : otros > 0 ? `${otros} en otros meses` : "todo al día"}
+        </span>
+      </span>
+    </button>
+  );
+};
+
+// Toda la tarjeta abre el modal con los servicios del mes (pendientes e historial); "Sin sustentar" abre solo lo pendiente.
+export const ResumenServiciosCard = ({ counts, monthLabel, sinSustentar, onOpen, onOpenPendientes }) => (
+  <section onClick={onOpen} className="glass-surface cursor-pointer rounded-3xl p-5 transition sm:p-7">
     <h2 className="flex items-center gap-3 text-[20px] font-semibold text-ink-50">
       <RouteIcon className="h-6 w-6 text-accent-400" />
       Mis servicios
+      <span className="ml-auto text-[13px] font-medium text-ink-400">{monthLabel}</span>
     </h2>
 
     <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <Tile label="Hoy" value={counts.hoy} tone="blue" icon={CalendarIcon} />
+      <SinSustentarTile data={sinSustentar} onOpen={onOpenPendientes} />
       <Tile label="Pendientes" value={counts.pendientes} tone="amber" icon={ClockIcon} />
       <Tile label="Completados" value={counts.completados} tone="green" icon={CheckCircleIcon} />
       <Tile label="Cancelados" value={counts.cancelados} tone="red" icon={XCircleIcon} />
     </div>
 
-    <span className="mt-4 flex items-center justify-between gap-3 text-[14px] font-medium text-accent-400">
+    <button type="button" className="mt-4 flex w-full items-center justify-between gap-3 text-[14px] font-medium text-accent-400">
       <span className="flex items-center gap-2.5">
         <ClockIcon className="h-5 w-5" />
-        Ver todos mis servicios &rarr;
+        Ver mis servicios del mes &rarr;
       </span>
       <ChevronRightIcon className="h-5 w-5 text-ink-400" />
-    </span>
+    </button>
   </section>
 );

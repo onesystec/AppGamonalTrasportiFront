@@ -658,7 +658,8 @@ export const RecordDetailPage = () => {
 
   // Cerrar el servicio vuelve a la pantalla desde la que se abrio (Dashboard, Pago a choferes, Mapa, una lista...); la lista de su seccion es solo
   // el respaldo si se abrio directo por la URL.
-  const fallbackCloseTo = location.state?.from ?? (record ? backToSection(record) : "/records/extras-piazza");
+  // El chofer no tiene listas de Registros: su respaldo es el inicio con "Mis servicios" abierto.
+  const fallbackCloseTo = location.state?.from ?? (isChofer ? "/?ver=servicios" : record ? backToSection(record) : "/records/extras-piazza");
   const closeDetail = useCloseOverlay(fallbackCloseTo);
 
   const [uploading, setUploading] = useState(false);

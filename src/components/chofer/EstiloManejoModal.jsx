@@ -49,7 +49,7 @@ export const EstiloManejoModal = ({ open, month, monthLabel, multas, onMultasCha
   }, [open, month]);
 
   return (
-    <SheetModal open={open} title={`Estilo de manejo · ${monthLabel}`} onDismiss={() => (sub ? setSub(null) : onDismiss())} wide>
+    <SheetModal open={open} title={`Estilo de manejo · ${monthLabel}`} onDismiss={() => (sub ? setSub(null) : onDismiss())}>
       <div className="flex flex-col gap-6">
         {multas.length > 0 && (
           <Seccion titulo="Multas">

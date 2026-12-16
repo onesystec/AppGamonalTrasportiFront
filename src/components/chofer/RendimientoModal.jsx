@@ -44,7 +44,7 @@ export const RendimientoModal = ({ open, month, monthLabel, progress, onDismiss 
   const devueltas = servicios.filter((s) => !s.incluidoEnViaje && !pagaPorKm({ fechaServicio: s.fecha }) && s.horasEstado === "DEVUELTAS").length;
 
   return (
-    <SheetModal open={open} title={`Mi meta y mis horas · ${monthLabel}`} onDismiss={onDismiss} wide>
+    <SheetModal open={open} title={`Mi meta y mis horas · ${monthLabel}`} onDismiss={onDismiss}>
       <div className="flex flex-col gap-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="glass-surface-sm flex flex-col gap-2 rounded-2xl p-4">
