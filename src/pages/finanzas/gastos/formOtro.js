@@ -9,7 +9,7 @@ export const formOtro = {
   detalle: "Aceite, lavado, repuestos…",
   icono: EuroIcon,
   color: "142 70% 48%",
-  historial: "/finanzas/otros-gastos",
+  historial: "/finanzas/mis-envios?tipo=otros",
   filas: [
     [{ id: "fecha", label: "Fecha", type: "date" }, { id: "hora", label: "Hora", type: "time" }],
     [{ id: "monto", label: "Monto (EUR)", decimal: true }],

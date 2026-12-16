@@ -9,7 +9,7 @@ export const formMancato = {
   detalle: "El aviso del peaje",
   icono: ReceiptIcon,
   color: "199 89% 55%",
-  historial: "/finanzas/mancato",
+  historial: "/finanzas/mis-envios?tipo=mancato",
   filas: [
     [{ id: "fecha", label: "Fecha", type: "date" }, { id: "hora", label: "Hora", type: "time" }],
     [{ id: "costo", label: "Costo (EUR)", decimal: true }],

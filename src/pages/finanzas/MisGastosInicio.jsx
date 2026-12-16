@@ -126,7 +126,7 @@ export const MisGastosInicio = () => {
         </CameraPickButton>
       ))}
 
-      <Link to="/finanzas/combustible" className="mt-1 flex items-center justify-center gap-1 py-2 text-[14px] font-medium text-accent-400">
+      <Link to="/finanzas/mis-envios" className="mt-1 flex items-center justify-center gap-1 py-2 text-[14px] font-medium text-accent-400">
         Ver mis envíos
         <ChevronRightIcon className="h-4 w-4" />
       </Link>

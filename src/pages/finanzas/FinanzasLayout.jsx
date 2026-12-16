@@ -92,7 +92,7 @@ export const FinanzasLayout = () => {
   if (!isPrivileged) {
     return (
       <div className="flex flex-col gap-5">
-        {!enInicio && <ChoferHeader />}
+        {!enInicio && user?.cargo !== "CHOFER" && <ChoferHeader />}
         <Outlet context={{ refreshPendingCount }} />
       </div>
     );

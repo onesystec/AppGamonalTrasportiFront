@@ -10,7 +10,7 @@ export const formCarburante = {
   detalle: "El ticket de la gasolinera",
   icono: FuelIcon,
   color: "38 92% 55%",
-  historial: "/finanzas/combustible",
+  historial: "/finanzas/mis-envios?tipo=carburante",
   // Cada fila se dibuja en una linea. Orden comun a los tres: cuando, cuanto, identificador, donde y vehiculo.
   filas: [
     [{ id: "fecha", label: "Fecha", type: "date" }, { id: "hora", label: "Hora", type: "time" }],

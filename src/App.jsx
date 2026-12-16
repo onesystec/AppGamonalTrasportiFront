@@ -90,6 +90,9 @@ const MancatoDetailPage = lazy(() =>
 const CombustiblePage = lazy(() =>
   import("./pages/combustible/CombustiblePage").then((m) => ({ default: m.CombustiblePage })),
 );
+const MisEnviosPage = lazy(() =>
+  import("./pages/finanzas/MisEnviosPage").then((m) => ({ default: m.MisEnviosPage })),
+);
 const NewCombustiblePage = lazy(() =>
   import("./pages/combustible/NewCombustiblePage").then((m) => ({ default: m.NewCombustiblePage })),
 );
@@ -197,6 +200,12 @@ const ClienteRutaPendiente = () => {
 const ListaDeOficina = ({ children }) => {
   const { user } = useAuth();
   return user?.cargo === "CHOFER" ? <Navigate to="/?ver=servicios" replace /> : children;
+};
+
+// El chofer ve todo lo que envio en una sola vista sencilla; las tres listas completas son de la oficina.
+const ListaSimpleDelChofer = ({ tipo, children }) => {
+  const { user } = useAuth();
+  return user?.cargo === "CHOFER" ? <Navigate to={`/finanzas/mis-envios?tipo=${tipo}`} replace /> : children;
 };
 
 const OverlayRoutes = () => (
@@ -367,7 +376,7 @@ function App() {
                 <Route path="paradas" element={<RoleOnly privileged allowRrhh><ParadasPage /></RoleOnly>} />
                 <Route path="gastos" element={<RoleOnly privileged allowRrhh><GastosServiciosPage /></RoleOnly>} />
                 <Route path="area-c" element={<RoleOnly privileged allowRrhh><AreaCPage /></RoleOnly>} />
-                <Route path="mancato" element={<MancatoPagamentoPage />} />
+                <Route path="mancato" element={<ListaSimpleDelChofer tipo="mancato"><MancatoPagamentoPage /></ListaSimpleDelChofer>} />
                 <Route path="mancato/new" element={<NewMancatoPage />} />
                 <Route path="mancato/:id" element={<MancatoDetailPage />} />
                 <Route path="sollecitos" element={<RoleOnly privileged allowRrhh redirectTo="/finanzas/combustible"><SollecitiPage /></RoleOnly>} />
@@ -376,8 +385,9 @@ function App() {
                 <Route path="multas" element={<RoleOnly privileged allowRrhh redirectTo="/finanzas/combustible"><MultasPage /></RoleOnly>} />
                 <Route path="multas/new" element={<RoleOnly privileged allowRrhh redirectTo="/finanzas/combustible"><NewMultaPage /></RoleOnly>} />
                 <Route path="multas/:id" element={<RoleOnly privileged allowRrhh redirectTo="/finanzas/combustible"><MultaDetailPage /></RoleOnly>} />
-                <Route path="otros-gastos" element={<OtrosGastosPage />} />
-                <Route path="combustible" element={<CombustiblePage />} />
+                <Route path="otros-gastos" element={<ListaSimpleDelChofer tipo="otros"><OtrosGastosPage /></ListaSimpleDelChofer>} />
+                <Route path="combustible" element={<ListaSimpleDelChofer tipo="carburante"><CombustiblePage /></ListaSimpleDelChofer>} />
+                <Route path="mis-envios" element={<MisEnviosPage />} />
                 <Route path="combustible/new" element={<NewCombustiblePage />} />
                 <Route path="combustible/:id" element={<CombustibleDetailPage />} />
               </Route>

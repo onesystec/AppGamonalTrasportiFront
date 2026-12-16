@@ -44,7 +44,7 @@ const normalizeTarga = (v) => v.replace(/\s+/g, "").toUpperCase();
 const errorOf = (errors, field) => (Array.isArray(errors?.[field]) ? errors[field][0] : errors?.[field]);
 
 // Formulario basico: que compraste, cuanto, cuando y (si quieres) el vehiculo y el comprobante.
-const GastoForm = ({ gasto, defaultTarga, onSubmit, onCancel, submitting, error, fieldErrors }) => {
+export const GastoForm = ({ gasto, defaultTarga, onSubmit, onCancel, submitting, error, fieldErrors }) => {
   const [vehicles, setVehicles] = useState([]);
   const [comprobante, setComprobante] = useState(null);
   const [quitar, setQuitar] = useState(false);
@@ -143,7 +143,7 @@ const Fact = ({ label, children }) => (
 );
 
 // Datos del gasto (los mismos para el chofer y para la oficina).
-const Detalle = ({ g, showDriver }) => (
+export const Detalle = ({ g, showDriver }) => (
   <div className="flex flex-col gap-3">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">

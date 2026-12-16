@@ -197,7 +197,7 @@ export const CombustibleDetailPage = () => {
                 <Fact label="Hora">{registro.horaCarga ?? "-"}</Fact>
                 <Fact label="Monto">{formatCurrency(registro.monto)}</Fact>
                 <Fact label="Método">{registro.metodo}</Fact>
-                <Fact label="Área">{area.label}</Fact>
+                {isPrivileged && <Fact label="Área">{area.label}</Fact>}
                 <Fact label="Targa">{registro.targa}</Fact>
                 <Fact label="Chofer">{driverName}</Fact>
                 {registro.numero && <Fact label="N.º de ticket">{registro.numero}</Fact>}
