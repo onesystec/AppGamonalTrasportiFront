@@ -82,7 +82,7 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
 
   return (
     <section className="glass-surface rounded-3xl p-5 sm:p-7">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-3 whitespace-nowrap text-[19px] font-semibold text-ink-50 sm:text-[20px]">
           <TrendIcon className="hidden h-6 w-6 text-accent-400 sm:block" />
           Mi rendimiento
@@ -99,11 +99,11 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
       <button
         type="button"
         onClick={onOpenMeta}
-        className="mt-4 flex w-full cursor-pointer items-center gap-4 rounded-2xl border bg-line/[0.03] px-4 py-4 text-left transition active:scale-[0.99]"
+        className="mt-4 flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-line/[0.03] px-3 py-4 text-left transition active:scale-[0.99]"
         style={{ borderColor: `hsl(${goalColor} / 0.45)` }}
       >
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+          className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full min-[420px]:flex"
           style={{ backgroundColor: `hsl(${goalColor} / 0.15)`, color: `hsl(${goalColor})` }}
         >
           <RouteIcon className="h-5 w-5" />
@@ -115,11 +115,12 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
             <span className="text-[12px] text-ink-300">Cargando…</span>
           ) : meta ? (
             <>
-              <span className="flex items-baseline gap-2">
+              {/* "de 10.500 km" baja a la linea siguiente si no cabe al lado del porcentaje: nunca se corta. */}
+              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="text-[28px] font-semibold leading-none" style={{ color: `hsl(${goalColor})` }}>
                   {porcentaje}%
                 </span>
-                <span className="truncate text-[12px] text-ink-300">{cumplida ? "¡Cumplida!" : `de ${km(meta)}`}</span>
+                <span className="whitespace-nowrap text-[12px] leading-tight text-ink-300">{cumplida ? "¡Cumplida!" : `de ${km(meta)}`}</span>
               </span>
               <ProgressBar pct={Math.min(100, porcentaje ?? 0)} color={goalColor} />
             </>
@@ -128,7 +129,7 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
           )}
         </span>
 
-        <span className="flex shrink-0 flex-col items-end gap-0.5 border-l border-line/15 pl-4">
+        <span className="flex shrink-0 flex-col items-end gap-0.5 border-l border-line/15 pl-3">
           <span className="text-[10.5px] font-medium uppercase tracking-normal text-ink-300">Km del mes</span>
           <span className="text-[26px] font-semibold leading-none text-accent-300">{Math.round(done).toLocaleString("es-AR")}</span>
           <span className="text-[11.5px] text-ink-300">{meta && !cumplida ? `faltan ${km(faltan)}` : "recorridos"}</span>
@@ -155,7 +156,7 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
           )}
           {estilo != null ? (
             <>
-              <span className="-my-3 flex items-center justify-between gap-2">
+              <span className={clsx("flex items-center justify-between gap-2", multaAlerta && "-my-3")}>
                 <span className="text-[30px] font-semibold leading-none" style={{ color: `hsl(${styleHsl})` }}>
                   {estilo}%
                 </span>
@@ -168,7 +169,7 @@ export const RendimientoCard = ({ month, onMonthChange, progress, estilo: estilo
             </>
           ) : (
             <>
-              <span className="-my-3 flex items-center justify-between gap-2">
+              <span className={clsx("flex items-center justify-between gap-2", multaAlerta && "-my-3")}>
                 <span className="text-[30px] font-semibold leading-none text-ink-400">—</span>
                 {multaAlerta && <TelecamaraIcon />}
               </span>

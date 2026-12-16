@@ -58,7 +58,7 @@ const countUntil = (data, estado, cutoff) =>
   data ? data.days.filter((d) => d.estado === estado && Number(d.fecha.slice(8)) <= cutoff).length : null;
 
 const LEGEND = [
-  ["TRABAJADO", "Trabajado"],
+  ["TRABAJADO", "Con consegna"],
   ["NO_TRABAJADO", "Sin consegna"],
   ["JUSTIFICADO", "Justificado (aprobado)"],
   ["PERMISO_PENDIENTE", "Permiso en revision"],
@@ -83,7 +83,7 @@ export const CalendarioChofer = ({ data, prev, selected, onSelect }) => {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
-        <Tile label="Trabajados" value={summary.trabajados} tone="green" icon={CheckCircleIcon} goodWhen="up" {...cmp("TRABAJADO")} />
+        <Tile label="Con consegna" value={summary.trabajados} tone="green" icon={CheckCircleIcon} goodWhen="up" {...cmp("TRABAJADO")} />
         <Tile label="Sin consegna" value={summary.noTrabajados} tone="red" icon={XIcon} goodWhen="down" {...cmp("NO_TRABAJADO")} />
         <Tile label="Justificados" value={summary.justificados} tone="amber" icon={ClockIcon} {...cmp("JUSTIFICADO")} />
         <Tile label="En revision" value={summary.pendientes} tone="blue" icon={CalendarIcon} {...cmp("PERMISO_PENDIENTE")} />
