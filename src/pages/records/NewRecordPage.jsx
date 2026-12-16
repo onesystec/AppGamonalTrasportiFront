@@ -10,6 +10,9 @@ import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { TextField } from "../../components/ui/TextField";
 import { Textarea } from "../../components/ui/Textarea";
 import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
+import { PanelServicio } from "../../components/records/PanelServicio";
+import { TextoOrigen } from "../../components/records/TextoOrigen";
+import { MERCANCIA_VACIA, MercanciaFields } from "../../components/records/MercanciaFields";
 import { RetiroPaqueteField } from "../../components/records/RetiroPaqueteField";
 import { FechasAviso } from "../../components/records/FechasAviso";
 import { combineStopAddress, StopListEditor } from "../../components/records/StopListEditor";
@@ -29,6 +32,7 @@ import { listUsersRequest } from "../../lib/users.api";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
 
 const INITIAL_FORM = {
+  ...MERCANCIA_VACIA,
   codigo: "",
   clientId: "",
   driverId: "",
@@ -81,6 +85,9 @@ export const NewRecordPage = () => {
       pagoRecibido: d.pagoRecibido,
       costoEspera: d.costoEspera,
       descripcion: d.descripcion,
+      mercePesoKg: d.mercePesoKg,
+      merceDimensiones: d.merceDimensiones,
+      merceBultos: d.merceBultos,
       stops: [{ direccion: solicitud.destinazione, cap: "", lat: null, lng: null }],
     };
   });
@@ -186,7 +193,7 @@ export const NewRecordPage = () => {
   }));
 
   return (
-    <SlideOverPanel closeTo="/records/extras-piazza">
+    <PanelServicio closeTo="/records/extras-piazza" izquierda={solicitud?.borrador ? <TextoOrigen texto={form.descripcion} /> : null}>
     <div className="flex flex-col gap-6">
       <div>
         <BackLink
@@ -211,6 +218,7 @@ export const NewRecordPage = () => {
           <Alert>{formError}</Alert>
 
           <div className="mt-5">
+            <MercanciaFields form={form} onChange={setField} />
             <Textarea
               id="descripcion"
               label="Descripcion"
@@ -473,6 +481,6 @@ export const NewRecordPage = () => {
         </Button>
       </form>
     </div>
-    </SlideOverPanel>
+    </PanelServicio>
   );
 };

@@ -2,6 +2,9 @@ import { BackLink } from "../../components/ui/BackLink";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
+import { PanelServicio } from "../../components/records/PanelServicio";
+import { TextoOrigen } from "../../components/records/TextoOrigen";
+import { MERCANCIA_VACIA, MercanciaFields } from "../../components/records/MercanciaFields";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { ClientAutocomplete } from "../../components/ui/ClientAutocomplete";
@@ -33,6 +36,7 @@ import { listUsersRequest } from "../../lib/users.api";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
 
 const INITIAL_FORM = {
+  ...MERCANCIA_VACIA,
   clientId: "",
   driverId: "",
   vehicleId: "",
@@ -110,6 +114,9 @@ export const NewDhlAbServiceRecordPage = () => {
       pagoRecibido: d.pagoRecibido,
       costoEspera: d.costoEspera,
       descripcion: d.descripcion,
+      mercePesoKg: d.mercePesoKg,
+      merceDimensiones: d.merceDimensiones,
+      merceBultos: d.merceBultos,
       aortic: analizarDescripcion(d.descripcion, base.spedizzione).aortic,
       shipment: d.shipment,
       orderNumero: d.orderNumero,
@@ -265,7 +272,7 @@ export const NewDhlAbServiceRecordPage = () => {
   };
 
   return (
-    <SlideOverPanel closeTo="/records/dhl-ab-service">
+    <PanelServicio closeTo="/records/dhl-ab-service" izquierda={solicitud?.borrador ? <TextoOrigen texto={form.descripcion} /> : null}>
     <div className="flex flex-col gap-6">
       <div>
         <BackLink
@@ -290,6 +297,7 @@ export const NewDhlAbServiceRecordPage = () => {
           <Alert>{formError}</Alert>
 
           <div className="mt-5">
+            <MercanciaFields form={form} onChange={setField} />
             <Textarea
               id="descripcion"
               label="Descripcion"
@@ -650,6 +658,6 @@ export const NewDhlAbServiceRecordPage = () => {
         </Button>
       </form>
     </div>
-    </SlideOverPanel>
+    </PanelServicio>
   );
 };

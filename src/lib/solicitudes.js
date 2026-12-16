@@ -111,7 +111,7 @@ export const buildWhatsappMessage = (s, now = new Date()) => {
 const kmTextoSuelto = (s) => (s.kmTexto ? `KM: ${s.kmTexto}` : null);
 
 // Una solicitud creada a partir de un texto pegado (tiene Shipment u Order): su "destinazione" es solo la ciudad, no una calle.
-export const esSolicitudDeTexto = (s) => Boolean(s?.shipment || s?.orderNumero);
+export const esSolicitudDeTexto = (s) => Boolean(s?.borrador || s?.shipment || s?.orderNumero);
 
 // Valores que una solicitud pone de partida en el formulario real del servicio (la oficina completa el resto).
 export const solicitudToFormDefaults = (s) => ({
@@ -132,6 +132,9 @@ export const solicitudToFormDefaults = (s) => ({
   calle: s.calle ?? "",
   cap: s.cap ?? "",
   pais: s.pais ?? "",
+  mercePesoKg: s.mercancia?.pesoKg != null ? String(s.mercancia.pesoKg) : "",
+  merceDimensiones: s.mercancia?.dimensiones ?? "",
+  merceBultos: s.mercancia?.bultos != null ? String(s.mercancia.bultos) : "",
 });
 
 // Chofer (ficha) al que corresponde el nombre que escribio el cliente: todas las palabras del nombre dentro de "nombre apellido" y un solo candidato.

@@ -22,6 +22,10 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import { Select } from "../../components/ui/Select";
 import { TextField } from "../../components/ui/TextField";
 import { Textarea } from "../../components/ui/Textarea";
+import { MercanciaFields, MERCANCIA_VACIA } from "../../components/records/MercanciaFields";
+import { PanelServicio } from "../../components/records/PanelServicio";
+import { RecorridoCard } from "../../components/records/RecorridoCard";
+import { TextoOrigen } from "../../components/records/TextoOrigen";
 import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
 import { CircuitoDetalle } from "../../components/records/CircuitoDetalle";
 import { RetiroPaqueteField } from "../../components/records/RetiroPaqueteField";
@@ -440,6 +444,9 @@ const OWNER_FIELDS = [
   "shipment",
   "orderNumero",
   "tipoPedido",
+  "mercePesoKg",
+  "merceDimensiones",
+  "merceBultos",
   "extrasPiazzaZona",
   "stops",
   "descripcion",
@@ -492,6 +499,9 @@ const toFormState = (record) => ({
   shipment: record.shipment ?? "",
   orderNumero: record.orderNumero ?? "",
   tipoPedido: record.tipoPedido ?? "",
+  mercePesoKg: record.mercePesoKg ?? "",
+  merceDimensiones: record.merceDimensiones ?? "",
+  merceBultos: record.merceBultos ?? "",
   extrasPiazzaZona: record.extrasPiazzaZona ?? "",
   stops: record.stops?.length
     ? record.stops.map((s) => ({ direccion: s.direccion, cap: "", lat: null, lng: null }))
@@ -652,6 +662,8 @@ export const RecordDetailPage = () => {
   const [clients, setClients] = useState(null);
 
   const [isEditing, setIsEditing] = useState(false);
+  // Oficina: pestana abierta, "servicio" (el formulario) o "detalle" (resumen, costos y archivos).
+  const [vista, setVista] = useState("servicio");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -689,7 +701,7 @@ export const RecordDetailPage = () => {
   // Al pasar de la edicion a la vista del servicio (o al reves) el panel vuelve arriba, no queda a mitad de pagina.
   useEffect(() => {
     document.querySelector("[data-slideover-scroll]")?.scrollTo({ top: 0 });
-  }, [isEditing]);
+  }, [isEditing, vista]);
 
   const editarRef = useRef(false);
   useEffect(() => {
@@ -777,6 +789,8 @@ export const RecordDetailPage = () => {
 
     // Volver a Italia (pais vacio) tiene que mandarse: el filtro de arriba descarta los campos vacios.
     if (!isChofer && form.pais === "" && record.pais) payload.pais = "";
+    // Igual con la mercancia: vaciar un campo lo borra.
+    if (!isChofer) for (const campo of Object.keys(MERCANCIA_VACIA)) if (form[campo] === "" && record[campo] != null) payload[campo] = "";
 
     // Servicio de un viaje compacto: los km son los del viaje (no se mandan) y el estado solo si cambio.
     if (record.compactado) {
@@ -1024,13 +1038,65 @@ export const RecordDetailPage = () => {
   const backTo = fallbackCloseTo;
 
   return (
-    <SlideOverPanel closeTo={backTo}>
+    <PanelServicio
+      closeTo={backTo}
+      izquierda={
+        isPrivileged ? (
+          <>
+            <TextoOrigen texto={record.descripcion} />
+            <RecorridoCard record={record} />
+          </>
+        ) : null
+      }
+    >
     <div className="flex flex-col gap-6">
       <div>
         <BackLink to={backTo} className="text-[13px] font-medium text-accent-400 hover:text-accent-300">
           &larr; Volver
         </BackLink>
       </div>
+
+      {isPrivileged && (
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[24px] font-semibold text-ink-50">Servicio {record.shipment || record.codigo}</h1>
+            <StatusBadge status={record.estado} />
+            {record.origenApp && <span className="rounded-full bg-accent-500/15 px-2.5 py-0.5 text-[12px] font-medium text-accent-300">Da {record.origenApp}</span>}
+            <button
+              type="button"
+              aria-label="Eliminar servicio"
+              title="Eliminar servicio"
+              onClick={() => {
+                setDeleteError("");
+                setShowDeleteConfirm(true);
+              }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full glass-surface-sm text-ink-300 transition-colors hover:bg-danger-500/15 hover:text-danger-500"
+            >
+              <TrashIcon className="h-[17px] w-[17px]" />
+            </button>
+          </div>
+          <p className="mt-1 text-[13px] text-ink-300">
+            {record.client?.nombre ?? "Sin cliente"} · {record.destinazione} · creado el {formatRomeDateTime(record.createdAt)}
+          </p>
+          <div className="mt-3 flex gap-1 border-b border-line/10" role="tablist">
+            {[
+              ["servicio", "Servicio"],
+              ["detalle", "Detalle y archivos"],
+            ].map(([clave, texto]) => (
+              <button
+                key={clave}
+                type="button"
+                role="tab"
+                aria-selected={vista === clave}
+                onClick={() => setVista(clave)}
+                className={`-mb-px border-b-2 px-4 py-2 text-[14px] font-semibold transition-colors ${vista === clave ? "border-accent-400 text-ink-50" : "border-transparent text-ink-400 hover:text-ink-100"}`}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {isChofer && OPEN_STATUSES.includes(record.estado) && ["PENDIENTE", "VEHICULO_PENDIENTE"].includes(record.aceptacionChofer) ? (
         <AceptacionChoferCard
@@ -1042,7 +1108,7 @@ export const RecordDetailPage = () => {
             refreshRecords();
           }}
         />
-      ) : isEditing ? (
+      ) : (isPrivileged ? vista === "servicio" : isEditing) ? (
         <RecordEditForm
           record={record}
           form={form}
@@ -1072,6 +1138,7 @@ export const RecordDetailPage = () => {
           isMine={isPrivileged && record.driver?.id === user?.id}
           onEdit={() => {
             setSaveSuccess(false);
+            setVista("servicio");
             setIsEditing(true);
           }}
           saveSuccess={saveSuccess}
@@ -1145,7 +1212,7 @@ export const RecordDetailPage = () => {
       onConfirm={handleDelete}
       onCancel={() => setShowDeleteConfirm(false)}
     />
-    </SlideOverPanel>
+    </PanelServicio>
   );
 };
 
@@ -1838,6 +1905,8 @@ const RecordEditForm = ({
               salidaPorDefecto={salidaPorDefectoLabel(record.spedizzione, record.extrasPiazzaZona)}
               disabled={saving}
             />
+
+            <MercanciaFields form={form} onChange={setField} disabled={saving} />
 
             <Textarea
               id="descripcion"
