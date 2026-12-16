@@ -90,7 +90,7 @@ export const CombustibleForm = ({
     if (!normalizeTarga(form.targa)) next.targa = "La targa es obligatoria";
     if (parseCosto(form.monto) == null) next.monto = "Ingresa un importe mayor a 0 (ej. 45,50)";
     if (!form.metodo.trim()) next.metodo = "Indica la gasolinera";
-    if (!form.area) next.area = "Elige el area";
+    if (isPrivileged && !form.area) next.area = "Elige el area";
     if (!form.fecha) next.fecha = "Indica la fecha";
     if (!form.hora) next.hora = "Indica la hora de la carga";
     if (!isEdit && !comprobante) next.comprobante = "Sube el comprobante de pago";
@@ -101,7 +101,8 @@ export const CombustibleForm = ({
       targa: normalizeTarga(form.targa),
       monto: String(parseCosto(form.monto)),
       metodo: form.metodo.trim(),
-      area: form.area,
+      // Al chofer no se le pregunta: en un alta la deduce el servidor.
+      ...(isPrivileged || isEdit ? { area: form.area } : {}),
       fecha: form.fecha,
       hora: form.hora,
     };
@@ -184,15 +185,17 @@ export const CombustibleForm = ({
           </datalist>
         </div>
 
-        <Select
-          id="area"
-          label="Área"
-          placeholder="Elige el área"
-          options={AREA_OPTIONS}
-          value={form.area}
-          onChange={(e) => setField("area", e.target.value)}
-          error={err("area")}
-        />
+        {isPrivileged && (
+          <Select
+            id="area"
+            label="Área"
+            placeholder="Elige el área"
+            options={AREA_OPTIONS}
+            value={form.area}
+            onChange={(e) => setField("area", e.target.value)}
+            error={err("area")}
+          />
+        )}
 
         <TextField
           id="fecha"

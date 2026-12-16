@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Alert } from "../../../components/ui/Alert";
 import { Button } from "../../../components/ui/Button";
 import { CameraPickButton } from "../../../components/ui/CameraPickButton";
-import { Select } from "../../../components/ui/Select";
 import { TextField } from "../../../components/ui/TextField";
 import { parseCosto, romeToday } from "../../../lib/mancato";
 import { normalizarTarga } from "./formularioInicial";
@@ -13,8 +12,14 @@ export const RevisionGasto = ({ formulario, inicial, vista, vehiculos, metodos, 
   const [form, setForm] = useState(inicial.form);
   const [dudosos, setDudosos] = useState(inicial.dudosos);
   const [errores, setErrores] = useState({});
+  // Los calculados se rellenan solos hasta que vienen en el ticket o alguien los escribe.
+  const [fijos, setFijos] = useState(() => new Set(Object.keys(formulario.calculados ?? {}).filter((id) => inicial.form[id])));
+
+  const calculado = (id) => !fijos.has(id) && Boolean(formulario.calculados?.[id]);
+  const valorDe = (id) => (calculado(id) ? formulario.calculados[id](form) : form[id]);
 
   const cambiar = (id, valor) => {
+    if (formulario.calculados?.[id]) setFijos((prev) => new Set([...prev, id]));
     setForm((prev) => ({ ...prev, [id]: valor }));
     setDudosos((prev) => new Set([...prev].filter((d) => d !== id)));
   };
@@ -23,19 +28,19 @@ export const RevisionGasto = ({ formulario, inicial, vista, vehiculos, metodos, 
     e.preventDefault();
     const next = {};
     for (const c of formulario.filas.flat()) {
-      const valor = String(form[c.id]).trim();
+      const valor = String(valorDe(c.id)).trim();
       if (!c.opcional && !valor) next[c.id] = "Falta este dato";
       else if (c.decimal && valor && parseCosto(valor) == null) next[c.id] = "Ingresa un número mayor a 0";
     }
     setErrores(next);
-    if (Object.keys(next).length === 0) onEnviar(form);
+    if (Object.keys(next).length === 0) onEnviar(Object.fromEntries(Object.keys(form).map((id) => [id, valorDe(id)])));
   };
 
   const errorDe = (id) => errores[id] ?? (Array.isArray(fieldErrors[id]) ? fieldErrors[id][0] : fieldErrors[id]);
 
   const campo = (c) => {
-    const comun = { id: c.id, label: c.opcional ? `${c.label} (opcional)` : c.label, value: form[c.id], error: errorDe(c.id), onChange: (e) => cambiar(c.id, e.target.value) };
-    if (c.options) return <Select {...comun} placeholder="Elige una opción" options={c.options} />;
+    const nota = calculado(c.id) && valorDe(c.id) ? " (calculado)" : c.opcional ? " (opcional)" : "";
+    const comun = { id: c.id, label: `${c.label}${nota}`, value: valorDe(c.id), error: errorDe(c.id), onChange: (e) => cambiar(c.id, e.target.value) };
     if (c.decimal) return <TextField {...comun} inputMode="decimal" placeholder="0,00" onChange={(e) => cambiar(c.id, e.target.value.replace(/[^\d.,]/g, ""))} />;
     if (c.targa) return <TextField {...comun} list="gastos-targas" autoComplete="off" onChange={(e) => cambiar(c.id, normalizarTarga(e.target.value))} />;
     if (c.lista) return <TextField {...comun} list={c.lista} autoComplete="off" />;

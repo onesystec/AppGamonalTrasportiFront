@@ -1,19 +1,20 @@
 export const normalizarTarga = (v) => String(v ?? "").replace(/\s+/g, "").toUpperCase();
 
-// Lo que propuso la lectura, mas lo que ya se sabe (vehiculo del chofer, ultima area). "dudosos" se pinta en amarillo.
-export const formularioInicial = (formulario, lectura, vehiculos, userId) => {
+// Lo que propuso la lectura, mas lo que ya se sabe (vehiculo que confirmo el chofer, ultima gasolinera). "dudosos" se pinta en amarillo.
+export const formularioInicial = (formulario, lectura, vehiculos, targaActual) => {
   const campos = formulario.filas.flat();
   const leido = lectura?.valores ?? {};
   const dudosos = new Set(lectura?.dudosos ?? []);
   const form = Object.fromEntries(campos.map((c) => [c.id, String(leido[c.id] ?? "")]));
 
-  if (campos.some((c) => c.targa)) {
-    const propio = vehiculos.find((v) => v.conductores?.some((c) => c.id === userId));
+  const campoTarga = campos.find((c) => c.targa);
+  if (campoTarga) {
     const targas = new Set(vehiculos.map((v) => normalizarTarga(v.targa)));
-    form.targa = normalizarTarga(form.targa);
-    if (!form.targa && propio) form.targa = normalizarTarga(propio.targa);
-    if (form.targa && targas.size && !targas.has(form.targa)) dudosos.add("targa");
-    else if (form.targa) dudosos.delete("targa");
+    const actual = normalizarTarga(targaActual);
+    // En carburante manda el vehiculo del chofer; en el peaje, la targa impresa en el aviso.
+    form.targa = (campoTarga.delChofer && actual) || normalizarTarga(form.targa) || actual;
+    if (form.targa === actual && actual) dudosos.delete("targa");
+    else if (form.targa && targas.size && !targas.has(form.targa)) dudosos.add("targa");
   }
   for (const c of campos) {
     if (c.decimal) form[c.id] = form[c.id].replace(".", ",");

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
@@ -6,10 +6,10 @@ import { CameraPickButton } from "../../components/ui/CameraPickButton";
 import { SheetModal } from "../../components/ui/SheetModal";
 import { Spinner } from "../../components/ui/Spinner";
 import { CameraIcon, CheckCircleIcon, ChevronRightIcon } from "../../components/ui/icons";
-import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
 import { listCombustibleMetodosRequest } from "../../lib/combustible.api";
+import { getContextoVehiculoRequest } from "../../lib/cronologiaVehicular.api";
 import { confirmarLecturaRequest, estaBorrosa, leerComprobanteRequest, leerTexto, prepararFoto, prepararLector } from "../../lib/lecturaFoto";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
 import { RevisionGasto } from "./gastos/RevisionGasto";
@@ -22,7 +22,6 @@ import { formularioInicial } from "./gastos/formularioInicial";
 const FORMULARIOS = Object.fromEntries([formMancato, formCarburante, formOtro].map((f) => [f.tipo, f]));
 
 export const MisGastosInicio = () => {
-  const { user } = useAuth();
   const { refresh: refrescarMancato } = useDataRefresh("mancato");
   const { refresh: refrescarCombustible } = useDataRefresh("combustible");
   const [vehiculos, setVehiculos] = useState([]);
@@ -32,9 +31,12 @@ export const MisGastosInicio = () => {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  // Targa del vehiculo que el chofer confirmo al entrar (se pide una vez y se espera al armar el formulario).
+  const targaActual = useRef(null);
 
   useEffect(() => {
     listVehiclesRequest().then(setVehiculos).catch(() => {});
+    targaActual.current = getContextoVehiculoRequest().then((c) => c.suggested?.targa ?? "").catch(() => "");
     listCombustibleMetodosRequest().then(setMetodos).catch(() => {});
     prepararLector().catch(() => {});
   }, []);
@@ -49,9 +51,10 @@ export const MisGastosInicio = () => {
     } catch {
       setError("No se pudo leer la foto. Escribe los datos a mano.");
     }
+    const targa = await targaActual.current;
     // Si mientras tanto se cerro, no se vuelve a abrir.
     setActual((prev) =>
-      prev?.foto === foto ? { ...prev, paso: "REVISION", lectura, inicial: formularioInicial(FORMULARIOS[tipo], lectura, vehiculos, user?.id) } : prev
+      prev?.foto === foto ? { ...prev, paso: "REVISION", lectura, inicial: formularioInicial(FORMULARIOS[tipo], lectura, vehiculos, targa) } : prev
     );
   };
 
