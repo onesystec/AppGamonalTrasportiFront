@@ -147,7 +147,7 @@ export const CompactarModal = ({ open, onClose, onDone }) => {
                     </span>
                     <span className="mt-0.5 block text-[12px] text-ink-400">
                       {chofer(s)} · {s.vehicle?.targa ?? "-"} · ETA {formatDateTime(s.eta)}
-                      {new Date(s.eta) < new Date() ? " (vencida)" : ""}
+                      {s.eta && new Date(s.eta) < new Date() ? " (vencida)" : ""}
                       {s.cliente ? ` · ${s.cliente}` : ""}
                     </span>
                     {s.recibidoDe && (

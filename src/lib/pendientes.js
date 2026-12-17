@@ -33,7 +33,9 @@ export const pasaASinSustentar = (record, now = Date.now()) =>
 export const esDeHoy = (record, now = Date.now()) => {
   if (!abierto(record) || porAceptar(record) || pasaASinSustentar(record, now)) return false;
   if (record.retiroConfirmadoAt) return true;
-  const fechas = [record.retiroPaqueteAt, record.fechaRetiro, record.eta].filter(Boolean).map((f) => new Date(f).getTime());
+  // Un servicio creado sin salida ni ETA se muestra desde su dia.
+  const horas = [record.retiroPaqueteAt, record.fechaRetiro, record.eta].filter(Boolean);
+  const fechas = (horas.length ? horas : [record.fechaServicio]).map((f) => new Date(f).getTime());
   return Math.min(...fechas) <= now + DAY_MS;
 };
 

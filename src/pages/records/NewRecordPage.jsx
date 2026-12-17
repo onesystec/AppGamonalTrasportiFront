@@ -186,7 +186,7 @@ export const NewRecordPage = () => {
 
       <div>
         <h1 className="text-[24px] font-semibold text-ink-50">Nuevo servicio</h1>
-        <p className="mt-1 text-[14px] text-ink-300">Completa los datos para crear un servicio.</p>
+        <p className="mt-1 text-[14px] text-ink-300">Nada es obligatorio: lo que falte se avisa en Registros.</p>
       </div>
 
       {solicitud && <SolicitudBanner solicitud={solicitud} clienteEncontrado={Boolean(form.clientId)} />}
@@ -206,7 +206,6 @@ export const NewRecordPage = () => {
               value={form.descripcion}
               onChange={handleChange("descripcion")}
               error={fieldErrors.descripcion?.[0]}
-              required
             />
           </div>
 
@@ -230,7 +229,6 @@ export const NewRecordPage = () => {
               value={form.codigo}
               onChange={handleChange("codigo")}
               error={fieldErrors.codigo?.[0]}
-              required
             />
 
             <ClientAutocomplete
@@ -292,7 +290,6 @@ export const NewRecordPage = () => {
               value={form.eta}
               onChange={handleChange("eta")}
               error={fieldErrors.eta?.[0]}
-              required
             />
 
             <FechasAviso fechas={form} />
@@ -320,7 +317,7 @@ export const NewRecordPage = () => {
         <GlassCard>
           <h2 className="text-[17px] font-medium text-ink-50">Datos economicos</h2>
           <p className="mt-1 text-[13px] text-ink-300">
-            Todo es opcional salvo lo marcado; los kilometros planificados tambien (puedes completarlos despues). El chofer despues carga los kilometros reales para comparar.
+            Nada es obligatorio: lo que falte se avisa en Registros y puedes completarlo despues. El chofer despues carga los kilometros reales para comparar.
           </p>
 
           <p className="mt-3 text-[12px] text-ink-300">

@@ -45,9 +45,11 @@ import { SolicitudesButton } from "../../components/solicitudes/SolicitudesButto
 import { AsignarModal } from "../../components/records/AsignarModal";
 import { BollasModal } from "../../components/records/BollasModal";
 import { CeldaChofer, CeldaMatricula } from "../../components/records/CeldaAsignable";
-import { PorAsignar } from "../../components/records/PorAsignar";
+import { FaltaDato } from "../../components/records/FaltaDato";
+import { datosFaltantes } from "../../lib/datosFaltantes";
 import {
   listRecordsByDayRequest,
+  listSinAsignarRequest,
   listRecordsByMonthRequest,
   listRecordsRequest,
   listRecordsSummaryByMonthRequest,
@@ -207,8 +209,8 @@ const RecordCard = ({ record }) => {
       <GlassCard className={`transition-colors hover:bg-line/[0.08] ${hasFaltantes(record) ? "!border-danger-500/50 !bg-danger-500/[0.08]" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="text-[13px] font-medium text-ink-400">{record.codigo}</span>
-          <h2 className="mt-0.5 text-[17px] font-medium text-ink-50">{record.destinazione}</h2>
+          {!datosFaltantes(record).codigo && <span className="text-[13px] font-medium text-ink-400">{record.shipment || record.codigo}</span>}
+          <h2 className="mt-0.5 text-[17px] font-medium text-ink-50">{record.destinazione || "Sin destino"}</h2>
         </div>
         {["PENDIENTE", "VEHICULO_PENDIENTE"].includes(record.aceptacionChofer) && ["IN_SOSPESO", "IN_CONSEGNA", "RITIRATO"].includes(record.estado) ? (
           <span className="rounded bg-warning-500/15 px-2 py-1 text-[11px] font-semibold text-warning-500">
@@ -227,6 +229,13 @@ const RecordCard = ({ record }) => {
         </span>
         <span>Cliente: {record.client?.nombre}</span>
       </div>
+      {datosFaltantes(record).etiquetas.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {datosFaltantes(record).etiquetas.map((texto) => (
+            <FaltaDato key={texto}>{texto}</FaltaDato>
+          ))}
+        </div>
+      )}
       <FaltantesChips faltantes={record.faltantes} className="mt-3" />
       <ViajeChip compactado={record.compactado} className="mt-3" />
       <DesvioChip recorridoEstado={record.recorridoEstado} className="mt-3 ml-2" />
@@ -280,12 +289,14 @@ const CeldaBollas = ({ record }) => {
   );
 };
 
-// Orden dentro de cada dia: primero lo que espera (sin chofer antes que sin aceptar), despues lo que esta en camino y al final lo entregado y anulado.
+// Orden dentro de cada dia: primero sin chofer, despues los pendientes con datos sin completar, los que esperan, los que estan en camino y al
+// final lo entregado y anulado.
 const rangoPendiente = (r) => {
-  if (r.estado === "CONSEGNATO") return 3;
-  if (r.estado === "ANNULLATO" || r.estado === "RISCHEDULATO") return 4;
+  if (r.estado === "CONSEGNATO") return 4;
+  if (r.estado === "ANNULLATO" || r.estado === "RISCHEDULATO") return 5;
   if (sinChofer(r)) return 0;
-  return r.estado === "IN_SOSPESO" ? 1 : 2;
+  if (datosFaltantes(r).etiquetas.length) return 1;
+  return r.estado === "IN_SOSPESO" ? 2 : 3;
 };
 const porPendiente = (a, b) => rangoPendiente(a) - rangoPendiente(b) || new Date(a.eta ?? 0) - new Date(b.eta ?? 0);
 
@@ -300,6 +311,7 @@ const RecordRow = ({ record }) => {
   const terminado = TERMINADOS_STATUSES.includes(record.estado);
   const vencido = !terminado && record.eta && new Date(record.eta) < new Date();
   const etaOtroDia = record.eta && record.fechaServicio && diaRoma(record.eta) !== diaRoma(record.fechaServicio);
+  const faltan = datosFaltantes(record);
   return (
     <div
       className={`${ROW_GRID} border-b border-line/10 text-[12px] text-ink-200 transition-colors ${
@@ -315,9 +327,13 @@ const RecordRow = ({ record }) => {
         {record.origenApp && <span className="mt-1 max-w-full self-start truncate rounded-full bg-accent-500/15 px-2 py-px text-[10px] font-medium text-accent-300">Da {record.origenApp}</span>}
       </span>
       <span className={CELDA}>
-        <span className="truncate text-[13px] font-semibold text-ink-50" title={record.shipment || record.codigo}>
-          {record.shipment || record.codigo}
-        </span>
+        {faltan.codigo ? (
+          <FaltaDato>{faltan.codigo}</FaltaDato>
+        ) : (
+          <span className="truncate text-[13px] font-semibold text-ink-50" title={record.shipment || record.codigo}>
+            {record.shipment || record.codigo}
+          </span>
+        )}
         {record.orderNumero && <span className="truncate text-[11px] text-ink-400">Order {record.orderNumero}</span>}
         {record.aplicativo && <span className="truncate text-[11px] text-ink-400">{APLICATIVO_LABELS[record.aplicativo]}</span>}
       </span>
@@ -327,13 +343,23 @@ const RecordRow = ({ record }) => {
         </span>
       </span>
       <span className={CELDA}>
-        <span className="truncate text-[13px] text-ink-50" title={record.destinazione}>
-          {record.destinazione}
-        </span>
+        {faltan.destino ? (
+          <FaltaDato>Falta destino</FaltaDato>
+        ) : (
+          <span className="truncate text-[13px] text-ink-50" title={record.destinazione}>
+            {record.destinazione}
+          </span>
+        )}
         <span className="truncate text-[11px] text-ink-400">
-          {record.client?.nombre ?? "Sin cliente"}
-          {record.kilometros != null ? ` · ${fmtKm(record.kilometros)} km` : ""}
+          {[!faltan.cliente && (record.client?.nombre ?? "Sin cliente"), record.kilometros ? `${fmtKm(record.kilometros)} km` : null].filter(Boolean).join(" · ")}
         </span>
+        {(faltan.cliente || faltan.km || faltan.descripcion) && (
+          <span className="mt-1 flex flex-wrap gap-1">
+            {faltan.cliente && <FaltaDato>Falta cliente</FaltaDato>}
+            {faltan.km && <FaltaDato>Falta km</FaltaDato>}
+            {faltan.descripcion && <FaltaDato>Falta descripción</FaltaDato>}
+          </span>
+        )}
         <FaltantesChips faltantes={record.faltantes} className="mt-1" />
         <ViajeChip compactado={record.compactado} className="mt-1" />
         <DesvioChip recorridoEstado={record.recorridoEstado} className="mt-1" />
@@ -346,9 +372,13 @@ const RecordRow = ({ record }) => {
         )) : <span className="text-ink-500">—</span>}
       </span>
       <span className={`${CELDA} items-start gap-1 ${vencido ? "bg-danger-500/10" : ""}`} title={formatDate(record.eta)}>
-        <span className={`text-[13px] font-semibold ${vencido ? "text-danger-500" : "text-ink-50"}`}>
-          {record.eta ? `${etaOtroDia ? `${diaRoma(record.eta)} ` : ""}${horaRoma(record.eta)}` : "—"}
-        </span>
+        {faltan.eta ? (
+          <FaltaDato>Falta ETA</FaltaDato>
+        ) : (
+          <span className={`text-[13px] font-semibold ${vencido ? "text-danger-500" : "text-ink-50"}`}>
+            {record.eta ? `${etaOtroDia ? `${diaRoma(record.eta)} ` : ""}${horaRoma(record.eta)}` : "—"}
+          </span>
+        )}
         <StatusBadge status={record.estado} className="px-2 py-0.5 text-[11px]" />
         {/* "Vencido hace X" no tiene sentido para un servicio ya terminado. */}
         {!terminado && record.eta && <span className={`truncate text-[11px] ${vencido ? "text-danger-500" : "text-ink-400"}`}>{formatTimeRemaining(record.eta)}</span>}
@@ -712,6 +742,17 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     if (!dayRecords.has(day.key) && !loadingDays.has(day.key)) fetchDay(day);
   };
 
+  // Servicios sin chofer de cualquier fecha: sus dias se abren solos para que queden a la vista, arriba de cada tabla.
+  const [porAsignar, setPorAsignar] = useState([]);
+  const cargarPorAsignar = () => {
+    if (!isPrivileged || soloLectura) return;
+    listSinAsignarRequest()
+      .then((lista) => setPorAsignar(lista.filter((r) => sinChofer(r) && !TERMINADOS_STATUSES.includes(r.estado))))
+      .catch(() => {});
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(cargarPorAsignar, [isPrivileged, soloLectura, version]);
+
   // Se creo/edito/borro un registro en otra pantalla (ver DataRefreshContext) - los
   // dias ya desplegados quedaron con el cache viejo (fetchDay solo pide un dia la
   // primera vez que se abre, ver toggleDay), asi que se vuelven a pedir. Se ignora el
@@ -739,6 +780,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
         .catch(() => {});
       return;
     }
+    cargarPorAsignar();
     listRecordsSummaryByMonthRequest(viewDate.year, viewDate.month)
       .then(setSummary)
       .catch(() => {});
@@ -787,6 +829,20 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     if (!dayRecords.has(newest.key) && !loadingDays.has(newest.key)) fetchDay(newest);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary]);
+
+  const sinChoferPorDia = new Map();
+  for (const r of porAsignar.filter(matchesArea)) sinChoferPorDia.set(dayKey(r.fechaServicio), (sinChoferPorDia.get(dayKey(r.fechaServicio)) ?? 0) + 1);
+  // Cada dia se abre solo una vez: si se cierra a mano, queda cerrado.
+  const abiertosPorChoferRef = useRef(new Set());
+  useEffect(() => {
+    if (!isPrivileged || !summary) return;
+    const dias = groupSummaryByDay(summary.filter(matchesArea)).filter((d) => sinChoferPorDia.has(d.key) && !abiertosPorChoferRef.current.has(d.key));
+    if (!dias.length) return;
+    dias.forEach((d) => abiertosPorChoferRef.current.add(d.key));
+    setOpenDays((prev) => new Set([...prev, ...dias.map((d) => d.key)]));
+    dias.filter((d) => !dayRecords.has(d.key) && !loadingDays.has(d.key)).forEach(fetchDay);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary, porAsignar, areaKey]);
 
   const tabs = [{ key: AREA_ALL, label: "Todos" }, ...availableAreas];
   const monthText = new Date(Date.UTC(viewDate.year, viewDate.month - 1, 1)).toLocaleDateString("es-ES", {
@@ -850,7 +906,6 @@ export const RecordsListPage = ({ section: sectionHint }) => {
       </div>
 
       {/* Servicios que faltan por asignar (de cualquier fecha): siempre arriba, solo para la oficina. */}
-      {isPrivileged && !soloLectura && <PorAsignar />}
 
       {/* Areas: cada una con su cantidad del mes. */}
       <div role="tablist" aria-label="Areas de servicio" className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
@@ -1049,6 +1104,11 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                           <span className="rounded-full bg-accent-500/15 px-2.5 py-0.5 text-[11px] font-medium text-accent-400">
                             {day.count} servicio{day.count === 1 ? "" : "s"}
                           </span>
+                          {sinChoferPorDia.has(day.key) && (
+                            <span className="rounded-full bg-danger-500 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                              {sinChoferPorDia.get(day.key)} sin chofer
+                            </span>
+                          )}
                           {day.faltantes > 0 && (
                             <span className="rounded-full bg-danger-500/15 px-2.5 py-0.5 text-[11px] font-medium text-danger-500">
                               {day.faltantes} con faltantes

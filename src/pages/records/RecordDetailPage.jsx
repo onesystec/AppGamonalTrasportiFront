@@ -773,6 +773,9 @@ export const RecordDetailPage = () => {
         .filter(([, value]) => value !== "" && value !== undefined)
     );
 
+    // Sin destino escrito no se mandan paradas (un servicio puede no tenerlo todavia).
+    if (payload.stops && !payload.stops.length) delete payload.stops;
+
     // Volver a Italia (pais vacio) tiene que mandarse: el filtro de arriba descarta los campos vacios.
     if (!isChofer && form.pais === "" && record.pais) payload.pais = "";
     // Igual con la mercancia: vaciar un campo lo borra.
@@ -1287,7 +1290,7 @@ const RecordSummaryView = ({
               Da {record.origenApp}
             </span>
           )}
-          <h1 className="mt-0.5 text-[22px] font-semibold text-ink-50">{record.destinazione}</h1>
+          <h1 className="mt-0.5 text-[22px] font-semibold text-ink-50">{record.destinazione || "Sin destino"}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <StatusBadge status={record.estado} />

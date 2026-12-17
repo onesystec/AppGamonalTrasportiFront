@@ -197,7 +197,7 @@ export const NewDhlAbServiceRecordPage = () => {
     const codigo = `${form.spedizzione}-${Date.now()}`;
 
     const payload = Object.fromEntries(
-      Object.entries({ ...rest, ...(salidaPayload ? { salida: salidaPayload } : {}), ...(solicitud ? { solicitudId: solicitud.id } : {}), codigo, ciudad, stops: [direccion] }).filter(
+      Object.entries({ ...rest, ...(salidaPayload ? { salida: salidaPayload } : {}), ...(solicitud ? { solicitudId: solicitud.id } : {}), codigo, ciudad, stops: calle.trim() || cap.trim() || ciudad.trim() ? [direccion] : [] }).filter(
         ([key, value]) => key === "stops" || key === "pasaPorBrennero" || key === "pasaPorFrejus" || value !== ""
       )
     );
@@ -276,7 +276,7 @@ export const NewDhlAbServiceRecordPage = () => {
 
       <div>
         <h1 className="text-[24px] font-semibold text-ink-50">Nuevo servicio - DHL / AB Service</h1>
-        <p className="mt-1 text-[14px] text-ink-300">Completa los datos para crear un servicio.</p>
+        <p className="mt-1 text-[14px] text-ink-300">Nada es obligatorio: lo que falte se avisa en Registros.</p>
       </div>
 
       {solicitud && <SolicitudBanner solicitud={solicitud} clienteEncontrado={Boolean(form.clientId)} />}
@@ -296,7 +296,6 @@ export const NewDhlAbServiceRecordPage = () => {
               value={form.descripcion}
               onChange={handleDescripcion}
               error={fieldErrors.descripcion?.[0]}
-              required
             />
             <AvisosDescripcion detectado={detectado} />
           </div>
@@ -353,7 +352,6 @@ export const NewDhlAbServiceRecordPage = () => {
               value={form.eta}
               onChange={handleChange("eta")}
               error={fieldErrors.eta?.[0]}
-              required
             />
 
             <FechasAviso fechas={form} />
@@ -494,7 +492,6 @@ export const NewDhlAbServiceRecordPage = () => {
                 handleChange("calle")(e);
               }}
               error={fieldErrors.stops?.[0]}
-              required
             />
             <TextField
               id="cap"
@@ -512,7 +509,6 @@ export const NewDhlAbServiceRecordPage = () => {
               value={form.ciudad}
               onChange={handleChange("ciudad")}
               error={fieldErrors.ciudad?.[0]}
-              required={!exactoVigente}
             />
             <Select
               id="pais"
