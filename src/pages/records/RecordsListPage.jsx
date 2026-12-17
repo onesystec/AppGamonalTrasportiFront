@@ -44,6 +44,10 @@ import { CambiosButton } from "../../components/solicitudes/CambiosButton";
 import { SolicitudesButton } from "../../components/solicitudes/SolicitudesButton";
 import { AsignarModal } from "../../components/records/AsignarModal";
 import { BollasModal } from "../../components/records/BollasModal";
+import { HojaChofer } from "../../components/records/HojaChofer";
+import { diaRoma, horaRoma, mercanciaDe, TarjetaServicio } from "../../components/records/TarjetaServicio";
+import { useEsCelular } from "../../hooks/useEsCelular";
+import { useT } from "../../i18n";
 import { CeldaChofer, CeldaMatricula } from "../../components/records/CeldaAsignable";
 import { FaltaDato } from "../../components/records/FaltaDato";
 import { datosFaltantes } from "../../lib/datosFaltantes";
@@ -262,11 +266,6 @@ const CompactRowHeader = () => (
   </div>
 );
 
-const horaRoma = (value) => new Date(value).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
-const diaRoma = (value) => new Date(value).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", timeZone: "Europe/Rome" });
-const mercanciaDe = (r) =>
-  [r.merceBultos != null && `${r.merceBultos} bulto${r.merceBultos === 1 ? "" : "s"}`, r.mercePesoKg != null && `${r.mercePesoKg} kg`, r.merceDimensiones].filter(Boolean);
-
 // Cuantas fotos de bolla tiene (retiro + entrega); la flecha las abre encima de la lista.
 const CeldaBollas = ({ record }) => {
   const soloLectura = useContext(SoloLecturaContext);
@@ -417,6 +416,31 @@ const RecordRow = ({ record }) => {
   );
 };
 
+// En el celular, tarjetas (sin deslizar a los lados); en pantallas mas anchas, la tabla.
+const ListaServicios = ({ records, onElegirChofer }) => {
+  const esCelular = useEsCelular();
+  const soloLectura = useContext(SoloLecturaContext);
+  if (esCelular) {
+    return (
+      <div className="flex flex-col gap-2.5 p-2">
+        {records.map((record) => (
+          <TarjetaServicio key={record.id} record={record} soloLectura={soloLectura} onElegirChofer={onElegirChofer} bollas={<CeldaBollas record={record} />} />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="overflow-x-auto">
+      <CompactRowHeader />
+      <div className="flex min-w-[1220px] flex-col">
+        {records.map((record) => (
+          <RecordRow key={record.id} record={record} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const now = new Date();
 const CURRENT_VIEW_DATE = { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
 
@@ -520,6 +544,11 @@ const savedListState = () => {
 export const RecordsListPage = ({ section: sectionHint }) => {
   const location = useLocation();
   const { version, refresh: refreshRecords } = useDataRefresh("records");
+  const t = useT();
+  const esCelular = useEsCelular();
+  // Celular: servicio al que se le esta eligiendo chofer, y ver solo los que no tienen.
+  const [eligiendo, setEligiendo] = useState(null);
+  const [soloSinChofer, setSoloSinChofer] = useState(false);
   // Servicio al que se le esta asignando chofer y vehiculo (lo pide el texto "Asignar" de una fila).
   const [asignando, setAsignando] = useState(null);
   useEffect(() => {
@@ -667,7 +696,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
       cancelled = true;
       clearTimeout(timeoutId);
     };
-  }, [isPrivileged, searchQuery, filters, activeFilters]);
+  }, [isPrivileged, searchQuery, filters, activeFilters, version]);
 
   useEffect(() => {
     if (!isPrivileged) return;
@@ -852,6 +881,10 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary, porAsignar, areaKey]);
 
+  const totalSinChofer = (summaryDays ?? []).reduce((n, d) => n + (sinChoferPorDia.get(d.key) ?? 0), 0);
+  // Al asignar el ultimo, el filtro se apaga solo.
+  const filtrandoSinChofer = esCelular && soloSinChofer && totalSinChofer > 0;
+
   const tabs = [{ key: AREA_ALL, label: "Todos" }, ...availableAreas];
   const monthText = new Date(Date.UTC(viewDate.year, viewDate.month - 1, 1)).toLocaleDateString("es-ES", {
     month: "long",
@@ -867,7 +900,8 @@ export const RecordsListPage = ({ section: sectionHint }) => {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-semibold tracking-tight text-ink-50">Registros de Servicios</h1>
-          <p className="mt-1 max-w-2xl text-[14px] text-ink-300">
+          {/* En el celular la oficina no ve la explicacion: ocupa sitio. */}
+          <p className={`mt-1 max-w-2xl text-[14px] text-ink-300 ${isPrivileged && !soloLectura ? "hidden sm:block" : ""}`}>
             {soloLectura
               ? "Los servicios que se suben a la app, solo para consultar. Cada dia se carga solo al desplegarlo."
               : isPrivileged
@@ -1044,14 +1078,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                     {areaKey !== AREA_ALL && ` en ${AREAS_BY_KEY[areaKey].label}`}.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <CompactRowHeader />
-                    <div className="flex min-w-[1220px] flex-col">
-                      {searchShown.map((record) => (
-                        <RecordRow key={record.id} record={record} />
-                      ))}
-                    </div>
-                  </div>
+                  <ListaServicios records={searchShown} onElegirChofer={setEligiendo} />
                 )}
               </div>
             ) : showUnpaidOnly ? (
@@ -1067,18 +1094,32 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                       : `Ningun servicio sin cobrar este mes en ${AREAS_BY_KEY[areaKey]?.label ?? "ninguna area"}.`}
                   </p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <CompactRowHeader />
-                    <div className="flex min-w-[1220px] flex-col">
-                      {unpaidVisibleRecords.map((record) => (
-                        <RecordRow key={record.id} record={record} />
-                      ))}
-                    </div>
-                  </div>
+                  <ListaServicios records={unpaidVisibleRecords} onElegirChofer={setEligiendo} />
                 )}
               </div>
             ) : (
-              <div className="flex flex-col gap-2.5 border-t border-line/10 p-4">
+              <div className="flex flex-col gap-2.5 border-t border-line/10 p-2 md:p-4">
+                {esCelular && !soloLectura && totalSinChofer > 0 && (
+                  <div className="flex gap-2">
+                    {[
+                      [true, t("cards.withoutDriver", { count: totalSinChofer })],
+                      [false, t("cards.all", { count: summaryDays.reduce((n, d) => n + d.count, 0) })],
+                    ].map(([valor, texto]) => (
+                      <button
+                        key={texto}
+                        type="button"
+                        aria-pressed={filtrandoSinChofer === valor}
+                        onClick={() => setSoloSinChofer(valor)}
+                        className={`rounded-full border px-4 py-2 text-[13px] font-semibold ${
+                          filtrandoSinChofer === valor ? "border-warning-500 bg-warning-500/15 text-warning-500" : "border-line/20 text-ink-200"
+                        }`}
+                      >
+                        {texto}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 {summary === null && (
                   <div className="flex justify-center py-8">
                     <Spinner className="h-5 w-5 border-line/20 border-t-line" />
@@ -1093,7 +1134,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                   </p>
                 )}
 
-                {summaryDays?.map((day) => {
+                {(filtrandoSinChofer ? summaryDays?.filter((d) => sinChoferPorDia.has(d.key)) : summaryDays)?.map((day) => {
                   const dayOpen = openDays.has(day.key);
                   const loaded = dayRecords.get(day.key);
                   const dayVisibleRecords = loaded
@@ -1134,14 +1175,10 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                           )}
                           {dayErrors.has(day.key) && <Alert>{dayErrors.get(day.key)}</Alert>}
                           {dayVisibleRecords && (
-                            <div className="overflow-x-auto">
-                              <CompactRowHeader />
-                              <div className="flex min-w-[1220px] flex-col">
-                                {dayVisibleRecords.map((record) => (
-                                  <RecordRow key={record.id} record={record} />
-                                ))}
-                              </div>
-                            </div>
+                            <ListaServicios
+                              records={filtrandoSinChofer ? dayVisibleRecords.filter((r) => sinChofer(r) && !TERMINADOS_STATUSES.includes(r.estado)) : dayVisibleRecords}
+                              onElegirChofer={setEligiendo}
+                            />
                           )}
                         </div>
                       )}
@@ -1161,6 +1198,17 @@ export const RecordsListPage = ({ section: sectionHint }) => {
         </div>
       )}
 
+      {eligiendo && (
+        <HojaChofer
+          record={eligiendo}
+          onClose={() => setEligiendo(null)}
+          onSaved={() => {
+            setEligiendo(null);
+            cargarPorAsignar();
+            refreshRecords();
+          }}
+        />
+      )}
       {isPrivileged && !soloLectura && <ExportRecordsModal open={showExportModal} onClose={() => setShowExportModal(false)} />}
       {isPrivileged && !soloLectura && <CompactarModal open={showCompactar} onClose={() => setShowCompactar(false)} onDone={refreshRecords} />}
     </div>

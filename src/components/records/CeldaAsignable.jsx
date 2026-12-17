@@ -13,7 +13,7 @@ const NO_EDITABLES = ["CONSEGNATO", "ANNULLATO", "RISCHEDULATO"];
 
 // La lista de choferes se pide una vez y se reutiliza un rato (hay muchas filas en pantalla).
 let cache = null;
-const cargarChoferes = () => {
+export const cargarChoferes = () => {
   if (cache && Date.now() - cache.at < 60_000) return cache.promise;
   const promise = listUsersRequest().then((users) => users.filter((u) => u.estado === "ACTIVO").sort((a, b) => `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`)));
   cache = { at: Date.now(), promise };

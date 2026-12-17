@@ -235,7 +235,11 @@ export const SolicitudesButton = () => {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-full border border-line/25 px-5 py-2.5 text-[14px] font-semibold text-ink-50 transition hover:bg-line/10"
+        // En el celular solo aparece si hay alguna pendiente: las de las apps conectadas entran directo como servicio.
+        className={clsx(
+          count ? "inline-flex" : "hidden sm:inline-flex",
+          "items-center gap-2 rounded-full border border-line/25 px-5 py-2.5 text-[14px] font-semibold text-ink-50 transition hover:bg-line/10"
+        )}
       >
         <ClipboardListIcon className="h-4 w-4" />
         Solicitudes
