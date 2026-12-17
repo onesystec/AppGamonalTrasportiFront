@@ -50,7 +50,7 @@ export const EsperaServicio = ({ record, submitsRef, onSaved }) => {
   }, [submitsRef, key]);
 
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div data-sin-guardar={dirty || undefined} className="mt-3 flex flex-col gap-2">
       <TextField
         id="espera-servicio"
         label="Espera declarada (minutos)"

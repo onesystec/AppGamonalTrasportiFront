@@ -41,8 +41,8 @@ const useRegisterSubmit = (submitsRef, submit) => {
 
 // Un div y no un form: estos formularios tambien van dentro del formulario de "Terminar servicio" (no se pueden anidar).
 // compact: dentro de la tarjeta de los switches (ya tiene su borde): sin caja propia, aprovecha todo el ancho y botones chicos.
-const FormShell = ({ title, error, saving, onSubmit, onCancel, submitLabel, compact = false, children }) => (
-  <div className={compact ? "mt-1 flex flex-col gap-3 border-t border-line/10 pt-3" : "mt-3 flex flex-col gap-4 rounded-2xl border border-line/10 bg-line/[0.03] p-3 sm:p-4"}>
+const FormShell = ({ title, error, saving, dirty, onSubmit, onCancel, submitLabel, compact = false, children }) => (
+  <div data-sin-guardar={dirty || undefined} className={compact ? "mt-1 flex flex-col gap-3 border-t border-line/10 pt-3" : "mt-3 flex flex-col gap-4 rounded-2xl border border-line/10 bg-line/[0.03] p-3 sm:p-4"}>
     <h4 className="text-[14px] font-semibold text-ink-50">{title}</h4>
     <Alert>{error}</Alert>
     <div className={compact ? "grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-4" : "grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4"}>{children}</div>
@@ -98,7 +98,7 @@ export const PeajeForm = ({ record, tramoInicial, tramoFijo = false, compact = f
   useRegisterSubmit(submitsRef, submit);
 
   return (
-    <FormShell title={tramoFijo ? `Mancato pagamento de ${form.tramo === "VUELTA" ? "vuelta" : "ida"}` : "Agregar peaje (mancato pagamento)"} error={error || errors.general} saving={saving} onSubmit={submit} onCancel={onCancel} submitLabel="Guardar peaje" compact={compact}>
+    <FormShell title={tramoFijo ? `Mancato pagamento de ${form.tramo === "VUELTA" ? "vuelta" : "ida"}` : "Agregar peaje (mancato pagamento)"} error={error || errors.general} saving={saving} dirty={dirty} onSubmit={submit} onCancel={onCancel} submitLabel="Guardar peaje" compact={compact}>
       {!tramoFijo && (
         <div className="col-span-2">
           <Select
@@ -173,7 +173,7 @@ export const CombustibleForm = ({ record, compact = false, submitsRef, onSaved, 
   useRegisterSubmit(submitsRef, submit);
 
   return (
-    <FormShell title="Agregar comprobante de carburante" error={error || errors.general} saving={saving} onSubmit={submit} onCancel={onCancel} submitLabel="Guardar carburante" compact={compact}>
+    <FormShell title="Agregar comprobante de carburante" error={error || errors.general} saving={saving} dirty={dirty} onSubmit={submit} onCancel={onCancel} submitLabel="Guardar carburante" compact={compact}>
       <TextField className="col-span-2 sm:col-span-1" id="comb-monto" label="Importe" icon={EuroIcon} inputMode="decimal" placeholder="0,00" value={form.monto} onChange={(e) => set("monto", e.target.value.replace(/[^\d.,]/g, ""))} error={errors.monto} />
       <TextField className="col-span-2 sm:col-span-1" id="comb-metodo" label="Gasolinera" placeholder="Ej. Eni, Q8, Tamoil" maxLength={80} value={form.metodo} onChange={(e) => set("metodo", e.target.value)} error={errors.metodo} />
       {preguntarArea && (

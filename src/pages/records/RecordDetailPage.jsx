@@ -1031,6 +1031,8 @@ export const RecordDetailPage = () => {
   return (
     <PanelServicio
       closeTo={backTo}
+      // Lo escrito en el formulario, o en un peaje, carburante o espera a medias (data-sin-guardar): se pregunta antes de salir.
+      hayCambios={() => JSON.stringify(form) !== JSON.stringify(toFormState(record)) || Boolean(document.querySelector("[data-sin-guardar]"))}
       izquierda={
         isPrivileged ? (
           <>
