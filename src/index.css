@@ -1072,3 +1072,35 @@ html[data-gmnl] body, html[data-gmnl] body * { font-family: system-ui, -apple-sy
 @media (prefers-reduced-motion: reduce) {
   .campana-suena, .campana-onda { animation: none; }
 }
+
+/* Sin barra de desplazamiento vertical en toda la app: se desliza igual y no le quita vista. La horizontal queda solo con raton (y en
+   las tablas con h-scroll). */
+@layer base {
+  html,
+  body {
+    scrollbar-width: none;
+  }
+  ::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+  @media (pointer: fine) {
+    ::-webkit-scrollbar {
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--ink-400, #8b97b5) 45%, transparent);
+      border-radius: 9999px;
+    }
+  }
+  @media (pointer: coarse) {
+    *:not(.h-scroll) {
+      scrollbar-width: none;
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: none;
+    }
+  }
+}

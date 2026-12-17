@@ -132,7 +132,7 @@ export const ServicioPendienteRow = ({ service, opening, uploading, error, onClo
           <span className="w-5" />
           <span className="flex items-center gap-2">
             {opening ? <Spinner className="h-4 w-4" /> : enProceso ? <PlayIcon className="h-4 w-4" /> : <ClockIcon className="h-4 w-4" />}
-            {enProceso ? (viaje ? "Terminar viaje" : "Terminar servicio") : items.some((i) => i.key === "corregir") ? "Corregir horas" : "Cargar horas"}
+            {enProceso ? (service.retiroPendiente ? "Confirmar retiro" : viaje ? "Terminar viaje" : "Terminar servicio") : items.some((i) => i.key === "corregir") ? "Corregir horas" : "Cargar horas"}
           </span>
           <ChevronRightIcon className="h-5 w-5 opacity-70" />
         </button>
@@ -166,7 +166,7 @@ export const ServicioPendienteRow = ({ service, opening, uploading, error, onClo
             </InfoItem>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            {enProceso && (
+            {enProceso && !service.retiroPendiente && (
               <>
                 <CameraPickButton
                   className="flex cursor-pointer items-center gap-2 rounded-full border border-line/20 px-4 py-2 text-[13px] font-medium text-ink-50 transition hover:bg-line/10"

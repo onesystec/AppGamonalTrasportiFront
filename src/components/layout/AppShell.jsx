@@ -488,7 +488,7 @@ const AppShellContent = () => {
 
             <nav
               className={clsx(
-                "mt-6 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pb-2 [scrollbar-width:thin]",
+                "mt-6 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pb-2",
                 compact ? "-mx-2 px-2" : "-mx-4 px-4"
               )}
             >
@@ -603,30 +603,30 @@ const AppShellContent = () => {
 
 
         <div className="min-w-0 flex-1">
-          <header className="flex items-center justify-between gap-4 px-4 pb-6 pt-[calc(1.5rem+var(--sat))] sm:hidden">
+          <header className="flex items-center justify-between gap-2 px-4 pb-6 pt-[calc(1.5rem+var(--sat))] sm:hidden">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Abrir menu"
               title="Abrir menu"
-              className="flex items-center gap-3"
+              className="flex min-w-0 items-center gap-2"
             >
               <img
                 src={logo}
                 alt="ONE DRIVER Express"
                 className={clsx("h-10 w-10 shrink-0", isPrivileged ? "rounded-xl" : "rounded-full")}
               />
-              <span className="flex flex-col items-start gap-0.5 text-left">
+              <span className="flex flex-col items-start whitespace-nowrap text-left leading-tight">
                 {!isPrivileged && (
-                  <span className="text-[20px] font-semibold leading-tight text-ink-50">
+                  <span className="text-[clamp(12px,3.8vw,17px)] font-semibold text-ink-50">
                     ONE DRIVER <span className="text-brand">Express</span>
                   </span>
                 )}
-                <OneSystecMark variant="by" className="flex" />
+                <OneSystecMark variant="by" sinLogo className="flex !text-[11px]" />
               </span>
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               <DriverModeSwitch />
               <NavLink
                 to="/profile"

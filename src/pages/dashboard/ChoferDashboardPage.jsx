@@ -20,7 +20,7 @@ import { computeMyServiceCounts } from "../../lib/dashboardStats";
 import { desdeCorte } from "../../lib/fechasCorte";
 import { currentMonth } from "../../lib/finanzas";
 import { useT } from "../../i18n/index.jsx";
-import { estaAtrasado, isPending, sortPending } from "../../lib/pendientes";
+import { isPending, pasaASinSustentar, sortPending } from "../../lib/pendientes";
 import { listMyMultasRequest } from "../../lib/multas.api";
 import { getSinSustentarRequest, listRecordsRequest } from "../../lib/records.api";
 import { MisServiciosContent } from "../servicios/MisServiciosPage";
@@ -197,7 +197,7 @@ export const ChoferDashboardPage = () => {
         counts={myServiceCounts}
         monthLabel={monthName}
         sinSustentar={sinSustentar}
-        atrasados={pendingServices.filter((r) => estaAtrasado(r)).length}
+        atrasados={pendingServices.filter((r) => pasaASinSustentar(r)).length}
         onOpen={() => abrir("servicios")}
         onOpenPendientes={() => abrir("pendientes")}
       />

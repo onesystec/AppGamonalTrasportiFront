@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatDateTime } from "../../lib/format";
-import { esDeHoy, porAceptar, retiroHecho } from "../../lib/pendientes";
+import clsx from "clsx";
+import { esDeHoy, porAceptar, vaAtrasado } from "../../lib/pendientes";
 import { classifyRecord } from "../../lib/recordAreas";
 import { AreaBadge } from "../records/AreaBadge";
 import { BotonAceptar, useVehiculoActual } from "../records/AceptacionChoferCard";
@@ -10,6 +11,17 @@ import { Button } from "../ui/Button";
 import { RetiroModal } from "./RetiroModal";
 
 const porEta = (a, b) => new Date(a.eta) - new Date(b.eta);
+
+// Cada servicio de la tarjeta; el atrasado va resaltado en rojo.
+const Fila = ({ record, children }) => {
+  const atrasado = vaAtrasado(record);
+  return (
+    <li className={clsx("flex flex-col gap-2", atrasado ? "rounded-2xl border border-danger-500/60 bg-danger-500/10 p-3" : "py-1")}>
+      {atrasado && <span className="self-start rounded-full bg-danger-500 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white">Atrasado</span>}
+      {children}
+    </li>
+  );
+};
 
 const Datos = ({ record, location }) => (
   <Link to={`/records/${record.id}`} state={{ backgroundLocation: location }} className="block min-w-0">
@@ -26,7 +38,7 @@ const Datos = ({ record, location }) => (
 );
 
 // Lo que el chofer tiene entre manos: primero los recien asignados (aceptar), despues los aceptados (confirmar el retiro y
-// terminar). Un servicio entregado desaparece; uno atrasado pasa a "Sin sustentar" (ver estaAtrasado).
+// terminar). Un servicio entregado desaparece; uno atrasado pasa a "Sin sustentar" (ver pasaASinSustentar).
 export const ServiciosDeHoy = ({ records, actions, onChanged }) => {
   const location = useLocation();
   const [retiro, setRetiro] = useState(null);
@@ -36,44 +48,45 @@ export const ServiciosDeHoy = ({ records, actions, onChanged }) => {
 
   // Al aceptar se abre el retiro, aunque el servicio ya no corresponda a la lista.
   const aceptado = (record) => {
-    if (record && !retiroHecho(record)) setRetiro(record);
+    if (record?.retiroPendiente) setRetiro(record);
     onChanged();
   };
 
   return (
     <>
       {nuevos.length + enCurso.length > 0 && (
-        <section className="glass-surface rounded-3xl border border-warning-500/40 p-4 sm:p-5" aria-label="Servicios de hoy">
+        <section
+          className={clsx("glass-surface rounded-3xl border p-4 sm:p-5", [...nuevos, ...enCurso].some((r) => vaAtrasado(r)) ? "border-danger-500/60" : "border-warning-500/40")}
+          aria-label="Servicios de hoy"
+        >
           <h2 className="flex items-center gap-2 text-[17px] font-semibold text-ink-50">
             {nuevos.length > 0 ? "Servicios nuevos" : "Servicios de hoy"}
             <span className="rounded-full bg-warning-500 px-2 py-0.5 text-[12px] font-bold text-black">{nuevos.length || enCurso.length}</span>
           </h2>
-          <ul className="mt-3 flex flex-col divide-y divide-line/10">
+          <ul className="mt-3 flex flex-col gap-4">
             {nuevos.map((r) => (
-              <li key={r.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+              <Fila key={r.id} record={r}>
                 <Datos record={r} location={location} />
                 <BotonAceptar record={r} actual={actual} onChanged={aceptado} />
-              </li>
+              </Fila>
             ))}
             {enCurso.map((r) => (
-              <li key={r.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+              <Fila key={r.id} record={r}>
                 <Datos record={r} location={location} />
                 <Alert>{actions.errors[r.id]}</Alert>
-                {retiroHecho(r) ? (
+                {!r.retiroPendiente ? (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <Button className="!w-auto px-6" loading={actions.openingId === r.id} onClick={actions.onClose(r.id)}>
                       Terminar servicio
                     </Button>
-                    <span className="text-[12px] font-medium text-success-500">
-                      {r.retiroConfirmadoAt ? `Retirado: ${formatDateTime(r.retiroConfirmadoAt)}` : "Retirado"}
-                    </span>
+                    {r.retiroConfirmadoAt && <span className="text-[12px] font-medium text-success-500">Retirado: {formatDateTime(r.retiroConfirmadoAt)}</span>}
                   </div>
                 ) : (
                   <Button className="!w-auto self-start px-6" onClick={() => setRetiro(r)}>
                     Confirmar retiro
                   </Button>
                 )}
-              </li>
+              </Fila>
             ))}
           </ul>
         </section>

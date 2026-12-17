@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { OverlayAbiertoContext } from "../../context/OverlayContext";
+import { RetiroModal } from "../chofer/RetiroModal";
 import { Link } from "react-router-dom";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -49,7 +51,7 @@ const MinutesField = ({ id, label, hint, value, onChange }) => (
 // Cierre de un servicio por el chofer. Ya no declara horas: las horas de manejo salen de los km del sistema (km / 85). Solo:
 // la espera del servicio, la foto de la bolla de trabajo (opcional por ahora; puede ser mas de una) y las declaraciones de
 // peajes y carburante (con sus fotos de mancato pagamento y de carburante). Al enviar, el servicio queda entregado.
-export const CerrarServicioModal = ({ record: recordProp, onClose, onDone }) => {
+const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
   // El servicio se vuelve a pedir cada vez que se sube un peaje o un comprobante, para que su aviso pase a "subido".
   const [record, setRecord] = useState(recordProp);
   // Formularios de peaje / carburante abiertos: "Terminar servicio" guarda primero los que hayan quedado a medias.
@@ -285,3 +287,21 @@ export const CerrarServicioModal = ({ record: recordProp, onClose, onDone }) => 
     </div>
   );
 };
+
+// Sin retiro confirmado no se termina: en su lugar se abre el retiro. El contexto en falso es porque esta ventana puede abrirse
+// desde la pantalla de un servicio, que ya va superpuesta.
+export const CerrarServicioModal = (props) =>
+  props.record.retiroPendiente ? (
+    <OverlayAbiertoContext.Provider value={false}>
+      <RetiroModal
+        record={props.record}
+        onDismiss={props.onClose}
+        onDone={() => {
+          props.onDone?.();
+          props.onClose();
+        }}
+      />
+    </OverlayAbiertoContext.Provider>
+  ) : (
+    <FormularioCierre {...props} />
+  );

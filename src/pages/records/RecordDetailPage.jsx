@@ -125,7 +125,7 @@ const JornadaOfService = ({ record, isChofer, onOpenHours, submitsRef, onReload 
         {finished && !canClose && <p className="mt-2 text-[13px] text-ink-300">Espera declarada: {j.esperaMin ?? 0} min.</p>}
         {!finished && canClose && (
           <Button className="mt-3 sm:w-auto sm:px-5 sm:py-2 sm:text-[13px]" onClick={onOpenHours}>
-            Terminar servicio
+            {record.retiroPendiente ? "Confirmar retiro" : "Terminar servicio"}
           </Button>
         )}
       </div>

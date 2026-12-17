@@ -18,18 +18,20 @@ export const PENDING_LABELS = {
 };
 const FALTANTE_KEYS = ["ida", "vuelta", "combustible"];
 
-// Cuanto despues de la ETA un servicio sin entregar deja de estar en el inicio y pasa a "Sin sustentar".
-export const MARGEN_ENTREGA_MS = 60 * 60 * 1000;
+// Pasada la ETA con este margen el servicio sin entregar se marca en rojo como atrasado, y con el segundo deja de estar en el
+// inicio y pasa a "Sin sustentar".
+export const MARGEN_ATRASO_MS = 60 * 60 * 1000;
+export const MARGEN_SIN_SUSTENTAR_MS = 12 * 60 * 60 * 1000;
 
 const abierto = (record) => EN_PROCESO_STATUSES.includes(record.estado);
 export const porAceptar = (record) => abierto(record) && ["PENDIENTE", "VEHICULO_PENDIENTE"].includes(record.aceptacionChofer);
-export const estaAtrasado = (record, now = Date.now()) =>
-  abierto(record) && !porAceptar(record) && Boolean(record.eta) && now > new Date(record.eta).getTime() + MARGEN_ENTREGA_MS;
-// Quien recibe el paquete de otro chofer no tiene bolla de retiro que fotografiar.
-export const retiroHecho = (record) => Boolean(record.retiroConfirmadoAt || record.origen || record.estado === "RITIRATO");
+const pasoLaEta = (record, margen, now) => Boolean(record.eta) && now > new Date(record.eta).getTime() + margen;
+export const vaAtrasado = (record, now = Date.now()) => abierto(record) && pasoLaEta(record, MARGEN_ATRASO_MS, now);
+export const pasaASinSustentar = (record, now = Date.now()) =>
+  abierto(record) && !porAceptar(record) && pasoLaEta(record, MARGEN_SIN_SUSTENTAR_MS, now);
 // En el inicio: lo ya retirado y lo que se retira o entrega dentro de las proximas 24 horas, mientras no vaya atrasado.
 export const esDeHoy = (record, now = Date.now()) => {
-  if (!abierto(record) || porAceptar(record) || estaAtrasado(record, now)) return false;
+  if (!abierto(record) || porAceptar(record) || pasaASinSustentar(record, now)) return false;
   if (record.retiroConfirmadoAt) return true;
   const fechas = [record.retiroPaqueteAt, record.fechaRetiro, record.eta].filter(Boolean).map((f) => new Date(f).getTime());
   return Math.min(...fechas) <= now + DAY_MS;
@@ -45,8 +47,8 @@ export const pendingItems = (record, now = Date.now()) => {
   const items = [];
 
   if (EN_PROCESO_STATUSES.includes(record.estado)) {
-    const accion = record.compactado ? "Terminar viaje" : PENDING_LABELS.terminar;
-    items.push({ key: "terminar", label: estaAtrasado(record, now) ? `Entrega atrasada · ${accion.toLowerCase()}` : accion });
+    const accion = record.retiroPendiente ? "Confirmar retiro" : record.compactado ? "Terminar viaje" : PENDING_LABELS.terminar;
+    items.push({ key: "terminar", label: vaAtrasado(record, now) ? `Entrega atrasada · ${accion.toLowerCase()}` : accion });
   } else if (needsHours(record) && new Date(record.fechaServicio).getTime() >= now - PENDING_HOURS_DAYS * DAY_MS) {
     const key = record.jornada?.estado === "DEVUELTAS" ? "corregir" : "horas";
     items.push({ key, label: PENDING_LABELS[key] });

@@ -43,7 +43,7 @@ export const RetiroModal = ({ record, onDismiss, onDone }) => {
   };
 
   return (
-    <SheetModal open title="Retiro del paquete" onDismiss={onDismiss}>
+    <SheetModal open nested title="Retiro del paquete" onDismiss={onDismiss}>
       <div className="flex flex-col gap-4">
         <div>
           <p className="text-[17px] font-semibold text-ink-50">{record.shipment || record.codigo}</p>
