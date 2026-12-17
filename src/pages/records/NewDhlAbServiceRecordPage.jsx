@@ -29,7 +29,7 @@ import { RetiroPaqueteField } from "../../components/records/RetiroPaqueteField"
 import { FechasAviso } from "../../components/records/FechasAviso";
 import { PasosFronteraCheckboxes } from "../../components/records/BrenneroCheckbox";
 import { buildSalidaPayload, EMPTY_SALIDA, SalidaField } from "../../components/records/SalidaField";
-import { AorticField } from "../../components/records/AorticField";
+import { AvisosDescripcion } from "../../components/records/AvisosDescripcion";
 import { analizarDescripcion, autocompletarCampos } from "../../lib/descripcionServicio";
 import { nombrePais, paisOptions } from "../../lib/paises";
 import { listUsersRequest } from "../../lib/users.api";
@@ -52,7 +52,7 @@ const INITIAL_FORM = {
   fechaRetiro: "",
   retiroPaqueteAt: "",
   descripcion: "",
-  // AORTIC (Medtronic critico): se detecta en la descripcion, ver AorticField.
+  // AORTIC (Medtronic critico): se detecta en la descripcion, se marca solo, sin campo en el formulario.
   aortic: false,
   comentarios: "",
   ciudad: "",
@@ -171,14 +171,13 @@ export const NewDhlAbServiceRecordPage = () => {
   // Al escribir o pegar la descripcion se detecta AORTIC, el Shipment y el Order (los campos solo se rellenan si estan vacios o los puso esta
   // misma deteccion: nunca se pisa lo que se escribio a mano).
   const autoRef = useRef({ shipment: "", orderNumero: "" });
-  const aorticManualRef = useRef(false);
   const detectado = analizarDescripcion(form.descripcion, form.spedizzione);
   const handleDescripcion = (e) => {
     const value = e.target.value;
     const det = analizarDescripcion(value, form.spedizzione);
     const auto = autocompletarCampos(form, autoRef.current, det);
     Object.assign(autoRef.current, auto);
-    setForm((prev) => ({ ...prev, descripcion: value, ...auto, ...(aorticManualRef.current ? {} : { aortic: det.aortic }) }));
+    setForm((prev) => ({ ...prev, descripcion: value, ...auto, aortic: det.aortic }));
   };
 
   const handleSubmit = async (e) => {
@@ -299,14 +298,7 @@ export const NewDhlAbServiceRecordPage = () => {
               error={fieldErrors.descripcion?.[0]}
               required
             />
-            <AorticField
-              checked={form.aortic}
-              detectado={detectado}
-              onChange={(v) => {
-                aorticManualRef.current = true;
-                setField("aortic", v);
-              }}
-            />
+            <AvisosDescripcion detectado={detectado} />
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -560,51 +552,6 @@ export const NewDhlAbServiceRecordPage = () => {
               </p>
             </div>
             <TextField
-              id="areaC"
-              label="Area C"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.areaC}
-              onChange={handleChange("areaC")}
-            />
-            <TextField
-              id="costoEspera"
-              label="Costo de espera"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.costoEspera}
-              onChange={handleChange("costoEspera")}
-            />
-            <TextField
-              id="costoCombustible"
-              label="Costo combustible (a mano)"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.costoCombustible}
-              onChange={handleChange("costoCombustible")}
-            />
-            <TextField
-              id="peajes"
-              label="Peajes exterior"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.peajes}
-              onChange={handleChange("peajes")}
-            />
-            <TextField
-              id="vignetta"
-              label="Vignetta"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.vignetta}
-              onChange={handleChange("vignetta")}
-            />
-            <TextField
               id="costoHotel"
               label="Costo de hotel"
               type="number"
@@ -612,15 +559,6 @@ export const NewDhlAbServiceRecordPage = () => {
               min="0"
               value={form.costoHotel}
               onChange={handleChange("costoHotel")}
-            />
-            <TextField
-              id="costoTraforoFrejusBrennero"
-              label="Traforo Frejus/Brennero"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.costoTraforoFrejusBrennero}
-              onChange={handleChange("costoTraforoFrejusBrennero")}
             />
             <TextField
               id="costoOtros"

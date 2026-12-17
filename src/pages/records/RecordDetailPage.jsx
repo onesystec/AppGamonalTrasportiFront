@@ -33,7 +33,7 @@ import { RetiroPaqueteField } from "../../components/records/RetiroPaqueteField"
 import { FechasAviso } from "../../components/records/FechasAviso";
 import { ReprogramacionModal } from "../../components/records/ReprogramacionModal";
 import { KmPagoPanel } from "../../components/records/KmPagoPanel";
-import { AorticField } from "../../components/records/AorticField";
+import { AvisosDescripcion } from "../../components/records/AvisosDescripcion";
 import { analizarDescripcion, autocompletarCampos } from "../../lib/descripcionServicio";
 import { AnularModal } from "../../components/records/AnularModal";
 import { AnularPanel, anularError, buildAnularBody, emptyAnular } from "../../components/records/AnularPanel";
@@ -455,15 +455,9 @@ const OWNER_FIELDS = [
   "pais",
   "kilometros",
   "precioKm",
-  "areaC",
-  "costoEspera",
-  "costoTraforoFrejusBrennero",
-  "peajes",
-  "vignetta",
   "costoHotel",
   "costoOtros",
   "pagoRecibido",
-  "costoCombustible",
   "clienteConfirmado",
   "aortic",
 ];
@@ -519,18 +513,9 @@ const toFormState = (record) => ({
   retiroPaqueteAt: toRomeDateTimeInputValue(record.retiroPaqueteAt),
   kilometros: record.kilometros ?? "",
   precioKm: record.precioKm ?? "",
-  areaC: record.areaC ?? "",
-  costoEspera: record.costoEspera ?? "",
-  costoTraforoFrejusBrennero: record.costoTraforoFrejusBrennero ?? "",
-  // Lo que se escribio a mano (record.peajes es el efectivo: mancatos asignados o, si no hay, este valor).
-  peajes: record.peajesManual ?? "",
-  vignetta: record.vignetta ?? "",
   costoHotel: record.costoHotel ?? "",
   costoOtros: record.costoOtros ?? "",
   pagoRecibido: record.pagoRecibido ?? "",
-  // Lo que se escribio a mano (record.costoCombustible es el efectivo: comprobantes o, si no hay,
-  // este valor). Si se cargara el efectivo aca, al guardar se pisaria el valor a mano.
-  costoCombustible: record.costoCombustibleManual ?? "",
   clienteConfirmado: record.clienteConfirmado ?? false,
 });
 
@@ -565,7 +550,7 @@ const TrashIcon = (props) => (
 // SIN combustible (costo operativo real), no el total facturado.
 const COST_BREAKDOWN_FIELDS = [
   ["areaC", "Area C"],
-  ["costoEspera", "Espera"],
+  ["costoEspera", "Cobro por espera"],
   ["costoTraforoFrejusBrennero", "Traforo Frejus/Brennero"],
   ["peajes", "Peajes"],
   ["vignetta", "Vignetta"],
@@ -1469,14 +1454,11 @@ const RecordSummaryView = ({
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <InfoRow label="Precio/km" value={record.precioKm ?? "-"} />
             <InfoRow label="Km x precio" value={record.totalKm != null ? formatCurrency(record.totalKm) : "-"} />
-            <InfoRow label="Area C" value={record.areaC ? formatCurrency(record.areaC) : "-"} />
-            <InfoRow label="Espera" value={record.costoEspera ? formatCurrency(record.costoEspera) : "-"} />
-            <InfoRow
-              label="Traforo Frejus/Brennero"
-              value={record.costoTraforoFrejusBrennero ? formatCurrency(record.costoTraforoFrejusBrennero) : "-"}
-            />
+            {record.areaC ? <InfoRow label="Area C" value={formatCurrency(record.areaC)} /> : null}
+            {record.costoEspera ? <InfoRow label="Cobro por espera" value={formatCurrency(record.costoEspera)} /> : null}
+            {record.costoTraforoFrejusBrennero ? <InfoRow label="Traforo Frejus/Brennero" value={formatCurrency(record.costoTraforoFrejusBrennero)} /> : null}
             <InfoRow label="Peajes" value={peajesText(record)} />
-            <InfoRow label="Vignetta" value={record.vignetta ? formatCurrency(record.vignetta) : "-"} />
+            {record.vignetta ? <InfoRow label="Vignetta" value={formatCurrency(record.vignetta)} /> : null}
             <InfoRow label="Hotel" value={record.costoHotel ? formatCurrency(record.costoHotel) : "-"} />
             <InfoRow label="Otros" value={record.costoOtros ? formatCurrency(record.costoOtros) : "-"} />
             <InfoRow
@@ -1616,7 +1598,6 @@ const RecordEditForm = ({
   // Al escribir o pegar la descripcion se detecta AORTIC, el Shipment y el Order (solo se rellenan los campos vacios o los que puso esta
   // misma deteccion: nunca se pisa lo escrito a mano).
   const autoRef = useRef({ shipment: "", orderNumero: "" });
-  const aorticManualRef = useRef(false);
   const detectado = analizarDescripcion(form.descripcion, record.spedizzione);
   const handleDescripcion = (e) => {
     const value = e.target.value;
@@ -1625,7 +1606,7 @@ const RecordEditForm = ({
     Object.assign(autoRef.current, auto);
     setField("descripcion", value);
     Object.entries(auto).forEach(([campo, valor]) => setField(campo, valor));
-    if (!aorticManualRef.current) setField("aortic", det.aortic);
+    setField("aortic", det.aortic);
   };
   // Extras Stefania es el unico tipo sin Zona (Extras Piazza y DHL/AB Service si la
   // usan, ver ZONA_OPTIONS mas abajo - DHL empezo a operar tambien en Roma).
@@ -1916,15 +1897,7 @@ const RecordEditForm = ({
               value={form.descripcion}
               onChange={handleDescripcion}
             />
-            <AorticField
-              checked={form.aortic}
-              detectado={detectado}
-              disabled={saving}
-              onChange={(v) => {
-                aorticManualRef.current = true;
-                setField("aortic", v);
-              }}
-            />
+            <AvisosDescripcion detectado={detectado} />
           </>
         )}
 
@@ -1978,7 +1951,7 @@ const RecordEditForm = ({
           />
           <TextField
             id="tiempoEspera"
-            label="Tiempo de espera (h)"
+            label="Horas de espera"
             type="number"
             step="0.5"
             min="0"
@@ -2033,49 +2006,6 @@ const RecordEditForm = ({
                 onChange={handleChange("pagoRecibido")}
               />
               <TextField
-                id="costoCombustible"
-                label="Costo combustible (a mano)"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.costoCombustible}
-                onChange={handleChange("costoCombustible")}
-              />
-              <div>
-                <TextField
-                  id="peajes"
-                  label={record.peajesDetalle?.fuente === "MANCATOS" ? "Peajes (a mano)" : "Peajes"}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.peajes}
-                  onChange={handleChange("peajes")}
-                />
-                {record.peajesDetalle?.estimado?.total > 0 && (
-                  <p className="mt-1.5 text-[12px] text-warning-500">
-                    Faltan peajes por subir: se estiman {formatCurrency(record.peajesDetalle.estimado.total)} segun{" "}
-                    {record.peajesDetalle.estimado.fuente === "GPS" ? "los peajes por donde paso el vehiculo (GPS)" : "los peajes de la ruta planificada"}. Cuando se suban los
-                    mancatos (o se declare que no hubo peaje) ese estimado desaparece.
-                  </p>
-                )}
-                {record.peajesDetalle?.fuente === "MANCATOS" && (
-                  <p className="mt-1.5 text-[12px] text-ink-400">
-                    Hay {record.peajesDetalle.mancatos.count} {record.peajesDetalle.mancatos.count === 1 ? "mancato asignado" : "mancatos asignados"}{" "}
-                    que suman {formatCurrency(record.peajesDetalle.mancatos.total)}: ese valor es el que cuenta en las finanzas; este
-                    campo solo vale si no hay mancatos.
-                  </p>
-                )}
-              </div>
-              <TextField
-                id="vignetta"
-                label="Vignetta"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.vignetta}
-                onChange={handleChange("vignetta")}
-              />
-              <TextField
                 id="costoHotel"
                 label="Costo de hotel"
                 type="number"
@@ -2083,33 +2013,6 @@ const RecordEditForm = ({
                 min="0"
                 value={form.costoHotel}
                 onChange={handleChange("costoHotel")}
-              />
-              <TextField
-                id="costoTraforoFrejusBrennero"
-                label="Traforo Frejus/Brennero"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.costoTraforoFrejusBrennero}
-                onChange={handleChange("costoTraforoFrejusBrennero")}
-              />
-              <TextField
-                id="areaC"
-                label="Area C"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.areaC}
-                onChange={handleChange("areaC")}
-              />
-              <TextField
-                id="costoEspera"
-                label="Costo de espera"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.costoEspera}
-                onChange={handleChange("costoEspera")}
               />
               <TextField
                 id="costoOtros"

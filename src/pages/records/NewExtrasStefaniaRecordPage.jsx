@@ -325,33 +325,6 @@ export const NewExtrasStefaniaRecordPage = () => {
               onChange={handleChange("pagoRecibido")}
             />
             <TextField
-              id="costoCombustible"
-              label="Costo combustible (a mano)"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.costoCombustible}
-              onChange={handleChange("costoCombustible")}
-            />
-            <TextField
-              id="peajes"
-              label="Peajes"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.peajes}
-              onChange={handleChange("peajes")}
-            />
-            <TextField
-              id="vignetta"
-              label="Vignetta"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.vignetta}
-              onChange={handleChange("vignetta")}
-            />
-            <TextField
               id="costoHotel"
               label="Costo de hotel"
               type="number"
@@ -359,33 +332,6 @@ export const NewExtrasStefaniaRecordPage = () => {
               min="0"
               value={form.costoHotel}
               onChange={handleChange("costoHotel")}
-            />
-            <TextField
-              id="costoTraforoFrejusBrennero"
-              label="Traforo Frejus/Brennero"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.costoTraforoFrejusBrennero}
-              onChange={handleChange("costoTraforoFrejusBrennero")}
-            />
-            <TextField
-              id="areaC"
-              label="Area C"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.areaC}
-              onChange={handleChange("areaC")}
-            />
-            <TextField
-              id="costoEspera"
-              label="Costo de espera"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.costoEspera}
-              onChange={handleChange("costoEspera")}
             />
             <TextField
               id="costoOtros"
