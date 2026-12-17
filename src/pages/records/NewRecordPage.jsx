@@ -16,6 +16,7 @@ import { MERCANCIA_VACIA, MercanciaFields } from "../../components/records/Merca
 import { FechasAviso } from "../../components/records/FechasAviso";
 import { combineStopAddress, StopListEditor } from "../../components/records/StopListEditor";
 import { buildSalidaPayload, EMPTY_SALIDA } from "../../components/records/SalidaField";
+import { confirmarLecturaRequest } from "../../lib/lecturaFoto";
 import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
@@ -135,6 +136,21 @@ export const NewRecordPage = () => {
     try {
       const record = await createRecordRequest(payload);
       refreshRecords();
+      // Lo que la oficina dio por bueno al guardar un texto leido: con eso se leen mejor los siguientes. No frena ni puede fallar el alta.
+      if (solicitud?.lecturaId) {
+        const [dia = null, hora = null] = form.eta ? form.eta.split("T") : [];
+        confirmarLecturaRequest(solicitud.lecturaId, {
+          recordId: record.id,
+          codigo: form.codigo,
+          ritiro: salidaPayload?.direccion ?? null,
+          consegna: form.stops.map((s) => s.direccion.trim()).filter(Boolean).at(-1) ?? null,
+          dia,
+          hora,
+          bultos: form.merceBultos,
+          pesoKg: form.mercePesoKg,
+          dimensiones: form.merceDimensiones,
+        }).catch(() => {});
+      }
       if (solicitud) notifySolicitudesChanged();
       // Se preserva backgroundLocation (si esta pantalla se abrio como overlay sobre
       // una lista, ver App.jsx) para que el detalle del registro recien creado

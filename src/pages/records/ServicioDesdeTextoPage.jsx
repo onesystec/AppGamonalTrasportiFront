@@ -72,6 +72,8 @@ export const ServicioDesdeTextoPage = () => {
         aplicativo: d.aplicativo ?? "",
         ritiro: d.ritiro ?? "",
         codigo: d.codigo ?? "",
+        // Extra Piazza: al guardar se confirma la lectura y el sistema aprende de lo que quedo.
+        lecturaId: d.lecturaId ?? null,
         km: d.km ?? null,
         descripcion: d.descripcion,
         mercancia: d.mercancia ?? null,

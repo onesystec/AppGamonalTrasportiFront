@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { parseApiError } from "../../lib/api";
 import { formatCurrency } from "../../lib/format";
+import { confirmarLecturaRequest } from "../../lib/lecturaFoto";
 import { esSolicitudDeTexto, formatFechaHora, notifySolicitudesChanged, toRomeInput } from "../../lib/solicitudes";
 import { crearDesdeTextoRequest, getRutaEstimadaRequest } from "../../lib/solicitudes.api";
 
@@ -54,6 +55,17 @@ const Borrador = ({ solicitud, clienteEncontrado }) => {
         ritiro: esExtra ? solicitud.ritiro : "",
         km: esExtra ? "" : (solicitud.km ?? ""),
       });
+      // Dejado pendiente tambien cuenta: se aprende de lo leido (todavia sin servicio).
+      if (solicitud.lecturaId) {
+        const [dia = null, hora = null] = solicitud.etaPendiente ? [] : toRomeInput(solicitud.fechaHora).split("T");
+        confirmarLecturaRequest(solicitud.lecturaId, {
+          codigo: solicitud.codigo,
+          ritiro: solicitud.ritiro,
+          consegna: solicitud.destinazione,
+          dia,
+          hora,
+        }).catch(() => {});
+      }
       notifySolicitudesChanged();
       navigate("/records", { replace: true });
     } catch (err) {
