@@ -25,7 +25,6 @@ import { createRecordRequest } from "../../lib/records.api";
 import { SolicitudBanner } from "../../components/solicitudes/SolicitudBanner";
 import { esSolicitudDeTexto, findClientByName, findDriverByName, notifySolicitudesChanged, solicitudToFormDefaults } from "../../lib/solicitudes";
 import { DestinoSugerencias } from "../../components/records/DestinoSugerencias";
-import { RetiroPaqueteField } from "../../components/records/RetiroPaqueteField";
 import { FechasAviso } from "../../components/records/FechasAviso";
 import { PasosFronteraCheckboxes } from "../../components/records/BrenneroCheckbox";
 import { buildSalidaPayload, EMPTY_SALIDA, SalidaField } from "../../components/records/SalidaField";
@@ -338,13 +337,6 @@ export const NewDhlAbServiceRecordPage = () => {
               </p>
             </div>
 
-            <RetiroPaqueteField
-              value={form.retiroPaqueteAt}
-              onChange={(v) => setField("retiroPaqueteAt", v)}
-              fechaRetiro={form.fechaRetiro}
-              error={fieldErrors.retiroPaqueteAt?.[0]}
-            />
-
             <TextField
               id="eta"
               label="ETA"
@@ -422,17 +414,6 @@ export const NewDhlAbServiceRecordPage = () => {
               value={form.aplicativo}
               onChange={(v) => setField("aplicativo", v)}
               error={fieldErrors.aplicativo?.[0]}
-            />
-          </div>
-
-          <div className="mt-5">
-            <Textarea
-              id="comentarios"
-              label="Notas"
-              placeholder="Notas adicionales del servicio..."
-              value={form.comentarios}
-              onChange={handleChange("comentarios")}
-              error={fieldErrors.comentarios?.[0]}
             />
           </div>
         </GlassCard>

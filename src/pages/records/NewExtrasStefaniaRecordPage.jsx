@@ -10,7 +10,6 @@ import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { TextField } from "../../components/ui/TextField";
 import { Textarea } from "../../components/ui/Textarea";
 import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
-import { RetiroPaqueteField } from "../../components/records/RetiroPaqueteField";
 import { FechasAviso } from "../../components/records/FechasAviso";
 import { combineStopAddress, StopListEditor } from "../../components/records/StopListEditor";
 import { buildSalidaPayload, EMPTY_SALIDA } from "../../components/records/SalidaField";
@@ -246,13 +245,6 @@ export const NewExtrasStefaniaRecordPage = () => {
                 entrega dias despues, pon aqui la hora en que sale a entregar.
               </p>
             </div>
-
-            <RetiroPaqueteField
-              value={form.retiroPaqueteAt}
-              onChange={(v) => setField("retiroPaqueteAt", v)}
-              fechaRetiro={form.fechaRetiro}
-              error={fieldErrors.retiroPaqueteAt?.[0]}
-            />
 
             <TextField
               id="eta"

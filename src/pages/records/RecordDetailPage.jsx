@@ -29,7 +29,6 @@ import { RecorridoCard } from "../../components/records/RecorridoCard";
 import { TextoOrigen } from "../../components/records/TextoOrigen";
 import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
 import { CircuitoDetalle } from "../../components/records/CircuitoDetalle";
-import { RetiroPaqueteField } from "../../components/records/RetiroPaqueteField";
 import { FechasAviso } from "../../components/records/FechasAviso";
 import { ReprogramacionModal } from "../../components/records/ReprogramacionModal";
 import { KmPagoPanel } from "../../components/records/KmPagoPanel";
@@ -436,6 +435,8 @@ const OPERATIONAL_FIELDS = [
 
 // Solo OWNER/ADMIN pueden tocar estos campos; el backend ya lo restringe igual
 // (SELF_EDITABLE_FIELDS en record.service.js), esto es solo para no mandarlos si es CHOFER.
+// Ya no estan en el formulario de la oficina, asi que no se mandan.
+const SIN_USO_EN_OFICINA = ["horasDia", "horasNoche", "tiempoEspera", "comentarios", "kilometrosReales", "ciudad"];
 const OWNER_FIELDS = [
   "codigo",
   "clientId",
@@ -762,7 +763,7 @@ export const RecordDetailPage = () => {
     const HOURS_TOTALS = ["horasDia", "horasNoche", "tiempoEspera"];
     const fieldsToSubmit = isChofer
       ? OPERATIONAL_FIELDS.filter((field) => !HOURS_TOTALS.includes(field))
-      : [...OPERATIONAL_FIELDS, ...OWNER_FIELDS];
+      : [...OPERATIONAL_FIELDS, ...OWNER_FIELDS].filter((field) => !SIN_USO_EN_OFICINA.includes(field));
 
     const payload = Object.fromEntries(
       fieldsToSubmit
@@ -1833,12 +1834,6 @@ const RecordEditForm = ({
                   onChange={(v) => setField("aplicativo", v)}
                 />
               )}
-              <TextField
-                id="ciudad"
-                label="Ciudad"
-                value={form.ciudad}
-                onChange={handleChange("ciudad")}
-              />
               {!isChofer && (
                 <Select id="pais" label="Pais (si no es Italia)" options={paisOptions("es")} value={form.pais} onChange={handleChange("pais")} />
               )}
@@ -1854,13 +1849,7 @@ const RecordEditForm = ({
                   Cuando sale el chofer a trabajar: de ahi cuentan sus horas y el dia del servicio. Si el paquete se retira antes y se
                   entrega dias despues, pon aqui la hora en que sale a entregar.
                 </p>
-              </div>
-              <RetiroPaqueteField
-                value={form.retiroPaqueteAt}
-                onChange={(v) => setField("retiroPaqueteAt", v)}
-                fechaRetiro={form.fechaRetiro}
-              />
-              <TextField
+              </div>              <TextField
                 id="eta"
                 label="ETA"
                 type="datetime-local"
@@ -1905,13 +1894,15 @@ const RecordEditForm = ({
           </>
         )}
 
-        {!isChofer && (record.compactado ? (
+        {!isChofer && record.compactado && (
           <div className="rounded-xl bg-accent-500/10 px-4 py-3 text-[13px] text-ink-200">
             <b className="text-accent-300">Km reales del viaje compacto.</b>{" "}
             {record.kilometrosReales != null ? `Este servicio: ${record.kilometrosReales} km (viaje: ${record.compactado.km?.real ?? "-"} km). ` : ""}
             Los km se reparten entre los servicios del viaje: usa «Ajustar reparto de km» en la tarjeta del viaje.
           </div>
-        ) : (
+        )}
+
+        {isChofer && !record.compactado && (
           <TextField
             id="kilometrosReales"
             label={
@@ -1926,53 +1917,17 @@ const RecordEditForm = ({
             value={form.kilometrosReales}
             onChange={handleChange("kilometrosReales")}
           />
-        ))}
-
-        {!isChofer && (
-        <div>
-        <p className="mb-2 text-[12px] text-ink-400">
-          Horas a mano: si cambias estos totales quedan aprobadas. Lo normal es que el chofer las cargue y
-          se aprueben en Finanzas &gt; Horas.
-        </p>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <TextField
-            id="horasDia"
-            label="Horas dia"
-            type="number"
-            step="0.5"
-            min="0"
-            value={form.horasDia}
-            onChange={handleChange("horasDia")}
-          />
-          <TextField
-            id="horasNoche"
-            label="Horas noche"
-            type="number"
-            step="0.5"
-            min="0"
-            value={form.horasNoche}
-            onChange={handleChange("horasNoche")}
-          />
-          <TextField
-            id="tiempoEspera"
-            label="Horas de espera"
-            type="number"
-            step="0.5"
-            min="0"
-            value={form.tiempoEspera}
-            onChange={handleChange("tiempoEspera")}
-          />
-        </div>
-        </div>
         )}
 
-        <Textarea
-          id="comentarios"
-          label="Comentarios"
-          placeholder="Notas sobre el servicio..."
-          value={form.comentarios}
-          onChange={handleChange("comentarios")}
-        />
+        {isChofer && (
+          <Textarea
+            id="comentarios"
+            label="Comentarios"
+            placeholder="Notas sobre el servicio..."
+            value={form.comentarios}
+            onChange={handleChange("comentarios")}
+          />
+        )}
 
         {!isChofer && (
           <div className="border-t border-line/10 pt-5">
