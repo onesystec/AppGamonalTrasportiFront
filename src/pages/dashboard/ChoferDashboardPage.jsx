@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { MancatoBanner } from "../../components/chofer/MancatoBanner";
 import { MesSelector } from "../../components/chofer/MesSelector";
 import { EstiloManejoModal } from "../../components/chofer/EstiloManejoModal";
 import { RendimientoCard } from "../../components/chofer/RendimientoCard";
 import { RendimientoModal } from "../../components/chofer/RendimientoModal";
 import { ResumenServiciosCard } from "../../components/chofer/ResumenServiciosCard";
+import { ServiciosNuevos } from "../../components/chofer/ServiciosNuevos";
 import { ServiciosPendientesModal } from "../../components/chofer/ServiciosPendientesCard";
 import { RecepcionPaqueteCard } from "../../components/horas/RecepcionPaqueteCard";
 import { Alert } from "../../components/ui/Alert";
@@ -201,7 +201,7 @@ export const ChoferDashboardPage = () => {
         onOpenPendientes={() => abrir("pendientes")}
       />
 
-      <MancatoBanner />
+      <ServiciosNuevos records={records} onChanged={load} />
 
       <ServiciosPendientesModal
         open={ver === "pendientes"}

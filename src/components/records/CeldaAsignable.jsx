@@ -3,23 +3,19 @@ import { useEffect, useRef, useState } from "react";
 import { parseApiError } from "../../lib/api";
 import { updateRecordRequest } from "../../lib/records.api";
 import { listUsersRequest } from "../../lib/users.api";
-import { listVehiclesRequest } from "../../lib/vehicles.api";
 
-// Chofer y vehiculo de una fila del Registro, editables ahi mismo: al tocar el valor se abre la lista, se elige y se guarda al instante. Lo que falta por asignar se
-// ve en rojo para que se note (salvo en un servicio anulado, donde asignarlo no tiene sentido). Un servicio ya terminado, anulado o reprogramado no se edita.
+// Chofer de una fila del Registro, editable ahi mismo: al tocar el valor se abre la lista, se elige y se guarda al instante. Sin chofer se ve en rojo
+// (salvo en un servicio anulado). La matricula solo se muestra: la recibe el servicio cuando el chofer lo acepta.
 export const SIN_ASIGNAR_TARGA = "SIN-ASIGNAR";
 export const vehiculoSinAsignar = (record) => record.vehicle?.targa === SIN_ASIGNAR_TARGA;
 export const choferSinAsignar = (record) => record.driver?.nombre === "Sin asignar" && !record.driver?.apellido;
 const NO_EDITABLES = ["CONSEGNATO", "ANNULLATO", "RISCHEDULATO"];
 
-// Las listas para elegir se piden una vez y se reutilizan un rato (hay muchas filas en pantalla).
+// La lista de choferes se pide una vez y se reutiliza un rato (hay muchas filas en pantalla).
 let cache = null;
-const cargarOpciones = () => {
+const cargarChoferes = () => {
   if (cache && Date.now() - cache.at < 60_000) return cache.promise;
-  const promise = Promise.all([listUsersRequest(), listVehiclesRequest()]).then(([users, vehicles]) => ({
-    drivers: users.filter((u) => u.estado === "ACTIVO").sort((a, b) => `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`)),
-    vehicles: vehicles.filter((v) => v.targa !== SIN_ASIGNAR_TARGA).sort((a, b) => a.targa.localeCompare(b.targa)),
-  }));
+  const promise = listUsersRequest().then((users) => users.filter((u) => u.estado === "ACTIVO").sort((a, b) => `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`)));
   cache = { at: Date.now(), promise };
   promise.catch(() => {
     cache = null;
@@ -27,15 +23,26 @@ const cargarOpciones = () => {
   return promise;
 };
 
-export const CeldaAsignable = ({ record, campo, editable = false, onSaved }) => {
-  const esVehiculo = campo === "vehicle";
-  const anulado = record.estado === "ANNULLATO";
-  const sinAsignar = esVehiculo ? vehiculoSinAsignar(record) : choferSinAsignar(record);
+export const CeldaMatricula = ({ record }) => {
+  const sinTarga = vehiculoSinAsignar(record) || !record.vehicle?.targa;
+  const esperando = sinTarga && !choferSinAsignar(record) && !["CONSEGNATO", "ANNULLATO", "RISCHEDULATO"].includes(record.estado);
+  if (sinTarga) return <span className="block px-2 text-ink-500">{esperando ? "Al aceptar" : "—"}</span>;
+  return (
+    <span className="block min-w-0 px-2 text-ink-100">
+      <span className="block truncate">{record.vehicle.targa}</span>
+      <span className="block truncate text-[11px] text-ink-400">{record.vehicle.modelo}</span>
+      {record.vehiculoFinal && <span className="block truncate text-[11px] font-medium text-warning-500">Entregó: {record.vehiculoFinal.targa}</span>}
+    </span>
+  );
+};
+
+export const CeldaChofer = ({ record, editable = false, onSaved }) => {
+  const sinAsignar = choferSinAsignar(record);
   // Rojo = falta asignarlo. Un servicio anulado no necesita asignacion: no lleva la alerta.
-  const alerta = sinAsignar && !anulado;
+  const alerta = sinAsignar && record.estado !== "ANNULLATO";
   const puedeEditar = editable && !NO_EDITABLES.includes(record.estado);
   const [editando, setEditando] = useState(false);
-  const [opciones, setOpciones] = useState(null);
+  const [choferes, setChoferes] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const selectRef = useRef(null);
@@ -43,8 +50,8 @@ export const CeldaAsignable = ({ record, campo, editable = false, onSaved }) => 
   useEffect(() => {
     if (!editando) return undefined;
     let cancelado = false;
-    cargarOpciones()
-      .then((o) => !cancelado && setOpciones(o))
+    cargarChoferes()
+      .then((o) => !cancelado && setChoferes(o))
       .catch((err) => {
         if (cancelado) return;
         setError(parseApiError(err).message);
@@ -56,8 +63,8 @@ export const CeldaAsignable = ({ record, campo, editable = false, onSaved }) => 
   }, [editando]);
 
   useEffect(() => {
-    if (editando && opciones) selectRef.current?.focus();
-  }, [editando, opciones]);
+    if (editando && choferes) selectRef.current?.focus();
+  }, [editando, choferes]);
 
   useEffect(() => {
     if (!error) return undefined;
@@ -69,14 +76,8 @@ export const CeldaAsignable = ({ record, campo, editable = false, onSaved }) => 
     if (!id) return;
     setGuardando(true);
     setError("");
-    const payload = esVehiculo ? { vehicleId: id } : { driverId: id };
-    // Al elegir el chofer de un servicio sin vehiculo se propone el habitual de ese chofer (como en "Asignar chofer y vehiculo").
-    if (!esVehiculo && vehiculoSinAsignar(record)) {
-      const habitual = opciones?.drivers.find((d) => d.id === id)?.vehiculoAsignadoId;
-      if (habitual && opciones?.vehicles.some((v) => v.id === habitual)) payload.vehicleId = habitual;
-    }
     try {
-      await updateRecordRequest(record.id, payload);
+      await updateRecordRequest(record.id, { driverId: id });
       setEditando(false);
       onSaved?.();
     } catch (err) {
@@ -87,15 +88,7 @@ export const CeldaAsignable = ({ record, campo, editable = false, onSaved }) => 
     }
   };
 
-  const etiqueta = esVehiculo ? "vehículo" : "chofer";
-  const valorActual = esVehiculo ? record.vehicle?.id : record.driver?.id;
-
-  const contenido = esVehiculo ? (
-    <>
-      <span className="block truncate">{sinAsignar ? "Sin asignar" : (record.vehicle?.targa ?? "-")}</span>
-      <span className={clsx("block truncate text-[11px]", alerta ? "text-danger-500/80" : "text-ink-400")}>{sinAsignar ? (alerta ? "Falta asignar" : "") : (record.vehicle?.modelo ?? "")}</span>
-    </>
-  ) : (
+  const contenido = (
     <>
       <span className="block truncate">{sinAsignar ? "Sin asignar" : `${record.driver?.nombre ?? ""} ${record.driver?.apellido ?? ""}`.trim() || "—"}</span>
       {alerta && <span className="block truncate text-[11px] text-danger-500/80">Falta asignar</span>}
@@ -112,23 +105,23 @@ export const CeldaAsignable = ({ record, campo, editable = false, onSaved }) => 
       {editando ? (
         <select
           ref={selectRef}
-          aria-label={`Elegir ${etiqueta}`}
-          disabled={!opciones || guardando}
+          aria-label="Elegir chofer"
+          disabled={!choferes || guardando}
           defaultValue=""
           onChange={(e) => void elegir(e.target.value)}
           onBlur={() => !guardando && setEditando(false)}
           className="w-full rounded-lg border border-accent-500/60 bg-background px-2 py-1.5 text-[12px] text-ink-50"
         >
-          {!opciones ? (
+          {!choferes ? (
             <option value="">Cargando…</option>
           ) : (
             <>
               <option value="" disabled>
-                Elige {esVehiculo ? "el vehículo" : "el chofer"}…
+                Elige el chofer…
               </option>
-              {(esVehiculo ? opciones.vehicles : opciones.drivers).map((o) => (
-                <option key={o.id} value={o.id} disabled={o.id === valorActual}>
-                  {esVehiculo ? `${o.targa} - ${o.modelo}` : `${o.nombre} ${o.apellido}`}
+              {choferes.map((o) => (
+                <option key={o.id} value={o.id} disabled={o.id === record.driver?.id}>
+                  {`${o.nombre} ${o.apellido}`}
                 </option>
               ))}
             </>
@@ -137,7 +130,7 @@ export const CeldaAsignable = ({ record, campo, editable = false, onSaved }) => 
       ) : puedeEditar ? (
         <button
           type="button"
-          title={sinAsignar ? `Asignar ${etiqueta}` : `Cambiar ${etiqueta}`}
+          title={sinAsignar ? "Asignar chofer" : "Cambiar chofer"}
           onClick={() => setEditando(true)}
           className={clsx(estilo, "cursor-pointer transition-colors", alerta ? "hover:bg-danger-500/20" : "hover:bg-line/10")}
         >

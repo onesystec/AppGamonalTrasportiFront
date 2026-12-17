@@ -22,21 +22,17 @@ import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
 import { listClientsRequest } from "../../lib/clients.api";
 import { EXTRAS_PIAZZA_ZONA_OPTIONS, RECORD_STATUS_OPTIONS, destinoSugerencias, salidaPorDefectoLabel } from "../../lib/constants";
-import { useTarifasKm } from "../../hooks/useTarifasKm";
-import { CATEGORIA_VEHICULO_LABELS } from "../../lib/vehiculos";
 import { formatCurrency } from "../../lib/format";
 import { createRecordRequest } from "../../lib/records.api";
 import { SolicitudBanner } from "../../components/solicitudes/SolicitudBanner";
 import { findClientByName, notifySolicitudesChanged, solicitudToFormDefaults } from "../../lib/solicitudes";
 import { listUsersRequest } from "../../lib/users.api";
-import { listVehiclesRequest } from "../../lib/vehicles.api";
 
 const INITIAL_FORM = {
   ...MERCANCIA_VACIA,
   codigo: "",
   clientId: "",
   driverId: "",
-  vehicleId: "",
   // Default Milano (no vacio): asi un servicio nuevo no cae en "sin zona" a menos que
   // se elija Roma a proposito - eso fue justamente lo que dejo el switch Milano/Roma
   // de Registros sin poder confiar en el filtro (ver backfill-zona-milano.js).
@@ -92,7 +88,6 @@ export const NewRecordPage = () => {
     };
   });
   const [drivers, setDrivers] = useState(null);
-  const [vehicles, setVehicles] = useState(null);
   const [clients, setClients] = useState(null);
   const [loadError, setLoadError] = useState("");
 
@@ -100,21 +95,10 @@ export const NewRecordPage = () => {
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
-  // Precio por km automatico segun la categoria del vehiculo (se puede cambiar a mano).
-  const tarifas = useTarifasKm();
-  const [precioTocado, setPrecioTocado] = useState(false);
-  const categoria = vehicles?.find((v) => v.id === form.vehicleId)?.categoria ?? null;
-  const precioAuto = categoria && tarifas ? (tarifas[categoria] ?? null) : null;
   useEffect(() => {
-    if (precioTocado) return;
-    setForm((prev) => ({ ...prev, precioKm: precioAuto != null ? String(precioAuto) : "" }));
-  }, [precioAuto, precioTocado]);
-
-  useEffect(() => {
-    Promise.all([listUsersRequest(), listVehiclesRequest(), listClientsRequest()])
-      .then(([users, vehiclesData, clientsData]) => {
+    Promise.all([listUsersRequest(), listClientsRequest()])
+      .then(([users, clientsData]) => {
         setDrivers(users.filter((u) => u.estado === "ACTIVO"));
-        setVehicles(vehiclesData);
         setClients(clientsData);
         const match = solicitud ? findClientByName(clientsData, solicitud.cliente) : null;
         if (match) setForm((prev) => (prev.clientId ? prev : { ...prev, clientId: match.id }));
@@ -176,7 +160,7 @@ export const NewRecordPage = () => {
     );
   }
 
-  const loaded = drivers && vehicles && clients;
+  const loaded = drivers && clients;
 
   if (!loaded) {
     return (
@@ -187,10 +171,6 @@ export const NewRecordPage = () => {
   }
 
   const driverOptions = drivers.map((d) => ({ value: d.id, label: `${d.nombre} ${d.apellido}` }));
-  const vehicleOptions = vehicles.map((v) => ({
-    value: v.id,
-    label: `${v.targa} - ${v.modelo}`,
-  }));
 
   return (
     <PanelServicio closeTo="/records/extras-piazza" izquierda={solicitud?.borrador ? <TextoOrigen texto={form.descripcion} /> : null}>
@@ -271,16 +251,6 @@ export const NewRecordPage = () => {
               value={form.driverId}
               onChange={(v) => setField("driverId", v)}
               error={fieldErrors.driverId?.[0]}
-            />
-
-            <SearchableSelect
-              id="vehicleId"
-              label="Vehiculo"
-              placeholder="Escribe para buscar un vehiculo"
-              options={vehicleOptions}
-              value={form.vehicleId}
-              onChange={(v) => setField("vehicleId", v)}
-              error={fieldErrors.vehicleId?.[0]}
             />
 
             <SearchableSelect
@@ -379,16 +349,9 @@ export const NewRecordPage = () => {
                 step="0.01"
                 min="0"
                 value={form.precioKm}
-                onChange={(e) => {
-                  setPrecioTocado(true);
-                  handleChange("precioKm")(e);
-                }}
+                onChange={handleChange("precioKm")}
               />
-              <p className="mt-1.5 text-[12px] text-ink-400">
-                {categoria
-                  ? `Automatico: ${CATEGORIA_VEHICULO_LABELS[categoria]} (${precioAuto != null ? `${precioAuto} EUR/km` : "sin tarifa"}). Puedes cambiarlo.`
-                  : "Elige un vehiculo con categoria para que se complete solo."}
-              </p>
+              <p className="mt-1.5 text-[12px] text-ink-400">Si lo dejas vacio, se calcula solo cuando el chofer acepta (segun su vehiculo).</p>
             </div>
             <TextField
               id="pagoRecibido"

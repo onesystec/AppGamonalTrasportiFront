@@ -33,13 +33,11 @@ import { AorticField } from "../../components/records/AorticField";
 import { analizarDescripcion, autocompletarCampos } from "../../lib/descripcionServicio";
 import { nombrePais, paisOptions } from "../../lib/paises";
 import { listUsersRequest } from "../../lib/users.api";
-import { listVehiclesRequest } from "../../lib/vehicles.api";
 
 const INITIAL_FORM = {
   ...MERCANCIA_VACIA,
   clientId: "",
   driverId: "",
-  vehicleId: "",
   aplicativo: "",
   // DHL: numeros del pedido y su tipo (ASAP / SCHEDULED).
   shipment: "",
@@ -127,7 +125,6 @@ export const NewDhlAbServiceRecordPage = () => {
     };
   });
   const [drivers, setDrivers] = useState(null);
-  const [vehicles, setVehicles] = useState(null);
   const [clients, setClients] = useState(null);
   const [loadError, setLoadError] = useState("");
 
@@ -139,10 +136,9 @@ export const NewDhlAbServiceRecordPage = () => {
   const kmCliente = Number(form.kilometros) || 0;
 
   useEffect(() => {
-    Promise.all([listUsersRequest(), listVehiclesRequest(), listClientsRequest()])
-      .then(([users, vehiclesData, clientsData]) => {
+    Promise.all([listUsersRequest(), listClientsRequest()])
+      .then(([users, clientsData]) => {
         setDrivers(users.filter((u) => u.estado === "ACTIVO"));
-        setVehicles(vehiclesData);
         setClients(clientsData);
         // En AB Service el "cliente" de la solicitud es el Customer del portal (el cliente final); el cliente del servicio es siempre AB.
         const match = solicitud ? (findClientByName(clientsData, solicitud.cliente) ?? (solicitud.servicio === "AB_SERVICE" ? findClientByName(clientsData, "AB") : null)) : null;
@@ -238,7 +234,7 @@ export const NewDhlAbServiceRecordPage = () => {
     );
   }
 
-  const loaded = drivers && vehicles && clients;
+  const loaded = drivers && clients;
 
   if (!loaded) {
     return (
@@ -249,10 +245,6 @@ export const NewDhlAbServiceRecordPage = () => {
   }
 
   const driverOptions = drivers.map((d) => ({ value: d.id, label: `${d.nombre} ${d.apellido}` }));
-  const vehicleOptions = vehicles.map((v) => ({
-    value: v.id,
-    label: `${v.targa} - ${v.modelo}`,
-  }));
   // Aplicativo acotado a la zona elegida (MILANO_1..18 o ROMA_1..10) - mezclar los 28
   // en una sola lista larga hacia mas dificil encontrar el circuito correcto, sobre
   // todo en Roma (10 circuitos perdidos entre los 18 de Milano).
@@ -338,16 +330,6 @@ export const NewDhlAbServiceRecordPage = () => {
               value={form.driverId}
               onChange={(v) => setField("driverId", v)}
               error={fieldErrors.driverId?.[0]}
-            />
-
-            <SearchableSelect
-              id="vehicleId"
-              label="Targa"
-              placeholder="Escribe para buscar una targa"
-              options={vehicleOptions}
-              value={form.vehicleId}
-              onChange={(v) => setField("vehicleId", v)}
-              error={fieldErrors.vehicleId?.[0]}
             />
 
             <div>

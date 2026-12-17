@@ -29,7 +29,6 @@ const etiquetaEta = (eta) => {
 const Tarjeta = ({ record, onAsignar }) => {
   const { texto, vencido } = etiquetaEta(record.eta);
   const faltaChofer = record.driver?.nombre === "Sin asignar" && !record.driver?.apellido;
-  const faltaVehiculo = record.vehicle?.targa === "SIN-ASIGNAR";
   return (
     <li className={clsx("glass-surface-sm flex flex-col gap-3 rounded-2xl border-l-4 p-3.5 sm:flex-row sm:items-center sm:gap-4", vencido ? "border-l-danger-500" : "border-l-warning-500")}>
       <div className="min-w-0 flex-1">
@@ -44,7 +43,7 @@ const Tarjeta = ({ record, onAsignar }) => {
         <p className="truncate text-[12px] text-ink-400">
           {record.client?.nombre ?? "Sin cliente"}
           {record.kilometros != null ? ` · ${Math.round(record.kilometros)} km` : ""}
-          {faltaChofer && faltaVehiculo ? " · falta chofer y vehiculo" : faltaChofer ? " · falta chofer" : faltaVehiculo ? " · falta vehiculo" : ""}
+          {faltaChofer ? " · falta chofer" : ""}
         </p>
       </div>
       <Button className="!w-full px-5 py-3 text-[14px] sm:!w-auto sm:py-2.5" onClick={() => onAsignar(record)}>
@@ -91,7 +90,7 @@ export const PorAsignar = () => {
               Por asignar
               <span className="rounded-full bg-warning-500 px-2 py-0.5 text-[12px] font-bold text-black">{records.length}</span>
             </h2>
-            <p className="text-[12px] text-ink-300">Servicios sin chofer o sin vehiculo. Asigna y desaparecen de aqui.</p>
+            <p className="text-[12px] text-ink-300">Servicios sin chofer. Asigna y desaparecen de aqui.</p>
           </div>
         </div>
       </header>

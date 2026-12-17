@@ -50,7 +50,9 @@ export const CompactarModal = ({ open, onClose, onDone }) => {
   const lock = chosen[0] ?? null;
   // El vehiculo del viaje lo marca el primer servicio que se hizo: un servicio anulado puede ir en otro vehiculo (el chofer sigue con
   // otro servicio despues de anular).
-  const vehiculoViaje = chosen.find((s) => s.estado !== "ANNULLATO")?.vehicle?.id ?? null;
+  // Los que aun no tienen matricula (nadie los acepto) no cuentan.
+  const conMatricula = (s) => s.vehicle && s.vehicle.targa !== "SIN-ASIGNAR";
+  const vehiculoViaje = chosen.find((s) => s.estado !== "ANNULLATO" && conMatricula(s))?.vehicle.id ?? null;
 
   if (!open) return null;
 
@@ -58,7 +60,7 @@ export const CompactarModal = ({ open, onClose, onDone }) => {
   const blockedReason = (s) => {
     if (!lock || selected.includes(s.id)) return null;
     if (s.driver?.id !== lock.driver?.id) return "Otro chofer";
-    if (s.estado !== "ANNULLATO" && vehiculoViaje && s.vehicle?.id !== vehiculoViaje) return "Otro vehículo";
+    if (s.estado !== "ANNULLATO" && vehiculoViaje && conMatricula(s) && s.vehicle.id !== vehiculoViaje) return "Otro vehículo";
     if (selected.length >= MAX_SERVICIOS_VIAJE) return `Máximo ${MAX_SERVICIOS_VIAJE}`;
     return null;
   };

@@ -83,7 +83,7 @@ export const CerrarServicioModal = ({ record: recordProp, onClose, onDone }) => 
     let cancelled = false;
     listRecordFilesRequest(record.id)
       .then((files) => {
-        if (!cancelled) setBollasGuardadas(files.filter((f) => f.tipoArchivo === "BOLLA").length);
+        if (!cancelled) setBollasGuardadas(files.filter((f) => f.tipoArchivo === "FOTO_ENTREGA").length);
       })
       .catch(() => {
         if (!cancelled) setBollasGuardadas(0);
@@ -126,7 +126,7 @@ export const CerrarServicioModal = ({ record: recordProp, onClose, onDone }) => 
       // Las fotos de la bolla, una por una; las que se suban bien no se vuelven a mandar si algo falla despues.
       let remaining = bollas;
       while (remaining.length > 0) {
-        await uploadRecordFileRequest(record.id, remaining[0], "BOLLA");
+        await uploadRecordFileRequest(record.id, remaining[0], "FOTO_ENTREGA");
         remaining = remaining.slice(1);
         setBollas(remaining);
         setBollasGuardadas((n) => (n ?? 0) + 1);
@@ -208,7 +208,7 @@ export const CerrarServicioModal = ({ record: recordProp, onClose, onDone }) => 
             />
 
             <div className="rounded-2xl border border-line/10 bg-line/[0.03] p-4">
-              <h3 className="text-[14px] font-semibold text-ink-50">Foto de la bolla de trabajo</h3>
+              <h3 className="text-[14px] font-semibold text-ink-50">Foto de la bolla de entrega</h3>
               <p className="mt-0.5 text-[12px] text-ink-400">
                 Súbela si la tienes. Puedes subir más de una foto (si la bolla tiene varias hojas, o hay más de una bolla).
               </p>

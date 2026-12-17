@@ -24,6 +24,7 @@ import { TextField } from "../../components/ui/TextField";
 import { Textarea } from "../../components/ui/Textarea";
 import { MercanciaFields, MERCANCIA_VACIA } from "../../components/records/MercanciaFields";
 import { PanelServicio } from "../../components/records/PanelServicio";
+import { HistorialMatriculas } from "../../components/records/HistorialMatriculas";
 import { RecorridoCard } from "../../components/records/RecorridoCard";
 import { TextoOrigen } from "../../components/records/TextoOrigen";
 import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
@@ -1045,6 +1046,7 @@ export const RecordDetailPage = () => {
           <>
             <TextoOrigen texto={record.descripcion} />
             <RecorridoCard record={record} />
+            <HistorialMatriculas historial={record.vehiculoHistorial} />
           </>
         ) : null
       }
@@ -1351,7 +1353,7 @@ const RecordSummaryView = ({
         )}
         <InfoRow
           label="Vehiculo"
-          value={`${record.vehicle?.targa ?? "-"} - ${record.vehicle?.modelo ?? ""}`}
+          value={record.vehicle?.targa === "SIN-ASIGNAR" ? "Se registra al aceptar" : `${record.vehicle?.targa ?? "-"} - ${record.vehicle?.modelo ?? ""}`}
         />
         {record.vehiculoFinal && (
           <InfoRow
@@ -1519,8 +1521,8 @@ const RecordSummaryView = ({
 
       {isChofer &&
         [
-          { tipo: "BOLLA", titulo: "Fotos del retiro (bolla)", camara: "Tomar foto del retiro" },
-          { tipo: "FOTO_ENTREGA", titulo: "Fotos de la entrega", camara: "Tomar foto de entrega" },
+          { tipo: "BOLLA", titulo: "Bollas de retiro", camara: "Tomar foto del retiro" },
+          { tipo: "FOTO_ENTREGA", titulo: "Bollas de entrega", camara: "Tomar foto de entrega" },
         ].map(({ tipo, titulo, camara }) => (
           <div key={tipo} className="mt-4">
             <h3 className="text-[14px] font-semibold text-ink-50">
@@ -1778,8 +1780,8 @@ const RecordEditForm = ({
               <div className="flex flex-col gap-2">
                 <SearchableSelect
                   id="vehicleId"
-                  label="Vehiculo"
-                  placeholder="Escribe para buscar un vehiculo"
+                  label="Matricula (solo para corregir)"
+                  placeholder="La pone el chofer al aceptar"
                   options={vehicleOptions}
                   value={form.vehicleId}
                   onChange={(v) => setField("vehicleId", v)}

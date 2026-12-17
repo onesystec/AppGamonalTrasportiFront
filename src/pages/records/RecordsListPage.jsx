@@ -43,7 +43,8 @@ import { DesvioChip } from "../../components/records/DesvioChip";
 import { CambiosButton } from "../../components/solicitudes/CambiosButton";
 import { SolicitudesButton } from "../../components/solicitudes/SolicitudesButton";
 import { AsignarModal } from "../../components/records/AsignarModal";
-import { CeldaAsignable } from "../../components/records/CeldaAsignable";
+import { BollasModal } from "../../components/records/BollasModal";
+import { CeldaChofer, CeldaMatricula } from "../../components/records/CeldaAsignable";
 import { PorAsignar } from "../../components/records/PorAsignar";
 import {
   listRecordsByDayRequest,
@@ -222,7 +223,7 @@ const RecordCard = ({ record }) => {
         <span>Servicio: {formatDate(record.fechaServicio)}</span>
         <span>ETA: {formatDate(record.eta)}</span>
         <span>
-          Vehiculo: {record.vehicle?.targa} - {record.vehicle?.modelo}
+          Vehiculo: {record.vehicle?.targa === "SIN-ASIGNAR" ? "al aceptar" : `${record.vehicle?.targa} - ${record.vehicle?.modelo}`}
         </span>
         <span>Cliente: {record.client?.nombre}</span>
       </div>
@@ -254,6 +255,39 @@ const horaRoma = (value) => new Date(value).toLocaleTimeString("es-ES", { hour: 
 const diaRoma = (value) => new Date(value).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", timeZone: "Europe/Rome" });
 const mercanciaDe = (r) =>
   [r.merceBultos != null && `${r.merceBultos} bulto${r.merceBultos === 1 ? "" : "s"}`, r.mercePesoKg != null && `${r.mercePesoKg} kg`, r.merceDimensiones].filter(Boolean);
+
+// Cuantas fotos de bolla tiene (retiro + entrega); la flecha las abre encima de la lista.
+const CeldaBollas = ({ record }) => {
+  const soloLectura = useContext(SoloLecturaContext);
+  const [abierto, setAbierto] = useState(false);
+  const total = (record.bollasRetiro ?? 0) + (record.bollasEntrega ?? 0);
+  const texto = <span className={total ? "font-semibold text-success-500" : "text-ink-500"}>{total || "—"}</span>;
+  if (soloLectura) return texto;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        aria-label={`Ver bollas (${total})`}
+        title={`Retiro: ${record.bollasRetiro ?? 0} · Entrega: ${record.bollasEntrega ?? 0}`}
+        className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-1 transition hover:bg-line/10"
+      >
+        {texto}
+        <ChevronDownIcon className="h-4 w-4 text-ink-300" />
+      </button>
+      {abierto && <BollasModal record={record} onClose={() => setAbierto(false)} />}
+    </>
+  );
+};
+
+// Orden dentro de cada dia: primero lo que espera (sin chofer antes que sin aceptar), despues lo que esta en camino y al final lo entregado y anulado.
+const rangoPendiente = (r) => {
+  if (r.estado === "CONSEGNATO") return 3;
+  if (r.estado === "ANNULLATO" || r.estado === "RISCHEDULATO") return 4;
+  if (sinChofer(r)) return 0;
+  return r.estado === "IN_SOSPESO" ? 1 : 2;
+};
+const porPendiente = (a, b) => rangoPendiente(a) - rangoPendiente(b) || new Date(a.eta ?? 0) - new Date(b.eta ?? 0);
 
 // Fila de un servicio. Abre el detalle como overlay.
 const RecordRow = ({ record }) => {
@@ -319,12 +353,12 @@ const RecordRow = ({ record }) => {
         {/* "Vencido hace X" no tiene sentido para un servicio ya terminado. */}
         {!terminado && record.eta && <span className={`truncate text-[11px] ${vencido ? "text-danger-500" : "text-ink-400"}`}>{formatTimeRemaining(record.eta)}</span>}
       </span>
-      {/* Vehiculo y chofer se asignan o se cambian aqui mismo (en rojo lo que falta asignar, menos en un servicio anulado). */}
+      {/* La oficina solo elige el chofer (en rojo si falta); la matricula llega cuando el chofer acepta. */}
       <span className={CELDA}>
-        <CeldaAsignable record={record} campo="vehicle" editable={!soloLectura} onSaved={refrescar} />
+        <CeldaMatricula record={record} />
       </span>
       <span className={CELDA}>
-        <CeldaAsignable record={record} campo="driver" editable={!soloLectura} onSaved={refrescar} />
+        <CeldaChofer record={record} editable={!soloLectura} onSaved={refrescar} />
       </span>
       <span className={`${CELDA} items-center`}>
         {/* Recursos Humanos no abre el detalle (lleva importes). */}
@@ -339,11 +373,7 @@ const RecordRow = ({ record }) => {
         )}
       </span>
       <span className={`${CELDA} items-center`}>
-        {record.bollas ? (
-          <span className="font-semibold text-success-500" title={`${record.bollas} foto(s) de la bolla`}>✓ {record.bollas}</span>
-        ) : (
-          <span className="text-ink-500">—</span>
-        )}
+        <CeldaBollas record={record} />
       </span>
     </div>
   );
@@ -1005,7 +1035,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                   const loaded = dayRecords.get(day.key);
                   const dayVisibleRecords = loaded
                     ?.filter(matchesArea)
-                    .sort((a, b) => driverName(a).localeCompare(driverName(b)));
+                    .sort(porPendiente);
 
                   return (
                     <div key={day.key} className="rounded-2xl border border-line/[0.08] bg-line/[0.02]">

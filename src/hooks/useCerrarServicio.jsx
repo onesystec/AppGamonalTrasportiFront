@@ -41,7 +41,7 @@ export const useCerrarServicio = (reload) => {
     setUploadingId(recordId);
     setError(recordId, "");
     try {
-      await uploadRecordFileRequest(recordId, file, "BOLLA");
+      await uploadRecordFileRequest(recordId, file, "FOTO_ENTREGA");
       reload();
     } catch (err) {
       setError(recordId, parseApiError(err).message);

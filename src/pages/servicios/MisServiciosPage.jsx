@@ -70,7 +70,7 @@ const ServicioRow = ({ service }) => {
         </span>
         <span className="mt-0.5 block text-[12px] text-ink-400">
           {formatDateTime(service.fechaRetiro ?? service.fechaServicio)}
-          {service.vehicle?.targa ? ` · ${service.vehicle.targa}` : ""}
+          {service.vehicle?.targa && service.vehicle.targa !== "SIN-ASIGNAR" ? ` · ${service.vehicle.targa}` : ""}
         </span>
         {service.jornada?.estado && <HorasEstadoChip estado={service.jornada.estado} className="mt-1.5" />}
       </span>

@@ -222,8 +222,8 @@ export const VEHICLE_STATUS_TONE = {
 
 export const TIPO_ARCHIVO_LABELS = {
   CMR: "CMR",
-  BOLLA: "Foto del retiro (bolla)",
-  FOTO_ENTREGA: "Foto de entrega",
+  BOLLA: "Bolla de retiro",
+  FOTO_ENTREGA: "Bolla de entrega",
   FACTURA: "Factura",
   COMPROBANTE: "Comprobante",
   OTRO: "Otro",
