@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
@@ -271,22 +271,27 @@ const mercanciaDe = (r) =>
 const CeldaBollas = ({ record }) => {
   const soloLectura = useContext(SoloLecturaContext);
   const [abierto, setAbierto] = useState(false);
+  const boton = useRef(null);
+  const cerrar = useCallback(() => setAbierto(false), []);
   const total = (record.bollasRetiro ?? 0) + (record.bollasEntrega ?? 0);
   const texto = <span className={total ? "font-semibold text-success-500" : "text-ink-500"}>{total || "—"}</span>;
   if (soloLectura) return texto;
   return (
     <>
       <button
+        ref={boton}
         type="button"
-        onClick={() => setAbierto(true)}
+        onClick={() => setAbierto((v) => !v)}
+        aria-haspopup="dialog"
+        aria-expanded={abierto}
         aria-label={`Ver bollas (${total})`}
         title={`Retiro: ${record.bollasRetiro ?? 0} · Entrega: ${record.bollasEntrega ?? 0}`}
         className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-1 transition hover:bg-line/10"
       >
         {texto}
-        <ChevronDownIcon className="h-4 w-4 text-ink-300" />
+        <ChevronDownIcon className={`h-4 w-4 text-ink-300 transition-transform motion-reduce:transition-none ${abierto ? "rotate-180" : ""}`} />
       </button>
-      {abierto && <BollasModal record={record} onClose={() => setAbierto(false)} />}
+      {abierto && <BollasModal record={record} ancla={boton} onClose={cerrar} />}
     </>
   );
 };
