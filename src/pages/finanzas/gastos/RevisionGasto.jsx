@@ -3,12 +3,16 @@ import { useState } from "react";
 import { Alert } from "../../../components/ui/Alert";
 import { Button } from "../../../components/ui/Button";
 import { CameraPickButton } from "../../../components/ui/CameraPickButton";
+import { FilePickButton } from "../../../components/ui/FilePickButton";
 import { TextField } from "../../../components/ui/TextField";
 import { parseCosto, romeToday } from "../../../lib/mancato";
 import { normalizarTarga } from "./formularioInicial";
+import { VistaComprobante } from "./VistaComprobante";
+
+const BOTON_CAMBIAR = "flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line/15 py-3 text-[14px] font-medium text-ink-200";
 
 // Vista previa: se ve y se comporta igual en los tres formularios; los campos los pone cada uno.
-export const RevisionGasto = ({ formulario, inicial, vista, vehiculos, metodos, onEnviar, onRepetir, enviando, error, fieldErrors }) => {
+export const RevisionGasto = ({ formulario, inicial, foto, vista, vehiculos, metodos, onEnviar, onRepetir, onElegirOtro, enviando, error, fieldErrors }) => {
   const [form, setForm] = useState(inicial.form);
   const [dudosos, setDudosos] = useState(inicial.dudosos);
   const [errores, setErrores] = useState({});
@@ -49,7 +53,7 @@ export const RevisionGasto = ({ formulario, inicial, vista, vehiculos, metodos, 
 
   return (
     <form onSubmit={validar} className="flex flex-col gap-4" noValidate>
-      <img src={vista} alt="Foto del comprobante" className="max-h-72 w-full rounded-2xl bg-line/5 object-contain" />
+      <VistaComprobante foto={foto} vista={vista} className="max-h-72 w-full bg-line/5" />
       <p className="text-[13px] text-ink-300">
         Revisa los datos antes de enviar. {dudosos.size > 0 && <span className="font-medium text-warning-500">Los que están en amarillo necesitan tu atención.</span>}
       </p>
@@ -79,12 +83,13 @@ export const RevisionGasto = ({ formulario, inicial, vista, vehiculos, metodos, 
         <Button type="submit" loading={enviando}>
           Confirmar y enviar
         </Button>
-        <CameraPickButton
-          onChange={onRepetir}
-          disabled={enviando}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line/15 py-3 text-[14px] font-medium text-ink-200"
-          label="Repetir foto"
-        />
+        {onElegirOtro ? (
+          <FilePickButton onChange={onElegirOtro} disabled={enviando} className={BOTON_CAMBIAR}>
+            Elegir otro archivo
+          </FilePickButton>
+        ) : (
+          <CameraPickButton onChange={onRepetir} disabled={enviando} className={BOTON_CAMBIAR} label="Repetir foto" />
+        )}
       </div>
     </form>
   );
