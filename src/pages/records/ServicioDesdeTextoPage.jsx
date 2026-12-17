@@ -71,6 +71,8 @@ export const ServicioDesdeTextoPage = () => {
         tipoPedido: d.tipoPedido ?? "",
         aplicativo: d.aplicativo ?? "",
         ritiro: d.ritiro ?? "",
+        // Giro: una parada por linea de la lista del mensaje.
+        paradas: d.paradas ?? [],
         codigo: d.codigo ?? "",
         // Extra Piazza: al guardar se confirma la lectura y el sistema aprende de lo que quedo.
         lecturaId: d.lecturaId ?? null,

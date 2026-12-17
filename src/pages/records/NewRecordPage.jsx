@@ -73,8 +73,13 @@ export const NewRecordPage = () => {
     const base = { ...INITIAL_FORM, extrasPiazzaZona: location.state?.zona ?? INITIAL_FORM.extrasPiazzaZona };
     if (!solicitud) return base;
     const d = solicitudToFormDefaults(solicitud);
-    // Destino que es uno de los atajos (p. ej. "Malpensa Cargo City"): con su ubicacion exacta.
-    const atajo = destinoSugerencias("EXTRA_PIAZZA", base.extrasPiazzaZona).find((s) => s.label === solicitud.destinazione);
+    // Destino o salida que es uno de los atajos (p. ej. "Malpensa Cargo City"): con su ubicacion exacta.
+    const atajos = destinoSugerencias("EXTRA_PIAZZA", base.extrasPiazzaZona);
+    const paradas = (solicitud.paradas?.length ? solicitud.paradas : [solicitud.destinazione]).map((direccion) => {
+      const atajo = atajos.find((s) => s.label === direccion);
+      return { direccion, cap: "", lat: atajo?.lat ?? null, lng: atajo?.lng ?? null };
+    });
+    const atajoSalida = atajos.find((s) => s.label === solicitud.ritiro);
     return {
       ...base,
       eta: d.eta,
@@ -85,10 +90,10 @@ export const NewRecordPage = () => {
       mercePesoKg: d.mercePesoKg,
       merceDimensiones: d.merceDimensiones,
       merceBultos: d.merceBultos,
-      stops: [{ direccion: solicitud.destinazione, cap: "", lat: atajo?.lat ?? null, lng: atajo?.lng ?? null }],
+      stops: paradas,
       // Lo leido de un texto pegado: el codigo del mensaje y, como punto de salida, el lugar de retiro.
       codigo: solicitud.codigo ?? base.codigo,
-      salida: solicitud.borrador && solicitud.ritiro ? { ...EMPTY_SALIDA, direccion: solicitud.ritiro } : base.salida,
+      salida: solicitud.borrador && solicitud.ritiro ? { ...EMPTY_SALIDA, direccion: solicitud.ritiro, lat: atajoSalida?.lat ?? null, lng: atajoSalida?.lng ?? null } : base.salida,
     };
   });
   const [drivers, setDrivers] = useState(null);
