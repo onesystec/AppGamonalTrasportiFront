@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { fueraDeItalia } from "../../lib/paises";
+
 // "¿Pasa por Brennero?" / "¿Pasa por Frejus?": casi todos los servicios al exterior de Italia pasan primero por uno de esos pasos
 // (Brennero hacia Austria, Frejus hacia Francia). Marcado, la ruta (km y tiempo) se calcula salida -> paso -> paradas.
 // Van justo despues del campo "Salida".
@@ -41,9 +44,23 @@ export const FrejusCheckbox = ({ checked, onChange, disabled, id = "pasaPorFreju
 );
 
 // Los dos pasos uno al lado del otro. `onFrejus` ausente: solo Brennero.
-export const PasosFronteraCheckboxes = ({ brennero, onBrennero, frejus, onFrejus, disabled }) => (
-  <div className="grid gap-3 sm:grid-cols-2">
-    <BrenneroCheckbox checked={brennero} onChange={onBrennero} disabled={disabled} />
-    {onFrejus && <FrejusCheckbox checked={frejus} onChange={onFrejus} disabled={disabled} />}
-  </div>
-);
+// Solo aparecen si el servicio sale de Italia (ver fueraDeItalia) o ya tiene un paso marcado; si el pais no se reconoce, se abren
+// a mano. Una vez a la vista no se vuelven a esconder, para que desmarcar no haga desaparecer la casilla.
+export const PasosFronteraCheckboxes = ({ brennero, onBrennero, frejus, onFrejus, disabled, pais, direcciones }) => {
+  const [abiertos, setAbiertos] = useState(false);
+  const corresponde = Boolean(brennero || frejus) || fueraDeItalia(pais, direcciones);
+  if (corresponde && !abiertos) setAbiertos(true);
+  if (!abiertos && !corresponde) {
+    return (
+      <button type="button" disabled={disabled} onClick={() => setAbiertos(true)} className="self-start text-[13px] font-medium text-accent-400 hover:underline">
+        ¿La entrega es fuera de Italia?
+      </button>
+    );
+  }
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <BrenneroCheckbox checked={brennero} onChange={onBrennero} disabled={disabled} />
+      {onFrejus && <FrejusCheckbox checked={frejus} onChange={onFrejus} disabled={disabled} />}
+    </div>
+  );
+};

@@ -5,7 +5,7 @@ import { EstiloManejoModal } from "../../components/chofer/EstiloManejoModal";
 import { RendimientoCard } from "../../components/chofer/RendimientoCard";
 import { RendimientoModal } from "../../components/chofer/RendimientoModal";
 import { ResumenServiciosCard } from "../../components/chofer/ResumenServiciosCard";
-import { ServiciosNuevos } from "../../components/chofer/ServiciosNuevos";
+import { ServiciosDeHoy } from "../../components/chofer/ServiciosDeHoy";
 import { ServiciosPendientesModal } from "../../components/chofer/ServiciosPendientesCard";
 import { RecepcionPaqueteCard } from "../../components/horas/RecepcionPaqueteCard";
 import { Alert } from "../../components/ui/Alert";
@@ -20,7 +20,7 @@ import { computeMyServiceCounts } from "../../lib/dashboardStats";
 import { desdeCorte } from "../../lib/fechasCorte";
 import { currentMonth } from "../../lib/finanzas";
 import { useT } from "../../i18n/index.jsx";
-import { isPending, sortPending } from "../../lib/pendientes";
+import { estaAtrasado, isPending, sortPending } from "../../lib/pendientes";
 import { listMyMultasRequest } from "../../lib/multas.api";
 import { getSinSustentarRequest, listRecordsRequest } from "../../lib/records.api";
 import { MisServiciosContent } from "../servicios/MisServiciosPage";
@@ -197,11 +197,12 @@ export const ChoferDashboardPage = () => {
         counts={myServiceCounts}
         monthLabel={monthName}
         sinSustentar={sinSustentar}
+        atrasados={pendingServices.filter((r) => estaAtrasado(r)).length}
         onOpen={() => abrir("servicios")}
         onOpenPendientes={() => abrir("pendientes")}
       />
 
-      <ServiciosNuevos records={records} onChanged={load} />
+      <ServiciosDeHoy records={records} actions={actions} onChanged={load} />
 
       <ServiciosPendientesModal
         open={ver === "pendientes"}

@@ -460,6 +460,8 @@ export const NewDhlAbServiceRecordPage = () => {
               frejus={form.pasaPorFrejus}
               onFrejus={(value) => setField("pasaPorFrejus", value)}
               disabled={submitting}
+              pais={form.pais}
+              direcciones={[form.salida?.direccion]}
             />
           </div>
         </GlassCard>

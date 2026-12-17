@@ -81,6 +81,13 @@ export const getRecordLiveEtaRequest = (id) =>
 export const resendBollaRequest = (id, fileId) =>
   api.post(`/records/${id}/files/${fileId}/reinvia-bolla`);
 
+// El chofer confirma el retiro: la foto de la bolla va en la misma peticion.
+export const confirmarRetiroRequest = (id, file) => {
+  const formData = new FormData();
+  formData.append("archivo", file);
+  return api.post(`/records/${id}/retiro`, formData).then((res) => res.data.data.record);
+};
+
 export const uploadRecordFileRequest = (id, file, tipoArchivo) => {
   const formData = new FormData();
   formData.append("archivo", file);

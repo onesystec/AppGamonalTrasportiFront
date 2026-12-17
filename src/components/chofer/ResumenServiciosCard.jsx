@@ -42,8 +42,8 @@ const Tile = ({ label, value, tone, icon: Icon }) => {
 
 // Registros sin sustentar (peajes y carburante) del mes. Con 1 o mas parpadea en rojo como una emergencia. Al tocarlo se abren los
 // servicios pendientes (no la lista completa). `data` = { registros, otrosMeses } o null mientras carga.
-const SinSustentarTile = ({ data, onOpen }) => {
-  const n = data?.registros ?? 0;
+const SinSustentarTile = ({ data, atrasados, onOpen }) => {
+  const n = (data?.registros ?? 0) + atrasados;
   const alerta = n > 0;
   const texto = alerta && "alarma-texto";
   const Icon = alerta ? AlertTriangleIcon : CheckCircleIcon;
@@ -73,7 +73,7 @@ const SinSustentarTile = ({ data, onOpen }) => {
 };
 
 // Toda la tarjeta abre el modal con los servicios del mes (pendientes e historial); "Sin sustentar" abre solo lo pendiente.
-export const ResumenServiciosCard = ({ counts, monthLabel, sinSustentar, onOpen, onOpenPendientes }) => (
+export const ResumenServiciosCard = ({ counts, monthLabel, sinSustentar, atrasados = 0, onOpen, onOpenPendientes }) => (
   <section onClick={onOpen} className="glass-surface cursor-pointer rounded-3xl p-5 transition sm:p-7">
     <h2 className="flex items-center gap-3 text-[20px] font-semibold text-ink-50">
       <RouteIcon className="h-6 w-6 text-accent-400" />
@@ -82,7 +82,7 @@ export const ResumenServiciosCard = ({ counts, monthLabel, sinSustentar, onOpen,
     </h2>
 
     <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <SinSustentarTile data={sinSustentar} onOpen={onOpenPendientes} />
+      <SinSustentarTile data={sinSustentar} atrasados={atrasados} onOpen={onOpenPendientes} />
       <Tile label="Pendientes" value={counts.pendientes} tone="amber" icon={ClockIcon} />
       <Tile label="Completados" value={counts.completados} tone="green" icon={CheckCircleIcon} />
       <Tile label="Cancelados" value={counts.cancelados} tone="red" icon={XCircleIcon} />

@@ -24,3 +24,17 @@ export const paisOptions = (lang = "es", porDefecto = "por defecto") => {
     .sort((a, b) => a.label.localeCompare(b.label, lang));
   return [{ value: "", label: `${dn.of("IT")} (${porDefecto})` }, ...resto];
 };
+
+// Nombres de los demas paises en los idiomas en que suele venir una direccion.
+const NOMBRES_EXTRANJEROS = new Set(
+  ["es", "it", "en", "fr", "de"].flatMap((lang) => CODIGOS.filter((c) => c !== "IT").map((c) => nombrePais(c, lang).toLowerCase())),
+);
+
+// ¿El servicio sale de Italia? Por el pais elegido o porque alguna direccion termina en otro pais ("..., France"). Solo se mira lo
+// que va despues de la ultima coma: "Via Francia 12, Milano" es Italia.
+export const fueraDeItalia = (pais, direcciones = []) =>
+  Boolean(pais && pais !== "IT") ||
+  direcciones.some((direccion) => {
+    const partes = String(direccion ?? "").split(",");
+    return partes.length > 1 && NOMBRES_EXTRANJEROS.has(partes.at(-1).trim().toLowerCase());
+  });

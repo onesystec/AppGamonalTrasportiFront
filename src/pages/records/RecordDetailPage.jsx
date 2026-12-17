@@ -1878,6 +1878,7 @@ const RecordEditForm = ({
               onChange={(stops) => setField("stops", stops)}
               salida={form.salida}
               onSalidaChange={(salida) => setField("salida", salida)}
+              pais={form.pais}
               pasaPorBrennero={form.pasaPorBrennero}
               onPasaPorBrenneroChange={(value) => setField("pasaPorBrennero", value)}
               pasaPorFrejus={form.pasaPorFrejus}
