@@ -11,14 +11,13 @@ import { ClientAutocomplete } from "../../components/ui/ClientAutocomplete";
 import { GlassCard } from "../../components/ui/GlassCard";
 import { PageLoader } from "../../components/ui/PageLoader";
 import { SearchableSelect } from "../../components/ui/SearchableSelect";
-import { Select } from "../../components/ui/Select";
 import { TextField } from "../../components/ui/TextField";
 import { Textarea } from "../../components/ui/Textarea";
 import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
 import { listClientsRequest } from "../../lib/clients.api";
-import { APLICATIVO_OPTIONS, RECORD_STATUS_OPTIONS, SPEDIZZIONE_OPTIONS, TIPO_PEDIDO_OPTIONS, ZONA_OPTIONS, destinoSugerencias, salidaPorDefectoLabel } from "../../lib/constants";
+import { APLICATIVO_OPTIONS, SPEDIZZIONE_OPTIONS, ZONA_OPTIONS, destinoSugerencias, salidaPorDefectoLabel } from "../../lib/constants";
 import { useTarifasKm } from "../../hooks/useTarifasKm";
 import { formatCurrency } from "../../lib/format";
 import { createRecordRequest } from "../../lib/records.api";
@@ -30,7 +29,7 @@ import { PasosFronteraCheckboxes } from "../../components/records/BrenneroCheckb
 import { buildSalidaPayload, EMPTY_SALIDA, SalidaField } from "../../components/records/SalidaField";
 import { AvisosDescripcion } from "../../components/records/AvisosDescripcion";
 import { analizarDescripcion, autocompletarCampos } from "../../lib/descripcionServicio";
-import { nombrePais, paisOptions } from "../../lib/paises";
+import { nombrePais } from "../../lib/paises";
 import { listUsersRequest } from "../../lib/users.api";
 
 const INITIAL_FORM = {
@@ -118,8 +117,10 @@ export const NewDhlAbServiceRecordPage = () => {
       shipment: d.shipment,
       orderNumero: d.orderNumero,
       tipoPedido: d.tipoPedido,
-      // Una solicitud leida de un texto trae solo la ciudad; una de un cliente trae el destino escrito (va a la calle).
-      ...(esSolicitudDeTexto(solicitud) ? { ciudad: solicitud.destinazione, calle: d.calle, cap: d.cap, pais: d.pais } : { calle: solicitud.destinazione }),
+      // Una solicitud leida de un texto trae la direccion por partes; una de un cliente trae el destino escrito.
+      ...(esSolicitudDeTexto(solicitud)
+        ? { calle: buildAddress({ calle: d.calle, cap: d.cap, ciudad: solicitud.destinazione, pais: d.pais }), pais: d.pais }
+        : { calle: solicitud.destinazione }),
       aplicativo: d.aplicativo.startsWith(`${base.extrasPiazzaZona}_`) ? d.aplicativo : "",
     };
   });
@@ -130,6 +131,7 @@ export const NewDhlAbServiceRecordPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  const pideCliente = Boolean(solicitud) || (form.spedizzione === "DHL" && form.extrasPiazzaZona === "ROMA");
   // Los km del cliente son de ida: se cuentan x2 y se pagan a la tarifa de DHL / AB Service.
   const tarifas = useTarifasKm();
   const kmCliente = Number(form.kilometros) || 0;
@@ -185,18 +187,21 @@ export const NewDhlAbServiceRecordPage = () => {
     setFormError("");
     setFieldErrors({});
 
-    const { calle, cap, ciudad, salida, ...rest } = form; // rest incluye el pais (vacio = Italia: no se manda)
+    // La ciudad la saca el servidor de la "Entrega"; el pais solo viene de una solicitud (vacio = Italia: no se manda).
+    const { calle, cap: _cap, ciudad: _ciudad, salida, ...rest } = form;
+    if (!pideCliente) rest.clientId = "";
+    if (rest.spedizzione !== "DHL") rest.aplicativo = "";
     const salidaPayload = buildSalidaPayload(salida);
     // Con una sugerencia (ubicacion exacta) la parada es solo el nombre del destino y sus coordenadas.
     const direccion = exactoVigente
       ? { direccion: calle.trim(), lat: exactoVigente.lat, lng: exactoVigente.lng }
-      : buildAddress({ calle, cap, ciudad, pais: form.pais });
+      : calle.trim();
     // DHL/AB Service no piden un codigo: se genera uno interno para la columna unica de la base. En DHL, con Shipment, el servidor lo
     // reemplaza por el propio Shipment (ese es el codigo del servicio).
     const codigo = `${form.spedizzione}-${Date.now()}`;
 
     const payload = Object.fromEntries(
-      Object.entries({ ...rest, ...(salidaPayload ? { salida: salidaPayload } : {}), ...(solicitud ? { solicitudId: solicitud.id } : {}), codigo, ciudad, stops: calle.trim() || cap.trim() || ciudad.trim() ? [direccion] : [] }).filter(
+      Object.entries({ ...rest, ...(salidaPayload ? { salida: salidaPayload } : {}), ...(solicitud ? { solicitudId: solicitud.id } : {}), codigo, stops: calle.trim() ? [direccion] : [] }).filter(
         ([key, value]) => key === "stops" || key === "pasaPorBrennero" || key === "pasaPorFrejus" || value !== ""
       )
     );
@@ -300,18 +305,6 @@ export const NewDhlAbServiceRecordPage = () => {
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <SearchableSelect
-                id="estado"
-                label="Estado"
-                placeholder="Escribe para buscar un estado"
-                options={RECORD_STATUS_OPTIONS}
-                maxSuggestions={RECORD_STATUS_OPTIONS.length}
-                value={form.estado}
-                onChange={(v) => setField("estado", v)}
-              />
-            </div>
-
             <SearchableSelect
               id="driverId"
               label="Chofer"
@@ -321,21 +314,6 @@ export const NewDhlAbServiceRecordPage = () => {
               onChange={(v) => setField("driverId", v)}
               error={fieldErrors.driverId?.[0]}
             />
-
-            <div>
-              <TextField
-                id="fechaRetiro"
-                label="Fecha retiro"
-                type="datetime-local"
-                value={form.fechaRetiro}
-                onChange={handleChange("fechaRetiro")}
-                error={fieldErrors.fechaRetiro?.[0]}
-              />
-              <p className="mt-1.5 text-[12px] text-ink-400">
-                Cuando sale el chofer a trabajar: de ahi cuentan sus horas y el dia del servicio. Si el paquete se retira antes y se
-                entrega dias despues, pon aqui la hora en que sale a entregar.
-              </p>
-            </div>
 
             <TextField
               id="eta"
@@ -358,15 +336,17 @@ export const NewDhlAbServiceRecordPage = () => {
               error={fieldErrors.spedizzione?.[0]}
             />
 
-            <ClientAutocomplete
-              id="clientId"
-              label="Cliente"
-              clients={clients}
-              value={form.clientId}
-              onChange={(clientId) => setField("clientId", clientId)}
-              onClientCreated={(client) => setClients((prev) => [...prev, client])}
-              error={fieldErrors.clientId?.[0]}
-            />
+            {pideCliente && (
+              <ClientAutocomplete
+                id="clientId"
+                label="Cliente"
+                clients={clients}
+                value={form.clientId}
+                onChange={(clientId) => setField("clientId", clientId)}
+                onClientCreated={(client) => setClients((prev) => [...prev, client])}
+                error={fieldErrors.clientId?.[0]}
+              />
+            )}
 
             <SearchableSelect
               id="extrasPiazzaZona"
@@ -394,27 +374,20 @@ export const NewDhlAbServiceRecordPage = () => {
                   onChange={handleChange("orderNumero")}
                   error={fieldErrors.orderNumero?.[0]}
                 />
-                <SearchableSelect
-                  id="tipoPedido"
-                  label="Tipo"
-                  placeholder="ASAP o SCHEDULED"
-                  options={TIPO_PEDIDO_OPTIONS}
-                  value={form.tipoPedido}
-                  onChange={(v) => setField("tipoPedido", v)}
-                  error={fieldErrors.tipoPedido?.[0]}
-                />
               </>
             )}
 
-            <SearchableSelect
-              id="aplicativo"
-              label="Numero de aplicativo"
-              placeholder="Escribe para buscar un aplicativo"
-              options={aplicativoOptions}
-              value={form.aplicativo}
-              onChange={(v) => setField("aplicativo", v)}
-              error={fieldErrors.aplicativo?.[0]}
-            />
+            {form.spedizzione === "DHL" && (
+              <SearchableSelect
+                id="aplicativo"
+                label="Numero de aplicativo"
+                placeholder="Escribe para buscar un aplicativo"
+                options={aplicativoOptions}
+                value={form.aplicativo}
+                onChange={(v) => setField("aplicativo", v)}
+                error={fieldErrors.aplicativo?.[0]}
+              />
+            )}
           </div>
         </GlassCard>
 
@@ -440,16 +413,15 @@ export const NewDhlAbServiceRecordPage = () => {
               onFrejus={(value) => setField("pasaPorFrejus", value)}
               disabled={submitting}
               pais={form.pais}
-              direcciones={[form.salida?.direccion]}
+              direcciones={[form.salida?.direccion, form.calle]}
             />
           </div>
         </GlassCard>
 
         <GlassCard>
-          <h2 className="text-[17px] font-medium text-ink-50">Destinazzione</h2>
+          <h2 className="text-[17px] font-medium text-ink-50">Entrega</h2>
           <p className="mt-1 text-[13px] text-ink-300">
-            Lugar de consegna. Completa calle, CAP y ciudad por separado para que la busqueda en el
-            mapa sea mas precisa.
+            Una sola linea con calle y ciudad. Si es fuera de Italia, escribe tambien el pais.
           </p>
 
           <DestinoSugerencias
@@ -464,9 +436,9 @@ export const NewDhlAbServiceRecordPage = () => {
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
             <TextField
               id="calle"
-              label="Calle / direccion"
-              placeholder="Ej: Via delle Industrie, 2e"
-              className="sm:col-span-2"
+              label="Entrega"
+              placeholder="Ej: Via delle Industrie 2, 26014 Romanengo CR"
+              className="sm:col-span-3"
               value={form.calle}
               onChange={(e) => {
                 setDestinoExacto(null);
@@ -474,37 +446,11 @@ export const NewDhlAbServiceRecordPage = () => {
               }}
               error={fieldErrors.stops?.[0]}
             />
-            <TextField
-              id="cap"
-              label="CAP"
-              placeholder="Ej: 26014"
-              value={form.cap}
-              disabled={Boolean(exactoVigente)}
-              onChange={handleChange("cap")}
-            />
-            <TextField
-              id="ciudad"
-              label="Ciudad"
-              placeholder="Ej: Romanengo CR"
-              className="sm:col-span-3"
-              value={form.ciudad}
-              onChange={handleChange("ciudad")}
-              error={fieldErrors.ciudad?.[0]}
-            />
-            <Select
-              id="pais"
-              label="Pais (si no es Italia)"
-              className="sm:col-span-3"
-              options={paisOptions("es")}
-              value={form.pais}
-              onChange={handleChange("pais")}
-              error={fieldErrors.pais?.[0]}
-            />
           </div>
         </GlassCard>
 
         <GlassCard>
-          <h2 className="text-[17px] font-medium text-ink-50">Kilometraje y costos</h2>
+          <h2 className="text-[17px] font-medium text-ink-50">Kilometraje</h2>
           <p className="mt-1 text-[13px] text-ink-300">
             Kilometros planificados (opcionales: se pueden completar despues). El chofer carga despues los kilometros reales para la
             comparativa.
@@ -530,25 +476,6 @@ export const NewDhlAbServiceRecordPage = () => {
                   : "Los km que manda el cliente son de ida: se cuentan x2 y se pagan a la tarifa de DHL."}
               </p>
             </div>
-            <TextField
-              id="costoHotel"
-              label="Costo de hotel"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.costoHotel}
-              onChange={handleChange("costoHotel")}
-            />
-            <TextField
-              id="costoOtros"
-              label="Otros"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Viaticos, etc."
-              value={form.costoOtros}
-              onChange={handleChange("costoOtros")}
-            />
           </div>
         </GlassCard>
 

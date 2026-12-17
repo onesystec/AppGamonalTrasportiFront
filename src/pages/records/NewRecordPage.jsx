@@ -20,8 +20,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
 import { listClientsRequest } from "../../lib/clients.api";
-import { EXTRAS_PIAZZA_ZONA_OPTIONS, RECORD_STATUS_OPTIONS, destinoSugerencias, salidaPorDefectoLabel } from "../../lib/constants";
-import { formatCurrency } from "../../lib/format";
+import { EXTRAS_PIAZZA_ZONA_OPTIONS, destinoSugerencias, salidaPorDefectoLabel } from "../../lib/constants";
 import { createRecordRequest } from "../../lib/records.api";
 import { SolicitudBanner } from "../../components/solicitudes/SolicitudBanner";
 import { findClientByName, notifySolicitudesChanged, solicitudToFormDefaults } from "../../lib/solicitudes";
@@ -209,18 +208,6 @@ export const NewRecordPage = () => {
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <SearchableSelect
-                id="estado"
-                label="Estado inicial"
-                placeholder="Escribe para buscar un estado"
-                options={RECORD_STATUS_OPTIONS}
-                maxSuggestions={RECORD_STATUS_OPTIONS.length}
-                value={form.estado}
-                onChange={(v) => setField("estado", v)}
-              />
-            </div>
-
             <TextField
               id="codigo"
               label="Codigo"
@@ -260,21 +247,6 @@ export const NewRecordPage = () => {
               error={fieldErrors.extrasPiazzaZona?.[0]}
             />
 
-            <div>
-              <TextField
-                id="fechaRetiro"
-                label="Fecha retiro"
-                type="datetime-local"
-                value={form.fechaRetiro}
-                onChange={handleChange("fechaRetiro")}
-                error={fieldErrors.fechaRetiro?.[0]}
-              />
-              <p className="mt-1.5 text-[12px] text-ink-400">
-                Cuando sale el chofer a trabajar: de ahi cuentan sus horas y el dia del servicio. Si el paquete se retira antes y se
-                entrega dias despues, pon aqui la hora en que sale a entregar.
-              </p>
-            </div>
-
             <TextField
               id="eta"
               label="ETA"
@@ -307,16 +279,9 @@ export const NewRecordPage = () => {
         </GlassCard>
 
         <GlassCard>
-          <h2 className="text-[17px] font-medium text-ink-50">Datos economicos</h2>
+          <h2 className="text-[17px] font-medium text-ink-50">Kilometros</h2>
           <p className="mt-1 text-[13px] text-ink-300">
             Nada es obligatorio: lo que falte se avisa en Registros y puedes completarlo despues. El chofer despues carga los kilometros reales para comparar.
-          </p>
-
-          <p className="mt-3 text-[12px] text-ink-300">
-            {Number(form.kilometros) > 0 && Number(form.precioKm) > 0
-              ? `Costo esperado: ${form.kilometros} km x ${form.precioKm} EUR/km = ${formatCurrency(Number(form.kilometros) * Number(form.precioKm))}. `
-              : ""}
-            El monto recibido lo cargas tu a mano segun los correos de los clientes.
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
@@ -329,47 +294,6 @@ export const NewRecordPage = () => {
               value={form.kilometros}
               onChange={handleChange("kilometros")}
               error={fieldErrors.kilometros?.[0]}
-            />
-            <div>
-              <TextField
-                id="precioKm"
-                label="Precio por km"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.precioKm}
-                onChange={handleChange("precioKm")}
-              />
-              <p className="mt-1.5 text-[12px] text-ink-400">Si lo dejas vacio, se calcula solo cuando el chofer acepta (segun su vehiculo).</p>
-            </div>
-            <TextField
-              id="pagoRecibido"
-              label="Monto recibido"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Lo que efectivamente se cobro (columna MONTO en Sheets)"
-              value={form.pagoRecibido}
-              onChange={handleChange("pagoRecibido")}
-            />
-            <TextField
-              id="costoHotel"
-              label="Costo de hotel"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.costoHotel}
-              onChange={handleChange("costoHotel")}
-            />
-            <TextField
-              id="costoOtros"
-              label="Otros"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Viaticos, etc."
-              value={form.costoOtros}
-              onChange={handleChange("costoOtros")}
             />
           </div>
         </GlassCard>

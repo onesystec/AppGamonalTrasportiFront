@@ -8,12 +8,14 @@ const SIN_CLIENTE = "Por completar";
 const DESDE = "2026-12-01";
 
 export const datosFaltantes = (record) => {
-  const nada = { codigo: null, etiquetas: [], destino: false, cliente: false, km: false, eta: false, descripcion: false };
+  const nada = { codigo: null, aplicativo: false, etiquetas: [], destino: false, cliente: false, km: false, eta: false, descripcion: false };
   if (record.estado === "ANNULLATO" || record.estado === "RISCHEDULATO") return nada;
   if (!EN_PROCESO_STATUSES.includes(record.estado) && String(record.fechaServicio).slice(0, 10) < DESDE) return nada;
   const esDhl = record.spedizzione === "DHL" || record.spedizzione === "AB_SERVICE";
   const faltan = {
     codigo: !record.shipment && CODIGO_AUTOMATICO.test(record.codigo ?? "") ? (esDhl ? "Falta shipment" : "Falta código") : null,
+    // En DHL el chofer entra a la app de DHL con ese numero.
+    aplicativo: record.spedizzione === "DHL" && EN_PROCESO_STATUSES.includes(record.estado) && !record.aplicativo,
     destino: !record.destinazione,
     cliente: !record.client || record.client.nombre === SIN_CLIENTE,
     km: !record.kilometros,
@@ -22,6 +24,7 @@ export const datosFaltantes = (record) => {
   };
   const etiquetas = [
     faltan.codigo,
+    faltan.aplicativo && "Falta aplicativo",
     faltan.destino && "Falta destino",
     faltan.cliente && "Falta cliente",
     faltan.km && "Falta km",

@@ -9,6 +9,7 @@ import { BotonAceptar, useVehiculoActual } from "../records/AceptacionChoferCard
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { RetiroModal } from "./RetiroModal";
+import { AplicativoDhl } from "../records/AplicativoDhl";
 
 const porEta = (a, b) => new Date(a.eta) - new Date(b.eta);
 
@@ -29,6 +30,7 @@ const Datos = ({ record, location }) => (
       <AreaBadge areaKey={classifyRecord(record)} size={22} />
       <span className="truncate text-[15px] font-semibold text-ink-50">{record.shipment || record.codigo}</span>
     </span>
+    <AplicativoDhl record={record} className="mt-1.5" />
     <span className="mt-1 block truncate text-[13px] text-ink-100">{record.destinazione}</span>
     <span className="block text-[12px] text-ink-400">
       Entrega: {formatDateTime(record.eta)}

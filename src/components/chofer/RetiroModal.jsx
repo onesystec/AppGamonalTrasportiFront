@@ -7,6 +7,7 @@ import { Button } from "../ui/Button";
 import { CameraPickButton } from "../ui/CameraPickButton";
 import { SheetModal } from "../ui/SheetModal";
 import { CameraIcon } from "../ui/icons";
+import { AplicativoDhl } from "../records/AplicativoDhl";
 
 // Retiro del paquete: el texto del servicio tal como lo cargo la oficina y la foto de la bolla, sin la cual no se confirma.
 export const RetiroModal = ({ record, onDismiss, onDone }) => {
@@ -47,6 +48,7 @@ export const RetiroModal = ({ record, onDismiss, onDone }) => {
       <div className="flex flex-col gap-4">
         <div>
           <p className="text-[17px] font-semibold text-ink-50">{record.shipment || record.codigo}</p>
+          <AplicativoDhl record={record} />
           <p className="text-[14px] text-ink-100">{record.destinazione}</p>
           <p className="text-[12px] text-ink-400">Entrega: {formatDateTime(record.eta)}</p>
         </div>

@@ -20,6 +20,7 @@ import { StatusPill } from "./StatusPill";
 import { ViajeStops } from "./ViajeStops";
 import { formatDateTime } from "../../lib/format";
 import { pendingItems, primaryAction } from "../../lib/pendientes";
+import { AplicativoDhl } from "../records/AplicativoDhl";
 
 const PlayIcon = (props) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
@@ -88,6 +89,8 @@ export const ServicioPendienteRow = ({ service, opening, uploading, error, onClo
           <ChevronDownIcon className={clsx("h-4 w-4 text-ink-400 transition-transform", open && "rotate-180")} />
         </span>
       </button>
+
+      <AplicativoDhl record={service} />
 
       {viaje && (
         <>

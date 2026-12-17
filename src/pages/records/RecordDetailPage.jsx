@@ -76,6 +76,7 @@ import { CambiosDelServicio } from "../../components/solicitudes/CambiosButton";
 import { nombrePais, paisOptions } from "../../lib/paises";
 import { listUsersRequest } from "../../lib/users.api";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
+import { AplicativoDhl } from "../../components/records/AplicativoDhl";
 
 // Jornada declarada por el chofer (inicio/fin, espera, pausa) y su estado de aprobacion. El chofer
 // puede cargarla o corregirla mientras no este aprobada; la oficina las revisa en Finanzas > Horas.
@@ -1292,6 +1293,7 @@ const RecordSummaryView = ({
             </span>
           )}
           <h1 className="mt-0.5 text-[22px] font-semibold text-ink-50">{record.destinazione || "Sin destino"}</h1>
+          <AplicativoDhl record={record} className="mt-1.5" />
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <StatusBadge status={record.estado} />
@@ -1824,7 +1826,7 @@ const RecordEditForm = ({
                   />
                 </>
               )}
-              {isDhlAb && (
+              {record.spedizzione === "DHL" && (
                 <SearchableSelect
                   id="aplicativo"
                   label="Numero de aplicativo"

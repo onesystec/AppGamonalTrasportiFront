@@ -56,6 +56,7 @@ import {
   searchRecordsFilteredRequest,
 } from "../../lib/records.api";
 import { kmRecorrido } from "../../lib/km";
+import { AplicativoDhl } from "../../components/records/AplicativoDhl";
 
 
 // DHL (Milano y Roma) y AB Service se pagan automaticamente: no entran en "Solo sin cobrar" (solo Extras Piazza y Otros).
@@ -211,6 +212,7 @@ const RecordCard = ({ record }) => {
         <div>
           {!datosFaltantes(record).codigo && <span className="text-[13px] font-medium text-ink-400">{record.shipment || record.codigo}</span>}
           <h2 className="mt-0.5 text-[17px] font-medium text-ink-50">{record.destinazione || "Sin destino"}</h2>
+          <AplicativoDhl record={record} className="mt-1.5" />
         </div>
         {["PENDIENTE", "VEHICULO_PENDIENTE"].includes(record.aceptacionChofer) && ["IN_SOSPESO", "IN_CONSEGNA", "RITIRATO"].includes(record.estado) ? (
           <span className="rounded bg-warning-500/15 px-2 py-1 text-[11px] font-semibold text-warning-500">
@@ -336,6 +338,7 @@ const RecordRow = ({ record }) => {
         )}
         {record.orderNumero && <span className="truncate text-[11px] text-ink-400">Order {record.orderNumero}</span>}
         {record.aplicativo && <span className="truncate text-[11px] text-ink-400">{APLICATIVO_LABELS[record.aplicativo]}</span>}
+        {faltan.aplicativo && <FaltaDato>Falta aplicativo</FaltaDato>}
       </span>
       <span className={CELDA}>
         <span className="line-clamp-2 text-ink-100" title={retiro}>

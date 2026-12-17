@@ -8,6 +8,7 @@ import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { GlassCard } from "../ui/GlassCard";
 import { SearchableSelect } from "../ui/SearchableSelect";
+import { AplicativoDhl } from "./AplicativoDhl";
 
 // La matricula que el chofer declaro al entrar. undefined = todavia cargando, null = no declaro ninguna.
 export const useVehiculoActual = (activo = true) => {
@@ -115,6 +116,7 @@ export const AceptacionChoferCard = ({ record, onChanged }) => {
       <p className="text-sm text-ink-200">
         {record.destinazione} · ETA {formatDateTime(record.eta)}
       </p>
+      <AplicativoDhl record={record} />
       <BotonAceptar record={record} actual={actual} onChanged={onChanged} />
     </GlassCard>
   );
