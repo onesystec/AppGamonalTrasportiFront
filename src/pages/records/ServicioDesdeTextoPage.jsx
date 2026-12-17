@@ -71,6 +71,7 @@ export const ServicioDesdeTextoPage = () => {
         tipoPedido: d.tipoPedido ?? "",
         aplicativo: d.aplicativo ?? "",
         ritiro: d.ritiro ?? "",
+        codigo: d.codigo ?? "",
         km: d.km ?? null,
         descripcion: d.descripcion,
         mercancia: d.mercancia ?? null,
