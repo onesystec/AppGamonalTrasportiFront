@@ -9,6 +9,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
 import { createCombustibleRequest } from "../../lib/combustible.api";
+import { confirmarLecturaRequest } from "../../lib/lecturaFoto";
 
 export const NewCombustiblePage = () => {
   const navigate = useNavigate();
@@ -23,14 +24,16 @@ export const NewCombustiblePage = () => {
   const [duplicate, setDuplicate] = useState(false);
   const lastSubmit = useRef(null);
 
-  const handleSubmit = async (fields, files, { force = false } = {}) => {
-    lastSubmit.current = { fields, files };
+  const handleSubmit = async (fields, files, { force = false, lectura } = {}) => {
+    lastSubmit.current = { fields, files, lectura };
     setSubmitting(true);
     setError("");
     setFieldErrors({});
     setDuplicate(false);
     try {
       const registro = await createCombustibleRequest(force ? { ...fields, forzar: "true" } : fields, files);
+      // Que falle el aprendizaje no debe hacer creer que no se guardo.
+      if (lectura) confirmarLecturaRequest(lectura.id, lectura.final).catch(() => {});
       refresh();
       // Se preserva backgroundLocation (ver App.jsx) para que el detalle tambien se
       // muestre como overlay sobre la lista.
@@ -70,7 +73,7 @@ export const NewCombustiblePage = () => {
             onSubmit={handleSubmit}
             onForce={
               duplicate && isPrivileged
-                ? () => handleSubmit(lastSubmit.current.fields, lastSubmit.current.files, { force: true })
+                ? () => handleSubmit(lastSubmit.current.fields, lastSubmit.current.files, { force: true, lectura: lastSubmit.current.lectura })
                 : undefined
             }
             submitting={submitting}

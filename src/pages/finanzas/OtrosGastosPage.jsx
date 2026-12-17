@@ -2,11 +2,13 @@ import { canManageFinance } from "../../lib/financeAccess";
 import clsx from "clsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MonthSelector } from "../../components/finanzas/MonthSelector";
+import { LeerComprobante } from "../../components/gastos/LeerComprobante";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { FileField } from "../../components/ui/FileField";
 import { GlassCard } from "../../components/ui/GlassCard";
 import { PageLoader } from "../../components/ui/PageLoader";
+import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { Select } from "../../components/ui/Select";
 import { TextField } from "../../components/ui/TextField";
@@ -16,6 +18,7 @@ import { useAuth } from "../../context/AuthContext";
 import { parseApiError } from "../../lib/api";
 import { currentMonth } from "../../lib/finanzas";
 import { formatCurrency } from "../../lib/format";
+import { confirmarLecturaRequest, mezclarLectura } from "../../lib/lecturaFoto";
 import {
   createOtroGastoRequest,
   deleteOtroGastoRequest,
@@ -24,7 +27,9 @@ import {
   updateOtroGastoRequest,
 } from "../../lib/otrosGastos.api";
 import { CONCEPTOS } from "../../lib/otrosGastos";
+import { listUsersRequest } from "../../lib/users.api";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
+import { formOtro } from "./gastos/formOtro";
 
 
 const ESTADO = {
@@ -44,7 +49,8 @@ const normalizeTarga = (v) => v.replace(/\s+/g, "").toUpperCase();
 const errorOf = (errors, field) => (Array.isArray(errors?.[field]) ? errors[field][0] : errors?.[field]);
 
 // Formulario basico: que compraste, cuanto, cuando y (si quieres) el vehiculo y el comprobante.
-export const GastoForm = ({ gasto, defaultTarga, onSubmit, onCancel, submitting, error, fieldErrors }) => {
+// `oficina`: la oficina carga la compra de un chofer y puede llenarla desde la foto o el archivo.
+export const GastoForm = ({ gasto, defaultTarga, oficina, onSubmit, onCancel, submitting, error, fieldErrors }) => {
   const [vehicles, setVehicles] = useState([]);
   const [comprobante, setComprobante] = useState(null);
   const [quitar, setQuitar] = useState(false);
@@ -55,12 +61,41 @@ export const GastoForm = ({ gasto, defaultTarga, onSubmit, onCancel, submitting,
     monto: gasto ? String(gasto.monto) : "",
     fecha: gasto?.fecha ?? todayRome(),
     targa: gasto?.vehiculo ? normalizeTarga(gasto.vehiculo.targa) : gasto ? "" : normalizeTarga(defaultTarga ?? ""),
+    hora: "",
+    direccion: "",
+    driverId: "",
   }));
+  const [drivers, setDrivers] = useState([]);
+  const [lectura, setLectura] = useState(null); // { id, archivo, conDatos }
+  const [automatico, setAutomatico] = useState(form);
   const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
   useEffect(() => {
     listVehiclesRequest().then(setVehicles).catch(() => {});
   }, []);
+  useEffect(() => {
+    if (!oficina) return;
+    listUsersRequest()
+      .then((users) => setDrivers(users.filter((u) => u.estado === "ACTIVO")))
+      .catch(() => {});
+  }, [oficina]);
+
+  const alLeer = ({ archivo, valores, lecturaId }) => {
+    setComprobante(archivo);
+    setLocalErrors({});
+    setLectura({ id: lecturaId, archivo, conDatos: Boolean(valores) });
+    if (!valores) return;
+    const leido = {
+      fecha: valores.fecha,
+      hora: valores.hora,
+      monto: valores.monto.replace(",", "."),
+      descripcion: valores.tipo,
+      direccion: valores.direccion,
+      concepto: valores.tipo ? "OTRO" : "",
+    };
+    setForm({ ...form, ...mezclarLectura(form, leido, automatico) });
+    setAutomatico({ ...automatico, ...leido });
+  };
   const targaOptions = useMemo(
     () => [{ value: "", label: "Sin vehiculo" }, ...vehicles.map((v) => ({ value: normalizeTarga(v.targa), label: `${v.targa}${v.modelo ? ` - ${v.modelo}` : ""}` }))],
     [vehicles]
@@ -76,10 +111,19 @@ export const GastoForm = ({ gasto, defaultTarga, onSubmit, onCancel, submitting,
     if (form.concepto === "OTRO" && !form.descripcion.trim()) next.descripcion = "Cuenta brevemente que compraste";
     if (!(Number(String(form.monto).replace(",", ".")) > 0)) next.monto = "Pon el importe";
     if (!form.fecha) next.fecha = "Indica la fecha";
+    if (oficina && !form.driverId) next.driverId = "Elige quien hizo la compra";
     setLocalErrors(next);
     if (Object.keys(next).length > 0) return;
+    // Lo que se ensena al bot, si el archivo sigue siendo el que se leyo.
+    const aprender =
+      lectura?.id && comprobante === lectura.archivo
+        ? { id: lectura.id, final: { fecha: form.fecha, hora: form.hora, monto: form.monto, tipo: form.descripcion.trim(), direccion: form.direccion.trim() } }
+        : undefined;
     onSubmit(
       {
+        ...(oficina ? { driverId: form.driverId } : {}),
+        ...(form.hora ? { hora: form.hora } : {}),
+        ...(form.direccion.trim() ? { direccion: form.direccion.trim() } : {}),
         concepto: form.concepto,
         descripcion: form.descripcion.trim(),
         monto: form.monto,
@@ -87,14 +131,41 @@ export const GastoForm = ({ gasto, defaultTarga, onSubmit, onCancel, submitting,
         targa: form.targa,
         ...(gasto ? { quitarComprobante: String(quitar && !comprobante) } : {}),
       },
-      comprobante
+      comprobante,
+      { lectura: aprender }
     );
   };
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
       <Alert>{error}</Alert>
+      {oficina && (
+        <LeerComprobante
+          label="Foto o archivo del ticket (opcional)"
+          formulario={formOtro}
+          archivo={comprobante}
+          onLeido={alLeer}
+          onQuitar={() => {
+            setComprobante(null);
+            setLectura(null);
+          }}
+          error={err("comprobante")}
+        />
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {oficina && (
+          <div className="sm:col-span-2">
+            <SearchableSelect
+              id="driverId"
+              label="¿Quien hizo la compra?"
+              placeholder="Escribe para buscar un chofer"
+              options={drivers.map((d) => ({ value: d.id, label: `${d.nombre} ${d.apellido}` }))}
+              value={form.driverId}
+              onChange={(v) => setField("driverId", v)}
+              error={err("driverId")}
+            />
+          </div>
+        )}
         <Select id="concepto" label="¿Que compraste?" placeholder="Elige una opcion" options={CONCEPTOS} value={form.concepto} onChange={(e) => setField("concepto", e.target.value)} error={err("concepto")} />
         <TextField id="monto" label="Importe (EUR)" type="number" inputMode="decimal" min="0" step="0.01" value={form.monto} onChange={(e) => setField("monto", e.target.value)} error={err("monto")} />
         <TextField id="fecha" label="Fecha de la compra" type="date" max={todayRome()} value={form.fecha} onChange={(e) => setField("fecha", e.target.value)} error={err("fecha")} />
@@ -109,19 +180,27 @@ export const GastoForm = ({ gasto, defaultTarga, onSubmit, onCancel, submitting,
         maxLength={300}
         placeholder="Ej. 2 litros de aceite 5W30"
       />
-      <FileField
-        id="comprobante"
-        label="Foto del ticket (opcional)"
-        hint="Imagen o PDF"
-        camera
-        file={comprobante}
-        onChange={(f) => {
-          setComprobante(f);
-          if (f) setQuitar(false);
-        }}
-        existing={quitar ? null : gasto?.comprobante}
-        error={err("comprobante")}
-      />
+      {lectura?.conDatos && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField id="hora" label="Hora (opcional)" type="time" value={form.hora} onChange={(e) => setField("hora", e.target.value)} error={err("hora")} />
+          <TextField id="direccion" label="Dirección (opcional)" value={form.direccion} onChange={(e) => setField("direccion", e.target.value)} error={err("direccion")} />
+        </div>
+      )}
+      {!oficina && (
+        <FileField
+          id="comprobante"
+          label="Foto del ticket (opcional)"
+          hint="Imagen o PDF"
+          camera
+          file={comprobante}
+          onChange={(f) => {
+            setComprobante(f);
+            if (f) setQuitar(false);
+          }}
+          existing={quitar ? null : gasto?.comprobante}
+          error={err("comprobante")}
+        />
+      )}
       {gasto?.comprobante && !comprobante && !quitar && (
         <button type="button" onClick={() => setQuitar(true)} className="-mt-2 self-start text-[13px] font-medium text-danger-500 hover:underline">
           Quitar el ticket guardado
@@ -129,7 +208,7 @@ export const GastoForm = ({ gasto, defaultTarga, onSubmit, onCancel, submitting,
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" className="sm:w-auto sm:px-4" onClick={onCancel}>Cancelar</Button>
-        <Button type="submit" className="sm:w-auto sm:px-5" loading={submitting}>{gasto ? "Guardar" : "Enviar gasto"}</Button>
+        <Button type="submit" className="sm:w-auto sm:px-5" loading={submitting}>{gasto ? "Guardar" : oficina ? "Registrar gasto" : "Enviar gasto"}</Button>
       </div>
     </form>
   );
@@ -341,6 +420,30 @@ const OficinaView = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const [creando, setCreando] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const registrar = async (fields, comprobante, { lectura } = {}) => {
+    setSaving(true);
+    setSaveError("");
+    setFieldErrors({});
+    try {
+      await createOtroGastoRequest(fields, comprobante);
+      // Que falle el aprendizaje no debe hacer creer que no se guardo.
+      if (lectura) confirmarLecturaRequest(lectura.id, lectura.final).catch(() => {});
+      setCreando(false);
+      setEstado("PENDIENTE");
+      setVersion((v) => v + 1);
+    } catch (err) {
+      const parsed = parseApiError(err);
+      setSaveError(parsed.message);
+      setFieldErrors(parsed.fieldErrors ?? {});
+    } finally {
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -358,10 +461,32 @@ const OficinaView = () => {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-[14px] text-ink-300">
-          Gastos que cargaron los choferes (aceite, liquido refrigerante, lavado...). Revisa el ticket y marca cada uno como reembolsado, o recházalo con el motivo.
+          Compras de los choferes (aceite, liquido refrigerante, lavado...). Revisa el ticket y marca cada una como reembolsada, o recházala con el motivo.
         </p>
-        <SegmentedControl options={FILTERS} value={estado} onChange={setEstado} />
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl options={FILTERS} value={estado} onChange={setEstado} />
+          {!creando && (
+            <Button className="sm:w-auto sm:px-5" onClick={() => { setSaveError(""); setFieldErrors({}); setCreando(true); }}>
+              <PlusIcon className="h-4 w-4" /> Nuevo gasto
+            </Button>
+          )}
+        </div>
       </div>
+      {creando && (
+        <GlassCard>
+          <h2 className="mb-4 text-[18px] font-semibold text-ink-50">Nuevo gasto</h2>
+          <GastoForm
+            oficina
+            gasto={null}
+            defaultTarga=""
+            onSubmit={registrar}
+            onCancel={() => setCreando(false)}
+            submitting={saving}
+            error={saveError}
+            fieldErrors={fieldErrors}
+          />
+        </GlassCard>
+      )}
       {estado !== "PENDIENTE" && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <MonthSelector month={month} onChange={setMonth} />

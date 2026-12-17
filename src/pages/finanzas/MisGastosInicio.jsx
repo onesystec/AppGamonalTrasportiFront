@@ -11,7 +11,7 @@ import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
 import { listCombustibleMetodosRequest } from "../../lib/combustible.api";
 import { getContextoVehiculoRequest } from "../../lib/cronologiaVehicular.api";
-import { confirmarLecturaRequest, estaBorrosa, leerComprobanteRequest, leerTexto, prepararFoto, prepararLector } from "../../lib/lecturaFoto";
+import { MAX_ARCHIVO_BYTES, confirmarLecturaRequest, estaBorrosa, leerArchivo, prepararArchivo, prepararFoto, prepararLector } from "../../lib/lecturaFoto";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
 import { RevisionGasto } from "./gastos/RevisionGasto";
 import { VistaComprobante } from "./gastos/VistaComprobante";
@@ -19,10 +19,6 @@ import { formCarburante } from "./gastos/formCarburante";
 import { formMancato } from "./gastos/formMancato";
 import { formOtro } from "./gastos/formOtro";
 import { formularioInicial } from "./gastos/formularioInicial";
-
-// El mismo limite que el servidor.
-const MAX_ARCHIVO_BYTES = 15 * 1024 * 1024;
-const esPdf = (file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 
 // El orden en que aparecen los tres botones.
 const FORMULARIOS = Object.fromEntries([formMancato, formCarburante, formOtro].map((f) => [f.tipo, f]));
@@ -53,7 +49,7 @@ export const MisGastosInicio = () => {
     setActual({ tipo, paso: "LEYENDO", foto, vista, deArchivo });
     let lectura = null;
     try {
-      lectura = await leerComprobanteRequest(tipo, foto, esPdf(foto) ? "" : await leerTexto(foto));
+      lectura = await leerArchivo(tipo, foto);
     } catch {
       setError("No se pudo leer el comprobante. Escribe los datos a mano.");
     }
@@ -94,8 +90,7 @@ export const MisGastosInicio = () => {
       return;
     }
     try {
-      // Algunos telefonos entregan el PDF sin tipo y el servidor lo rechazaria.
-      const foto = esPdf(original) ? new File([original], original.name, { type: "application/pdf" }) : await prepararFoto(original);
+      const foto = await prepararArchivo(original);
       await leer(tipo, foto, URL.createObjectURL(foto), true);
     } catch {
       setActual(null);

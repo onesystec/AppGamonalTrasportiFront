@@ -85,5 +85,19 @@ export const leerComprobanteRequest = (tipo, foto, textoOcr) => {
   return api.post("/lecturas", form, { timeout: 120000 }).then((res) => res.data.data);
 };
 
+// El mismo limite que el servidor.
+export const MAX_ARCHIVO_BYTES = 15 * 1024 * 1024;
+export const esPdf = (file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+
+// Deja el archivo elegido listo para subir: la foto achicada o el PDF tal cual (algunos telefonos lo entregan sin tipo y el servidor lo rechazaria).
+export const prepararArchivo = async (original) => (esPdf(original) ? new File([original], original.name, { type: "application/pdf" }) : prepararFoto(original));
+
+// Datos propuestos para el formulario. El PDF no pasa por el lector del telefono.
+export const leerArchivo = async (tipo, archivo) => leerComprobanteRequest(tipo, archivo, esPdf(archivo) ? "" : await leerTexto(archivo));
+
+// Lo leido manda. Lo que no se leyo se vacia solo si nadie lo escribio a mano (sigue como estaba por defecto o tras otra lectura).
+export const mezclarLectura = (form, leido, automatico) =>
+  Object.fromEntries(Object.entries(leido).map(([k, v]) => [k, v || (form[k] === automatico[k] ? "" : form[k])]));
+
 // Lo que la persona dio por bueno: con esto aprende el bot.
 export const confirmarLecturaRequest = (id, final) => api.post(`/lecturas/${id}/confirmar`, { final });

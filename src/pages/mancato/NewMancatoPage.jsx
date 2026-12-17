@@ -8,6 +8,7 @@ import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
 import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
+import { confirmarLecturaRequest } from "../../lib/lecturaFoto";
 import { createMancatoRequest } from "../../lib/mancato.api";
 
 export const NewMancatoPage = () => {
@@ -20,12 +21,14 @@ export const NewMancatoPage = () => {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
-  const handleSubmit = async (fields, files) => {
+  const handleSubmit = async (fields, files, { lectura } = {}) => {
     setSubmitting(true);
     setError("");
     setFieldErrors({});
     try {
       const mancato = await createMancatoRequest(fields, files);
+      // Que falle el aprendizaje no debe hacer creer que no se guardo.
+      if (lectura) confirmarLecturaRequest(lectura.id, lectura.final).catch(() => {});
       refresh();
       // Se preserva backgroundLocation (ver App.jsx) para que el detalle tambien se
       // muestre como overlay sobre la lista.

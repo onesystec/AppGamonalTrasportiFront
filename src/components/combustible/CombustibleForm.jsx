@@ -10,9 +10,12 @@ import { CheckCircleIcon, ClockIcon, EuroIcon } from "../ui/icons";
 import { useAuth } from "../../context/AuthContext";
 import { AREA_OPTIONS, readLastUsed, romeNowHHMM, saveLastUsed } from "../../lib/combustible";
 import { listCombustibleMetodosRequest } from "../../lib/combustible.api";
+import { mezclarLectura } from "../../lib/lecturaFoto";
 import { parseCosto, romeToday } from "../../lib/mancato";
 import { listUsersRequest } from "../../lib/users.api";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
+import { formCarburante } from "../../pages/finanzas/gastos/formCarburante";
+import { LeerComprobante } from "../gastos/LeerComprobante";
 
 const normalizeTarga = (value) => value.replace(/\s+/g, "").toUpperCase();
 
@@ -48,10 +51,19 @@ export const CombustibleForm = ({
       fecha: registro ? new Date(registro.fecha).toISOString().slice(0, 10) : romeToday(),
       // Al crear arranca con la hora actual (el chofer sube el comprobante al cargar); editable.
       hora: registro?.horaCarga ?? romeNowHHMM(),
+      // Los trae el ticket: solo se muestran cuando se lee uno.
+      numero: "",
+      litros: "",
+      precioLitro: "",
+      direccion: "",
     };
   });
   const [comprobante, setComprobante] = useState(null);
   const [localErrors, setLocalErrors] = useState({});
+  // La oficina puede llenar el alta desde la foto o el archivo. `automatico`: lo que puso el sistema y nadie ha tocado.
+  const conLectura = !isEdit && isPrivileged;
+  const [lectura, setLectura] = useState(null); // { id, archivo, conDatos }
+  const [automatico, setAutomatico] = useState(form);
 
   useEffect(() => {
     listVehiclesRequest().then(setVehicles).catch(() => {});
@@ -73,6 +85,22 @@ export const CombustibleForm = ({
     if (!isPrivileged || form.driverId || !targa) return;
     const vehicle = vehicles.find((v) => normalizeTarga(v.targa) === targa);
     if (vehicle?.conductores?.length === 1) setField("driverId", vehicle.conductores[0].id);
+  };
+
+  const alLeer = ({ archivo, valores, lecturaId }) => {
+    setComprobante(archivo);
+    setLocalErrors({});
+    setLectura({ id: lecturaId, archivo, conDatos: Boolean(valores) });
+    if (!valores) return;
+    const nuevo = mezclarLectura(form, valores, automatico);
+    const puesto = { ...valores };
+    if (!form.driverId || form.driverId === automatico.driverId) {
+      const vehicle = vehicles.find((v) => normalizeTarga(v.targa) === nuevo.targa);
+      nuevo.driverId = vehicle?.conductores?.length === 1 ? vehicle.conductores[0].id : "";
+      puesto.driverId = nuevo.driverId;
+    }
+    setForm({ ...form, ...nuevo });
+    setAutomatico({ ...automatico, ...puesto });
   };
 
   const errors = { ...fieldErrors, ...localErrors };
@@ -108,25 +136,55 @@ export const CombustibleForm = ({
     };
     if (isPrivileged) fields.driverId = form.driverId;
     if (!isEdit) saveLastUsed({ area: form.area, metodo: fields.metodo });
+    if (!isEdit) {
+      if (form.numero.trim()) fields.numero = form.numero.trim();
+      if (parseCosto(form.litros)) fields.litros = String(parseCosto(form.litros));
+      if (parseCosto(form.precioLitro)) fields.precioLitro = String(parseCosto(form.precioLitro));
+      if (form.direccion.trim()) fields.direccion = form.direccion.trim();
+    }
 
-    onSubmit(fields, { comprobante });
+    // Si se cambio el archivo despues de leerlo, esa lectura ya no sirve para aprender.
+    const aprender = lectura?.id && comprobante === lectura.archivo ? { id: lectura.id, final: fields } : undefined;
+    onSubmit(fields, { comprobante }, { lectura: aprender });
   };
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
       <Alert>{error}</Alert>
 
+      {conLectura && (
+        <LeerComprobante
+          label="Foto o archivo del ticket"
+          formulario={formCarburante}
+          vehiculos={vehicles}
+          archivo={comprobante}
+          onLeido={alLeer}
+          onQuitar={() => {
+            setComprobante(null);
+            setLectura(null);
+          }}
+          error={err("comprobante")}
+        />
+      )}
+
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {isPrivileged ? (
-          <SearchableSelect
-            id="driverId"
-            label="Chofer"
-            placeholder="Escribe para buscar un chofer"
-            options={driverOptions}
-            value={form.driverId}
-            onChange={(v) => setField("driverId", v)}
-            error={err("driverId")}
-          />
+          <div>
+            <SearchableSelect
+              id="driverId"
+              label="Chofer"
+              placeholder="Escribe para buscar un chofer"
+              options={driverOptions}
+              value={form.driverId}
+              onChange={(v) => setField("driverId", v)}
+              error={err("driverId")}
+            />
+            {lectura?.conDatos && (!form.driverId || form.driverId === automatico.driverId) && (
+              <span className="mt-1.5 block text-[12px] text-warning-500">
+                {form.driverId ? "Sugerido por la targa: confírmalo." : "El ticket no dice el chofer: elígelo."}
+              </span>
+            )}
+          </div>
         ) : (
           <div>
             <TextField id="chofer" label="Chofer" value={driverName} disabled readOnly />
@@ -222,19 +280,30 @@ export const CombustibleForm = ({
           </span>
         </div>
 
-        <div className="sm:col-span-2">
-          <FileField
-            id="comprobante"
-            label="Comprobante de pago"
-            hint="Foto del ticket o PDF, hasta 15 MB"
-            camera
-            required={!isEdit}
-            file={comprobante}
-            onChange={setComprobante}
-            existing={registro?.comprobante}
-            error={err("comprobante")}
-          />
-        </div>
+        {lectura?.conDatos && (
+          <>
+            <TextField id="numero" label="N.º o identificador (opcional)" value={form.numero} onChange={(e) => setField("numero", e.target.value)} error={err("numero")} />
+            <TextField id="direccion" label="Dirección (opcional)" value={form.direccion} onChange={(e) => setField("direccion", e.target.value)} error={err("direccion")} />
+            <TextField id="litros" label="Litros (opcional)" inputMode="decimal" value={form.litros} onChange={(e) => setField("litros", e.target.value.replace(/[^\d.,]/g, ""))} error={err("litros")} />
+            <TextField id="precioLitro" label="Precio por litro (opcional)" inputMode="decimal" value={form.precioLitro} onChange={(e) => setField("precioLitro", e.target.value.replace(/[^\d.,]/g, ""))} error={err("precioLitro")} />
+          </>
+        )}
+
+        {!conLectura && (
+          <div className="sm:col-span-2">
+            <FileField
+              id="comprobante"
+              label="Comprobante de pago"
+              hint="Foto del ticket o PDF, hasta 15 MB"
+              camera
+              required={!isEdit}
+              file={comprobante}
+              onChange={setComprobante}
+              existing={registro?.comprobante}
+              error={err("comprobante")}
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex items-start gap-2.5 rounded-xl bg-accent-500/10 px-4 py-3 text-[13px] text-ink-300">

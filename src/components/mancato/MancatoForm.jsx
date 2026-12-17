@@ -10,6 +10,9 @@ import { TextField } from "../ui/TextField";
 import { Textarea } from "../ui/Textarea";
 import { CheckCircleIcon, ClockIcon, EuroIcon } from "../ui/icons";
 import { useAuth } from "../../context/AuthContext";
+import { mezclarLectura } from "../../lib/lecturaFoto";
+import { formMancato } from "../../pages/finanzas/gastos/formMancato";
+import { LeerComprobante } from "../gastos/LeerComprobante";
 import {
   MANCATO_ESTADO_BY_VALUE,
   MANCATO_PLAZO_DIAS,
@@ -44,12 +47,18 @@ export const MancatoForm = ({ mode, mancato, onSubmit, onCancel, submitting, err
     hora: mancato?.horaTransito ?? "",
     costo: mancato ? String(mancato.costo).replace(".", ",") : "",
     sitioWeb: mancato?.sitioWeb ?? "",
+    entrada: "",
+    salida: "",
     comentarios: mancato?.comentarios ?? "",
     pagado: mancato?.pagado ?? false,
   }));
   const [foto, setFoto] = useState(null);
   const [comprobante, setComprobante] = useState(null);
   const [localErrors, setLocalErrors] = useState({});
+  // La oficina puede llenar el alta desde la foto o el archivo. `automatico`: lo que puso el sistema y nadie ha tocado.
+  const conLectura = !isEdit && isPrivileged;
+  const [lectura, setLectura] = useState(null); // { id, archivo, conDatos }
+  const [automatico, setAutomatico] = useState(form);
 
   useEffect(() => {
     listVehiclesRequest()
@@ -72,6 +81,23 @@ export const MancatoForm = ({ mode, mancato, onSubmit, onCancel, submitting, err
     if (!isPrivileged || form.driverId || !targa) return;
     const vehicle = vehicles.find((v) => normalizeTarga(v.targa) === targa);
     if (vehicle?.conductores?.length === 1) setField("driverId", vehicle.conductores[0].id);
+  };
+
+  const alLeer = ({ archivo, valores, lecturaId }) => {
+    setFoto(archivo);
+    setLocalErrors({});
+    setLectura({ id: lecturaId, archivo, conDatos: Boolean(valores) });
+    if (!valores) return;
+    const nuevo = mezclarLectura(form, valores, automatico);
+    const puesto = { ...valores };
+    // El aviso no dice el chofer: se propone el unico asignado a esa targa, sin pisar uno elegido a mano.
+    if (!form.driverId || form.driverId === automatico.driverId) {
+      const vehicle = vehicles.find((v) => normalizeTarga(v.targa) === nuevo.targa);
+      nuevo.driverId = vehicle?.conductores?.length === 1 ? vehicle.conductores[0].id : "";
+      puesto.driverId = nuevo.driverId;
+    }
+    setForm({ ...form, ...nuevo });
+    setAutomatico({ ...automatico, ...puesto });
   };
 
   const vencimientoDay = addDaysToDay(form.fecha || romeToday(), MANCATO_PLAZO_DIAS);
@@ -98,6 +124,7 @@ export const MancatoForm = ({ mode, mancato, onSubmit, onCancel, submitting, err
     }
     if ((!isEdit || isPrivileged) && !form.hora) next.hora = "Indica la hora del transito (la dice el aviso)";
     if (!normalizeTarga(form.targa)) next.targa = "La targa es obligatoria";
+    if (!form.fecha) next.fecha = "Indica la fecha";
     if (isPrivileged && !form.driverId) next.driverId = "Elige el chofer";
     if (parseCosto(form.costo) == null) next.costo = "Ingresa un importe mayor a 0 (ej. 37,50)";
     if (!isEdit && !foto) next.foto = "Sube la foto del mancato pagamento";
@@ -123,7 +150,14 @@ export const MancatoForm = ({ mode, mancato, onSubmit, onCancel, submitting, err
       if (!fields.comentarios) delete fields.comentarios;
     }
 
-    onSubmit(fields, { foto, comprobante });
+    if (!isEdit) {
+      if (form.entrada.trim()) fields.entrada = form.entrada.trim();
+      if (form.salida.trim()) fields.salida = form.salida.trim();
+    }
+
+    // Si se cambio el archivo despues de leerlo, esa lectura ya no sirve para aprender.
+    const aprender = lectura?.id && foto === lectura.archivo ? { id: lectura.id, final: fields } : undefined;
+    onSubmit(fields, { foto, comprobante }, { lectura: aprender });
   };
 
   return (
@@ -148,6 +182,21 @@ export const MancatoForm = ({ mode, mancato, onSubmit, onCancel, submitting, err
               : "Se calcula solo: queda Pagado al subir el comprobante de pago."}
           </span>
         </div>
+      )}
+
+      {conLectura && (
+        <LeerComprobante
+          label="Foto o archivo del aviso"
+          formulario={formMancato}
+          vehiculos={vehicles}
+          archivo={foto}
+          onLeido={alLeer}
+          onQuitar={() => {
+            setFoto(null);
+            setLectura(null);
+          }}
+          error={err("foto")}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -183,15 +232,22 @@ export const MancatoForm = ({ mode, mancato, onSubmit, onCancel, submitting, err
         </div>
 
         {isPrivileged ? (
-          <SearchableSelect
-            id="driverId"
-            label="Chofer"
-            placeholder="Escribe para buscar un chofer"
-            options={driverOptions}
-            value={form.driverId}
-            onChange={(v) => setField("driverId", v)}
-            error={err("driverId")}
-          />
+          <div>
+            <SearchableSelect
+              id="driverId"
+              label="Chofer"
+              placeholder="Escribe para buscar un chofer"
+              options={driverOptions}
+              value={form.driverId}
+              onChange={(v) => setField("driverId", v)}
+              error={err("driverId")}
+            />
+            {lectura?.conDatos && (!form.driverId || form.driverId === automatico.driverId) && (
+              <span className="mt-1.5 block text-[12px] text-warning-500">
+                {form.driverId ? "Sugerido por la targa: confírmalo." : "El aviso no dice el chofer: elígelo."}
+              </span>
+            )}
+          </div>
         ) : (
           <TextField id="chofer" label="Chofer" value={driverName} disabled readOnly />
         )}
@@ -266,17 +322,26 @@ export const MancatoForm = ({ mode, mancato, onSubmit, onCancel, submitting, err
           )}
         </div>
 
-        <FileField
-          id="foto"
-          label="Foto del mancato pagamento"
-          hint="Imagen o PDF, hasta 15 MB"
-          camera
-          required={!isEdit}
-          file={foto}
-          onChange={setFoto}
-          existing={mancato?.foto}
-          error={err("foto")}
-        />
+        {lectura?.conDatos && (
+          <>
+            <TextField id="entrada" label="Entrada (opcional)" value={form.entrada} onChange={(e) => setField("entrada", e.target.value)} error={err("entrada")} />
+            <TextField id="salida" label="Salida (opcional)" value={form.salida} onChange={(e) => setField("salida", e.target.value)} error={err("salida")} />
+          </>
+        )}
+
+        {!conLectura && (
+          <FileField
+            id="foto"
+            label="Foto del mancato pagamento"
+            hint="Imagen o PDF, hasta 15 MB"
+            camera
+            required={!isEdit}
+            file={foto}
+            onChange={setFoto}
+            existing={mancato?.foto}
+            error={err("foto")}
+          />
+        )}
 
         {isPrivileged && (
           <FileField
