@@ -85,11 +85,11 @@ export const LeerComprobante = ({ label, formulario, vehiculos = [], archivo, on
         <p className="text-[12px] text-ink-400">Los datos se leen solos. Imagen o PDF, hasta 15 MB.</p>
       </div>
       <div className="flex gap-2">
-        <CameraPickButton onChange={elegir} disabled={leyendo} className={BOTON}>
+        <CameraPickButton onChange={elegir} onError={(texto) => setAviso({ texto, atencion: true })} disabled={leyendo} className={BOTON}>
           <CameraIcon className="h-4 w-4" />
           Tomar foto
         </CameraPickButton>
-        <FilePickButton onChange={elegir} disabled={leyendo} className={BOTON}>
+        <FilePickButton onChange={elegir} onError={(texto) => setAviso({ texto, atencion: true })} disabled={leyendo} className={BOTON}>
           <PaperclipIcon className="h-4 w-4" />
           Elegir archivo
         </FilePickButton>

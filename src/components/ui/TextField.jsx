@@ -24,7 +24,7 @@ export const TextField = forwardRef(
     );
 
     return (
-      <label className={clsx("block", className)} htmlFor={id}>
+      <label className={clsx("block min-w-0", className)} htmlFor={id}>
         {label && (
           <span className="mb-1.5 block text-[13px] font-medium text-ink-300">
             {label}

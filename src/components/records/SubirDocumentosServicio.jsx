@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { FileField } from "../ui/FileField";
+import { LeerComprobante } from "../gastos/LeerComprobante";
+import { formMancato } from "../../pages/finanzas/gastos/formMancato";
+import { confirmarLecturaRequest, mezclarLectura } from "../../lib/lecturaFoto";
 import { GlassCard } from "../ui/GlassCard";
 import { Select } from "../ui/Select";
 import { TextField } from "../ui/TextField";
@@ -45,7 +48,7 @@ const FormShell = ({ title, error, saving, dirty, onSubmit, onCancel, submitLabe
   <div data-sin-guardar={dirty || undefined} className={compact ? "mt-1 flex flex-col gap-3 border-t border-line/10 pt-3" : "mt-3 flex flex-col gap-4 rounded-2xl border border-line/10 bg-line/[0.03] p-3 sm:p-4"}>
     <h4 className="text-[14px] font-semibold text-ink-50">{title}</h4>
     <Alert>{error}</Alert>
-    <div className={compact ? "grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-4" : "grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4"}>{children}</div>
+    <div className={compact ? "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-3 sm:gap-4" : "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-4 sm:gap-4"}>{children}</div>
     <div className={compact ? "flex justify-end gap-2" : "flex gap-2 sm:justify-end"}>
       <Button type="button" variant="ghost" className={compact ? "!w-auto !px-4 !py-2 !text-[13px]" : "flex-1 sm:w-auto sm:flex-none sm:px-5"} disabled={saving} onClick={onCancel}>
         Cancelar
@@ -60,11 +63,24 @@ const FormShell = ({ title, error, saving, dirty, onSubmit, onCancel, submitLabe
 export const PeajeForm = ({ record, tramoInicial, tramoFijo = false, compact = false, submitsRef, onSaved, onCancel }) => {
   const [form, setForm] = useState({ tramo: tramoInicial, numero: "", costo: "", fecha: romeToday(), hora: "", sitioWeb: "" });
   const [foto, setFoto] = useState(null);
+  const [lectura, setLectura] = useState(null); // { id, archivo }: la lectura automatica de la foto, para que el sistema aprenda de lo que se guarde
+  const [automatico, setAutomatico] = useState(form);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const targa = record.vehicle?.targa ?? "";
   const set = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
+  // Igual que en Mis gastos: al subir la foto o el PDF del aviso se leen sus datos y se escriben solos (se pueden corregir).
+  const alLeer = ({ archivo, valores, lecturaId }) => {
+    setFoto(archivo);
+    setErrors({});
+    setLectura({ id: lecturaId, archivo });
+    if (!valores) return;
+    const leido = { numero: valores.numero, costo: valores.costo, hora: valores.hora, fecha: valores.fecha, sitioWeb: valores.sitioWeb };
+    const nuevo = mezclarLectura(form, leido, automatico);
+    setForm((prev) => ({ ...prev, ...nuevo, fecha: nuevo.fecha || romeToday() }));
+    setAutomatico((prev) => ({ ...prev, ...leido }));
+  };
   const dirty = Boolean(form.numero || form.costo || form.hora || form.sitioWeb.trim() || foto);
 
   const submit = async () => {
@@ -80,10 +96,10 @@ export const PeajeForm = ({ record, tramoInicial, tramoFijo = false, compact = f
     setSaving(true);
     setError("");
     try {
-      await createMancatoRequest(
-        { numero: form.numero.trim(), targa: normalizeTarga(targa), fecha: form.fecha, hora: form.hora, costo: String(parseCosto(form.costo)), recordId: record.id, tramo: form.tramo, ...(form.sitioWeb.trim() ? { sitioWeb: form.sitioWeb.trim() } : {}) },
-        { foto }
-      );
+      const campos = { numero: form.numero.trim(), targa: normalizeTarga(targa), fecha: form.fecha, hora: form.hora, costo: String(parseCosto(form.costo)), recordId: record.id, tramo: form.tramo, ...(form.sitioWeb.trim() ? { sitioWeb: form.sitioWeb.trim() } : {}) };
+      await createMancatoRequest(campos, { foto });
+      // Lo que se guardo es lo que el sistema da por bueno para aprender (si la foto sigue siendo la que se leyo).
+      if (lectura?.id && foto === lectura.archivo) confirmarLecturaRequest(lectura.id, campos).catch(() => {});
       onSaved("Peaje guardado en este servicio");
       return true;
     } catch (err) {
@@ -99,6 +115,20 @@ export const PeajeForm = ({ record, tramoInicial, tramoFijo = false, compact = f
 
   return (
     <FormShell title={tramoFijo ? `Mancato pagamento de ${form.tramo === "VUELTA" ? "vuelta" : "ida"}` : "Agregar peaje (mancato pagamento)"} error={error || errors.general} saving={saving} dirty={dirty} onSubmit={submit} onCancel={onCancel} submitLabel="Guardar peaje" compact={compact}>
+      <div className="col-span-2">
+        <LeerComprobante
+          label="Foto o archivo del aviso"
+          formulario={formMancato}
+          vehiculos={record.vehicle ? [record.vehicle] : []}
+          archivo={foto}
+          onLeido={alLeer}
+          onQuitar={() => {
+            setFoto(null);
+            setLectura(null);
+          }}
+          error={errors.foto}
+        />
+      </div>
       {!tramoFijo && (
         <div className="col-span-2">
           <Select
@@ -120,9 +150,6 @@ export const PeajeForm = ({ record, tramoInicial, tramoFijo = false, compact = f
       <div className="col-span-2">
         <TextField id="peaje-sitio" label="Sitio web de pago (opcional)" placeholder="Direccion web o donde se paga" value={form.sitioWeb} onChange={(e) => set("sitioWeb", e.target.value)} error={errors.sitioWeb} />
         <span className="mt-1.5 block text-[12px] text-ink-400">Donde dice el aviso que se paga (direccion web u otra indicacion). Escribelo como figura.</span>
-      </div>
-      <div className="col-span-2">
-        <FileField id="peaje-foto" label="Foto del mancato pagamento" hint="Foto del aviso o PDF, hasta 15 MB" camera required file={foto} onChange={setFoto} error={errors.foto} />
       </div>
     </FormShell>
   );

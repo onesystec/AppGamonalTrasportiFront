@@ -1,6 +1,7 @@
 import clsx from "clsx";
-import { useEffect, useMemo } from "react";
-import { hasNativeCamera, takeNativePhoto } from "../../lib/camera";
+import { useEffect, useMemo, useState } from "react";
+import { CameraPickButton } from "./CameraPickButton";
+import { FilePickButton } from "./FilePickButton";
 import { CameraIcon, PaperclipIcon } from "./icons";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
@@ -18,18 +19,12 @@ export const FileField = ({ id, label, hint, file, onChange, existing, required,
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
 
   const pick = (e) => {
+    setErrorCamara("");
     onChange(e.target.files?.[0] ?? null);
     e.target.value = "";
   };
 
-  const tomarFoto = async () => {
-    try {
-      const foto = await takeNativePhoto();
-      if (foto) onChange(foto);
-    } catch {
-      // permiso de camara denegado: queda "Elegir archivo"
-    }
-  };
+  const [errorCamara, setErrorCamara] = useState("");
 
   const thumb = preview ? (
     <img src={preview} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
@@ -87,27 +82,16 @@ export const FileField = ({ id, label, hint, file, onChange, existing, required,
             </span>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {hasNativeCamera() ? (
-              <button type="button" className={actionButton} onClick={tomarFoto}>
-                <CameraIcon className="h-4 w-4" />
-                Tomar foto
-              </button>
-            ) : (
-              <label htmlFor={`${id}-camara`} className={actionButton}>
-                <CameraIcon className="h-4 w-4" />
-                Tomar foto
-                <input id={`${id}-camara`} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} />
-              </label>
-            )}
-            <label htmlFor={id} className={actionButton}>
+            <CameraPickButton onChange={pick} onError={setErrorCamara} className={actionButton} />
+            <FilePickButton onChange={pick} onError={setErrorCamara} accept={ACCEPT} className={actionButton}>
               <PaperclipIcon className="h-4 w-4" />
               {existing || file ? "Elegir otro archivo" : "Elegir archivo"}
-              <input id={id} type="file" accept={ACCEPT} className="hidden" onChange={pick} />
-            </label>
+            </FilePickButton>
             {clearButton}
           </div>
         </div>
         {existingLink}
+        {errorCamara && <span className="mt-1.5 block text-[13px] text-warning-500">{errorCamara}</span>}
         {errorText}
       </div>
     );
