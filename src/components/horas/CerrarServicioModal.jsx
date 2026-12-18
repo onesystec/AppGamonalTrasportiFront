@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { OverlayAbiertoContext } from "../../context/OverlayContext";
 import { RetiroModal } from "../chofer/RetiroModal";
 import { Link } from "react-router-dom";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { CameraPickButton } from "../ui/CameraPickButton";
-import { CheckCircleIcon, PaperclipIcon } from "../ui/icons";
+import { CheckCircleIcon, CloseIcon, FileTextIcon, PaperclipIcon } from "../ui/icons";
 import { TextField } from "../ui/TextField";
 import { Textarea } from "../ui/Textarea";
 import { parseApiError } from "../../lib/api";
@@ -85,7 +85,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
     let cancelled = false;
     listRecordFilesRequest(record.id)
       .then((files) => {
-        if (!cancelled) setBollasGuardadas(files.filter((f) => f.tipoArchivo === "FOTO_ENTREGA").length);
+        if (!cancelled) setBollasGuardadas(files.filter((f) => f.tipoArchivo === "FOTO_ENTREGA"));
       })
       .catch(() => {
         if (!cancelled) setBollasGuardadas(0);
@@ -95,7 +95,10 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
     };
   }, [record.id]);
 
-  const totalBollas = (bollasGuardadas ?? 0) + bollas.length;
+  const totalBollas = (bollasGuardadas?.length ?? 0) + bollas.length;
+  // Vista en miniatura de las fotos que se van a subir.
+  const miniaturas = useMemo(() => bollas.map((file) => (file.type.startsWith("image/") ? URL.createObjectURL(file) : null)), [bollas]);
+  useEffect(() => () => miniaturas.forEach((url) => url && URL.revokeObjectURL(url)), [miniaturas]);
 
   const addBollas = (e) => {
     const picked = [...(e.target.files ?? [])];
@@ -204,39 +207,34 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
             <MinutesField
               id="cierre-espera"
               label="Espera (minutos)"
-              hint="Tiempo que esperaste al cliente en este servicio. Se paga aparte cuando un responsable la aprueba."
               value={esperaMin}
               onChange={setEsperaMin}
             />
 
             <div className="rounded-2xl border border-line/10 bg-line/[0.03] p-4">
               <h3 className="text-[14px] font-semibold text-ink-50">Foto de la bolla de entrega</h3>
-              <p className="mt-0.5 text-[12px] text-ink-400">
-                Súbela si la tienes. Puedes subir más de una foto (si la bolla tiene varias hojas, o hay más de una bolla).
-              </p>
-              <p className="mt-2 text-[13px] text-ink-200">
-                {bollasGuardadas === null
-                  ? "Revisando las que ya subiste..."
-                  : totalBollas === 0
-                    ? "Todavía no hay ninguna foto."
-                    : `${totalBollas} ${totalBollas === 1 ? "foto" : "fotos"} de bolla${bollasGuardadas > 0 ? ` (${bollasGuardadas} ya ${bollasGuardadas === 1 ? "subida" : "subidas"})` : ""}.`}
-              </p>
-              {bollas.length > 0 && (
-                <ul className="mt-2 flex flex-col gap-1.5">
+              {(bollas.length > 0 || bollasGuardadas?.length > 0) && (
+                <div className="mt-3 flex flex-wrap gap-2.5">
+                  {(bollasGuardadas ?? []).map((f, index) => (
+                    <a key={f.id} href={f.url} target="_blank" rel="noreferrer" className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-line/10 text-ink-300">
+                      {f.url && !String(f.archivoKey ?? f.url).toLowerCase().includes(".pdf") ? <img src={f.url} alt={`Foto subida ${index + 1}`} className="h-full w-full object-cover" /> : <FileTextIcon className="h-6 w-6" />}
+                    </a>
+                  ))}
                   {bollas.map((file, index) => (
-                    <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-2 text-[13px] text-ink-100">
-                      <span className="min-w-0 truncate">{file.name}</span>
+                    <div key={`${file.name}-${index}`} className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-line/10 text-ink-300" title={file.name}>
+                      {file.type.startsWith("image/") ? <img src={miniaturas[index]} alt={`Foto ${index + 1}`} className="h-full w-full object-cover" /> : <FileTextIcon className="h-6 w-6" />}
                       <button
                         type="button"
                         disabled={saving}
+                        aria-label="Quitar foto"
                         onClick={() => setBollas((prev) => prev.filter((_, i) => i !== index))}
-                        className="shrink-0 text-[12px] font-medium text-danger-500 hover:brightness-110"
+                        className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
                       >
-                        Quitar
+                        <CloseIcon className="h-3.5 w-3.5" />
                       </button>
-                    </li>
+                    </div>
                   ))}
-                </ul>
+                </div>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <CameraPickButton
@@ -261,6 +259,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
                 onToggle={(field, value) => setDeclared((prev) => ({ ...prev, [field]: value }))}
                 onAll={(fields) => setDeclared((prev) => ({ ...prev, ...Object.fromEntries(fields.map((f) => [f, true])) }))}
                 disabled={saving}
+                sinTextos
                 upload={{ submitsRef, onSaved: recargarServicio }}
               />
             </div>

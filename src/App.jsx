@@ -304,6 +304,7 @@ function App() {
             <Route element={<RrhhGuard />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<DashboardPage />} />
+              <Route path="/pendientes" element={<DashboardPage vista="pendientes" />} />
               <Route path="/resumen" element={<Navigate to="/" replace />} />
               <Route path="/cronologia-vehicular" element={<CronologiaVehicularPage />} />
               <Route path="/mis-horas" element={<MisHorasPage />} />

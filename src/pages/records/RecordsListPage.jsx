@@ -8,13 +8,15 @@ import { AreaBadge } from "../../components/records/AreaBadge";
 import { ExportRecordsModal } from "../../components/records/ExportRecordsModal";
 import {
   ChevronDownIcon,
-  ClipboardListIcon,
+  CalendarIcon,
   DownloadIcon,
   PlusIcon,
   RouteIcon,
   SearchIcon,
+  TrashIcon,
 } from "../../components/ui/icons";
-import { MonthPicker } from "../../components/ui/MonthPicker";
+import { CalendarioRango } from "../../components/records/CalendarioRango";
+import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { PageLoader } from "../../components/ui/PageLoader";
 import { Select } from "../../components/ui/Select";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
@@ -40,12 +42,11 @@ import { FaltantesChips, hasFaltantes } from "../../components/records/Faltantes
 import { EMPTY_RECORD_FILTERS, RecordFilters, countActiveFilters } from "../../components/records/RecordFilters";
 import { ViajeChip } from "../../components/records/ViajeChip";
 import { DesvioChip } from "../../components/records/DesvioChip";
-import { CambiosButton } from "../../components/solicitudes/CambiosButton";
 import { SolicitudesButton } from "../../components/solicitudes/SolicitudesButton";
 import { AsignarModal } from "../../components/records/AsignarModal";
 import { BollasModal } from "../../components/records/BollasModal";
 import { HojaChofer } from "../../components/records/HojaChofer";
-import { diaRoma, horaRoma, mercanciaDe, TarjetaServicio } from "../../components/records/TarjetaServicio";
+import { diaRoma, horaRoma, TarjetaServicio } from "../../components/records/TarjetaServicio";
 import { useEsCelular } from "../../hooks/useEsCelular";
 import { useT } from "../../i18n";
 import { CeldaChofer, CeldaMatricula } from "../../components/records/CeldaAsignable";
@@ -55,6 +56,7 @@ import {
   listRecordsByDayRequest,
   listSinAsignarRequest,
   listRecordsByMonthRequest,
+  deleteRecordRequest,
   listRecordsRequest,
   listRecordsSummaryByMonthRequest,
   searchRecordsFilteredRequest,
@@ -253,8 +255,8 @@ const RecordCard = ({ record }) => {
 // Columnas de la tabla de servicios, con las mismas divisiones en el encabezado y en cada fila.
 const ROW_GRID =
   "grid min-w-[1220px] grid-cols-[minmax(128px,0.9fr)_minmax(122px,0.9fr)_minmax(140px,1.1fr)_minmax(140px,1.2fr)_minmax(92px,0.6fr)_minmax(132px,0.9fr)_minmax(112px,0.8fr)_minmax(120px,0.9fr)_112px_68px] items-stretch divide-x divide-line/10";
-const CELDA = "flex min-w-0 flex-col justify-center px-2.5 py-2";
-const COLUMNAS = ["Zona", "N. referencia", "Retiro", "Entrega", "Mercancia", "ETA / estado", "Vehiculo", "Chofer", "Asignacion", "Bolla"];
+const CELDA = "flex min-w-0 flex-col justify-center px-2 py-0.5 leading-tight";
+const COLUMNAS = ["Magazzino", "N. referencia", "Retiro", "Entrega", "Cliente", "ETA / estado", "Vehiculo", "Chofer", "Asignacion", "Bolla"];
 
 const CompactRowHeader = () => (
   <div className={`${ROW_GRID} border-b-2 border-line/20 bg-line/[0.05] text-[11px] font-semibold uppercase tracking-wide text-ink-400`}>
@@ -306,6 +308,52 @@ const rangoPendiente = (r) => {
 };
 const porPendiente = (a, b) => rangoPendiente(a) - rangoPendiente(b) || new Date(a.eta ?? 0) - new Date(b.eta ?? 0);
 
+// Boton de papelera de una fila: pide confirmacion antes de eliminar el servicio (no se puede deshacer).
+const BotonEliminar = ({ record, onDeleted }) => {
+  const [confirmando, setConfirmando] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  const [error, setError] = useState("");
+  const eliminar = async () => {
+    setEliminando(true);
+    setError("");
+    try {
+      await deleteRecordRequest(record.id);
+      setConfirmando(false);
+      onDeleted();
+    } catch (err) {
+      setError(parseApiError(err).message);
+    } finally {
+      setEliminando(false);
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Eliminar servicio"
+        title="Eliminar servicio"
+        onClick={() => {
+          setError("");
+          setConfirmando(true);
+        }}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line/25 text-ink-300 transition hover:border-danger-500/50 hover:bg-danger-500/15 hover:text-danger-500"
+      >
+        <TrashIcon className="h-4 w-4" />
+      </button>
+      <ConfirmModal
+        open={confirmando}
+        title="Eliminar servicio"
+        description={`Esta accion no se puede deshacer. Se va a eliminar el servicio ${record.shipment || record.codigo}${record.destinazione ? ` - ${record.destinazione}` : ""}.`}
+        confirmLabel="Eliminar"
+        error={error}
+        loading={eliminando}
+        onConfirm={eliminar}
+        onCancel={() => setConfirmando(false)}
+      />
+    </>
+  );
+};
+
 // Fila de un servicio. Abre el detalle como overlay.
 const RecordRow = ({ record }) => {
   const location = useLocation();
@@ -313,7 +361,6 @@ const RecordRow = ({ record }) => {
   const refrescar = useContext(RefrescarContext);
   const area = AREAS_BY_KEY[classifyRecord(record)];
   const retiro = record.salida?.direccion || salidaPorDefectoLabel(record.spedizzione, record.extrasPiazzaZona);
-  const mercancia = mercanciaDe(record);
   const terminado = TERMINADOS_STATUSES.includes(record.estado);
   const vencido = !terminado && record.eta && new Date(record.eta) < new Date();
   const etaOtroDia = record.eta && record.fechaServicio && diaRoma(record.eta) !== diaRoma(record.fechaServicio);
@@ -330,7 +377,7 @@ const RecordRow = ({ record }) => {
           <span className="truncate text-[12px] font-semibold text-ink-50">{area.label}</span>
         </span>
         {/* Llego por una app conectada (App Piazza). */}
-        {record.origenApp && <span className="mt-1 max-w-full self-start truncate rounded-full bg-accent-500/15 px-2 py-px text-[10px] font-medium text-accent-300">Da {record.origenApp}</span>}
+        {record.origenApp && <span className="mt-0.5 max-w-full self-start truncate rounded-full bg-accent-500/15 px-2 py-px text-[10px] font-medium text-accent-300">Da {record.origenApp}</span>}
       </span>
       <span className={CELDA}>
         {faltan.codigo ? (
@@ -358,25 +405,20 @@ const RecordRow = ({ record }) => {
           </span>
         )}
         <span className="truncate text-[11px] text-ink-400">
-          {[!faltan.cliente && (record.client?.nombre ?? "Sin cliente"), record.kilometros ? `${fmtKm(record.kilometros)} km` : null].filter(Boolean).join(" · ")}
+          {record.kilometros ? `${fmtKm(record.kilometros)} km` : ""}
         </span>
-        {(faltan.cliente || faltan.km || faltan.descripcion) && (
-          <span className="mt-1 flex flex-wrap gap-1">
-            {faltan.cliente && <FaltaDato>Falta cliente</FaltaDato>}
+        {(faltan.km || faltan.descripcion) && (
+          <span className="mt-0.5 flex flex-wrap gap-1">
             {faltan.km && <FaltaDato>Falta km</FaltaDato>}
             {faltan.descripcion && <FaltaDato>Falta descripción</FaltaDato>}
           </span>
         )}
-        <FaltantesChips faltantes={record.faltantes} className="mt-1" />
-        <ViajeChip compactado={record.compactado} className="mt-1" />
-        <DesvioChip recorridoEstado={record.recorridoEstado} className="mt-1" />
+        <FaltantesChips faltantes={record.faltantes} className="mt-0.5" />
+        <ViajeChip compactado={record.compactado} className="mt-0.5" />
+        <DesvioChip recorridoEstado={record.recorridoEstado} className="mt-0.5" />
       </span>
       <span className={CELDA}>
-        {mercancia.length ? mercancia.map((m) => (
-          <span key={m} className="truncate" title={m}>
-            {m}
-          </span>
-        )) : <span className="text-ink-500">—</span>}
+        {faltan.cliente ? <FaltaDato>Falta cliente</FaltaDato> : <span className="truncate text-[12px] text-ink-100" title={record.client?.nombre}>{record.client?.nombre ?? "—"}</span>}
       </span>
       <span className={`${CELDA} items-start gap-1 ${vencido ? "bg-danger-500/10" : ""}`} title={formatDate(record.eta)}>
         {faltan.eta ? (
@@ -387,6 +429,7 @@ const RecordRow = ({ record }) => {
           </span>
         )}
         <StatusBadge status={record.estado} className="px-2 py-0.5 text-[11px]" />
+        {record.cierreSolicitado && <span className="rounded-full bg-warning-500/20 px-2 py-px text-[10px] font-semibold text-warning-500">Pedido: {record.cierreSolicitado.tipo === "ANULADO" ? "anular" : "reprogramar"}</span>}
         {/* "Vencido hace X" no tiene sentido para un servicio ya terminado. */}
         {!terminado && record.eta && <span className={`truncate text-[11px] ${vencido ? "text-danger-500" : "text-ink-400"}`}>{formatTimeRemaining(record.eta)}</span>}
       </span>
@@ -399,6 +442,7 @@ const RecordRow = ({ record }) => {
       </span>
       <span className={`${CELDA} items-center`}>
         {/* Recursos Humanos no abre el detalle (lleva importes). */}
+        <div className="flex items-center gap-2">
         {!soloLectura && (
           <Link
             to={`/records/${record.id}`}
@@ -408,6 +452,8 @@ const RecordRow = ({ record }) => {
             Ver más
           </Link>
         )}
+        {!soloLectura && <BotonEliminar record={record} onDeleted={refrescar} />}
+        </div>
       </span>
       <span className={`${CELDA} items-center`}>
         <CeldaBollas record={record} />
@@ -599,6 +645,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
   // Buscador (codigo/cliente/chofer/destino): reemplaza el acordeon de la izquierda
   // mientras hay una busqueda activa. null = sin busqueda, [] = sin resultados.
   // Precarga con ?q= (buscador de la barra superior del AppShell).
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? savedListState().searchQuery);
   const [searchResults, setSearchResults] = useState(null);
   const [searchTotal, setSearchTotal] = useState(0);
@@ -843,7 +890,11 @@ export const RecordsListPage = ({ section: sectionHint }) => {
   }, [isPrivileged, summary, records]);
   const totalCount = availableAreas.reduce((n, a) => n + areaStats[a.key].count, 0);
 
-  const summaryDays = summary ? groupSummaryByDay(summary.filter(matchesArea)) : null;
+  // Fechas elegidas en el calendario: solo se muestran esos dias (todos desplegados).
+  const [rango, setRango] = useState(null);
+  const summaryDays = summary
+    ? groupSummaryByDay(summary.filter(matchesArea)).filter((d) => !rango || (d.key >= rango.desde && d.key <= rango.hasta))
+    : null;
   // Con filtros activos manda "Resultados de busqueda": ahi tambien rige "Solo sin cobrar" (sin DHL ni AB Service).
   const searchShown = searchResults?.filter(
     (r) => matchesArea(r) && (!showUnpaidOnly || (!AREAS_PAGO_AUTOMATICO.has(classifyRecord(r)) && r.pagoRecibido == null))
@@ -867,6 +918,55 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary]);
 
+  // Oggi / calendario: abre el dia pedido en cuanto el resumen del mes lo trae.
+  const [irADia, setIrADia] = useState(null);
+  useEffect(() => {
+    if (!irADia || !isPrivileged || !summary) return;
+    const dia = groupSummaryByDay(summary).find((d) => d.key === irADia);
+    if (!dia) return;
+    setIrADia(null);
+    setOpenDays((prev) => new Set(prev).add(dia.key));
+    if (!dayRecords.has(dia.key) && !loadingDays.has(dia.key)) fetchDay(dia);
+    setTimeout(() => document.getElementById(`dia-${dia.key}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary, irADia]);
+  const irAHoy = () => {
+    const hoy = new Date();
+    setRango(null);
+    setViewDate({ year: hoy.getUTCFullYear(), month: hoy.getUTCMonth() + 1 });
+    setIrADia(dayKey(hoy));
+  };
+  const elegirFechas = (nuevo) => {
+    setRango(nuevo);
+    if (nuevo) setViewDate({ year: Number(nuevo.desde.slice(0, 4)), month: Number(nuevo.desde.slice(5, 7)) });
+  };
+  // Con fechas elegidas, sus dias se abren solos en cuanto el resumen los trae.
+  useEffect(() => {
+    if (!rango || !isPrivileged || !summary) return;
+    const dias = groupSummaryByDay(summary.filter(matchesArea)).filter((d) => d.key >= rango.desde && d.key <= rango.hasta);
+    setOpenDays((prev) => new Set([...prev, ...dias.map((d) => d.key)]));
+    dias.filter((d) => !dayRecords.has(d.key) && !loadingDays.has(d.key)).forEach(fetchDay);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary, rango, areaKey]);
+  const tabs = [{ key: AREA_ALL, label: "Todos" }, ...availableAreas];
+  const areaSelect = (
+    <select
+                aria-label="Tipo de servicio"
+                value={areaKey}
+                onChange={(e) => selectArea(e.target.value)}
+                className="h-[38px] rounded-full border border-line/25 bg-transparent px-3 text-[13px] font-semibold text-ink-50 outline-none transition hover:bg-line/10 [&>option]:bg-slate-900"
+              >
+                {tabs.map((t) => {
+                  const count = t.key === AREA_ALL ? totalCount : areaStats[t.key].count;
+                  return (
+                    <option key={t.key} value={t.key}>
+                      {t.label}{summary === null ? "" : ` (${count})`}
+                    </option>
+                  );
+                })}
+              </select>
+  );
+
   const sinChoferPorDia = new Map();
   for (const r of porAsignar.filter(matchesArea)) sinChoferPorDia.set(dayKey(r.fechaServicio), (sinChoferPorDia.get(dayKey(r.fechaServicio)) ?? 0) + 1);
   // Cada dia se abre solo una vez: si se cierra a mano, queda cerrado.
@@ -885,7 +985,6 @@ export const RecordsListPage = ({ section: sectionHint }) => {
   // Al asignar el ultimo, el filtro se apaga solo.
   const filtrandoSinChofer = esCelular && soloSinChofer && totalSinChofer > 0;
 
-  const tabs = [{ key: AREA_ALL, label: "Todos" }, ...availableAreas];
   const monthText = new Date(Date.UTC(viewDate.year, viewDate.month - 1, 1)).toLocaleDateString("es-ES", {
     month: "long",
     year: "numeric",
@@ -897,24 +996,35 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     <SoloLecturaContext.Provider value={soloLectura}>
     <RefrescarContext.Provider value={refreshRecords}>
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-ink-50">Registros de Servicios</h1>
-          {/* En el celular la oficina no ve la explicacion: ocupa sitio. */}
-          <p className={`mt-1 max-w-2xl text-[14px] text-ink-300 ${isPrivileged && !soloLectura ? "hidden sm:block" : ""}`}>
-            {soloLectura
-              ? "Los servicios que se suben a la app, solo para consultar. Cada dia se carga solo al desplegarlo."
-              : isPrivileged
-              ? `Gestiona y consulta los servicios de ${allowedKeys ? "tus areas" : "todas las areas"}. Cada dia se carga solo al desplegarlo.`
-              : "Viajes asignados, ordenados por fecha."}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-4">
+        {/* La oficina ve el titulo en el encabezado de la lista; el chofer, aqui. */}
+        {!isPrivileged && (
+          <div>
+            <h1 className="text-[28px] font-semibold tracking-tight text-ink-50">Registros de Servicios</h1>
+            <p className="mt-1 max-w-2xl text-[14px] text-ink-300">Viajes asignados, ordenados por fecha.</p>
+          </div>
+        )}
+        {/* Todo en una sola linea (en pantallas chicas se desplaza hacia el costado). */}
+        <div className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 [&>*]:shrink-0">
           {isPrivileged ? (
             <>
-              <MonthPicker value={viewDate} onChange={setViewDate} />
+              <TextField
+                id="records-search"
+                icon={SearchIcon}
+                type="search"
+                placeholder="Buscar servicio"
+                aria-label="Buscar servicio"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-64"
+              />
+              <RecordFilters parte="boton" open={filtrosAbiertos} onOpenChange={setFiltrosAbiertos} filters={filters} onChange={setFilters} />
+              <button type="button" onClick={irAHoy} className="rounded-full border border-line/25 px-4 py-2 text-[13px] font-semibold text-ink-50 transition hover:bg-line/10">
+                Oggi
+              </button>
+              <CalendarioRango value={rango} onChange={elegirFechas} mesInicial={viewDate} />
+              {areaSelect}
               {!soloLectura && <SolicitudesButton />}
-              {!soloLectura && <CambiosButton />}
               {asignando && (
                 <AsignarModal
                   record={asignando}
@@ -930,10 +1040,15 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                   <button
                     type="button"
                     onClick={() => setShowCompactar(true)}
-                    className="inline-flex items-center gap-2 rounded-full border border-line/25 px-5 py-2.5 text-[14px] font-semibold text-ink-50 transition hover:bg-line/10"
+                    aria-label="Compactar"
+                    title="Compactar"
+                    className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-line/25 text-ink-50 transition hover:bg-line/10"
                   >
-                    <RouteIcon className="h-4 w-4" />
-                    Compactar
+                    <RouteIcon className="h-[18px] w-[18px]" />
+                  </button>
+                  <button type="button" onClick={() => setShowExportModal(true)} className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-line/25 px-4 text-[13px] font-semibold text-ink-50 transition hover:bg-line/10">
+                    <DownloadIcon className="h-4 w-4" />
+                    Exportar
                   </button>
                   <NewServiceMenu areas={availableAreas} />
                 </>
@@ -942,78 +1057,40 @@ export const RecordsListPage = ({ section: sectionHint }) => {
           ) : (
             // En proceso/Terminados solo tiene sentido para el chofer: no tiene el panel de
             // Pendientes ni navegacion mes a mes, asi que es su unica forma de acotar la lista.
-            <SegmentedControl options={TAB_OPTIONS} value={tab} onChange={setTab} />
+            <>
+              {areaSelect}
+              <SegmentedControl options={TAB_OPTIONS} value={tab} onChange={setTab} />
+            </>
           )}
         </div>
       </div>
 
       {/* Servicios que faltan por asignar (de cualquier fecha): siempre arriba, solo para la oficina. */}
 
-      {/* Areas: cada una con su cantidad del mes. */}
-      <div role="tablist" aria-label="Areas de servicio" className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
-        {tabs.map((t) => {
-          const active = areaKey === t.key;
-          const count = t.key === AREA_ALL ? totalCount : areaStats[t.key].count;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => selectArea(t.key)}
-              className={`flex shrink-0 items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
-                active
-                  ? "border-accent-500/60 bg-accent-500/10 shadow-[0_0_0_1px_var(--accent-500)_inset]"
-                  : "glass-surface hover:bg-line/[0.05]"
-              }`}
-            >
-              {t.key === AREA_ALL ? (
-                <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-accent-500/15 text-accent-400">
-                  <ClipboardListIcon className="h-[18px] w-[18px]" />
-                </span>
-              ) : (
-                <AreaBadge areaKey={t.key} size={30} />
-              )}
-              <span className="min-w-0">
-                <span className="block truncate text-[13px] font-semibold text-ink-50">{t.label}</span>
-                <span className="block text-[12px] text-ink-400">
-                  {summary === null && isPrivileged ? "…" : `${count} servicio${count === 1 ? "" : "s"}`}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       {isPrivileged && (
-        <div className="glass-surface flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl p-3">
-          <TextField
-            id="records-search"
-            icon={SearchIcon}
-            type="search"
-            placeholder="Buscar por codigo, cliente o chofer..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="min-w-[240px] flex-1"
+        (filtrosAbiertos || activeFilters > 0) && <div className="-mt-3">
+          <RecordFilters
+            parte="panel"
+            open={filtrosAbiertos}
+            onOpenChange={setFiltrosAbiertos}
+            filters={filters}
+            onChange={setFilters}
+            total={searchResults !== null ? searchTotal : null}
+            sinImportes={soloLectura}
+            extra={
+              !soloLectura && (
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-200">
+                  <input
+                    type="checkbox"
+                    checked={showUnpaidOnly}
+                    onChange={(e) => setShowUnpaidOnly(e.target.checked)}
+                    className="h-4 w-4 rounded border-line/20 bg-transparent accent-accent-500"
+                  />
+                  Solo sin cobrar
+                </label>
+              )
+            }
           />
-          {!soloLectura && (
-            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-200">
-              <input
-                type="checkbox"
-                checked={showUnpaidOnly}
-                onChange={(e) => setShowUnpaidOnly(e.target.checked)}
-                className="h-4 w-4 rounded border-line/20 bg-transparent accent-accent-500"
-              />
-              Solo sin cobrar
-            </label>
-          )}
-          {!soloLectura && (
-            <button type="button" onClick={() => setShowExportModal(true)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-400 hover:text-accent-300">
-              <DownloadIcon className="h-4 w-4" />
-              Exportar CSV
-            </button>
-          )}
-          <RecordFilters filters={filters} onChange={setFilters} total={searchResults !== null ? searchTotal : null} sinImportes={soloLectura} />
         </div>
       )}
 
@@ -1059,7 +1136,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
               ) : (
                 <>
                   <h2 className="text-[15px] font-semibold text-ink-50">
-                    {showUnpaidOnly ? "Sin cobrar" : "Servicios"} · {monthName}
+                    {showUnpaidOnly ? "Sin cobrar" : "Registros de Servicios"}
                   </h2>
                   <span className="text-[12px] text-ink-400">
                     {AREAS_BY_KEY[areaKey]?.label ?? "Todas las areas"}
@@ -1142,7 +1219,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                     .sort(porPendiente);
 
                   return (
-                    <div key={day.key} className="rounded-2xl border border-line/[0.08] bg-line/[0.02]">
+                    <div key={day.key} id={`dia-${day.key}`} className="rounded-2xl border border-line/[0.08] bg-line/[0.02]">
                       <DisclosureHeader
                         open={dayOpen}
                         onClick={() => toggleDay(day)}

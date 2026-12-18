@@ -12,12 +12,12 @@ const OwnerDashboardPage = lazy(() =>
   import("./OwnerDashboardPage").then((m) => ({ default: m.OwnerDashboardPage })),
 );
 
-export const DashboardPage = () => {
+export const DashboardPage = ({ vista = "menu" }) => {
   const { user } = useAuth();
 
   return (
     <Suspense fallback={<PageLoader />}>
-      {user?.cargo === "CHOFER" ? <ChoferDashboardPage /> : <OwnerDashboardPage />}
+      {user?.cargo === "CHOFER" ? <ChoferDashboardPage vista={vista} /> : <OwnerDashboardPage />}
     </Suspense>
   );
 };

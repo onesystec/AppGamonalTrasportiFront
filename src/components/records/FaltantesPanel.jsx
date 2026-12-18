@@ -38,7 +38,7 @@ const fmtL = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 1
 // que siguen sin resolver.
 // Con upload ({ submitsRef, onSaved }) el boton de cada aviso despliega ahi mismo el formulario del peaje (segun el tramo) o del carburante, y lo sube
 // asignado a este servicio; sin upload lleva a la pantalla de siempre. Al activar el switch ("no tuve") el boton y el formulario se ocultan.
-export const FaltantesSwitches = ({ record, values, onToggle, onAll, disabled, upload }) => {
+export const FaltantesSwitches = ({ record, values, onToggle, onAll, disabled, upload, sinTextos = false }) => {
   const [openForm, setOpenForm] = useState({});
   const closeForm = (field) => setOpenForm((prev) => ({ ...prev, [field]: false }));
   const location = useLocation();
@@ -90,7 +90,7 @@ export const FaltantesSwitches = ({ record, values, onToggle, onAll, disabled, u
         <Switch
           id={id}
           label={label}
-          description={hint}
+          description={sinTextos ? undefined : hint}
           checked={Boolean(values[field])}
           disabled={disabled}
           onChange={(v) => {

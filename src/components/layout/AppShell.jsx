@@ -381,6 +381,10 @@ const AppShellContent = () => {
           campanita, es donde va cualquier otro boton global que se agregue a futuro. */}
       {isPrivileged && (
         <header className={clsx("fixed left-0 right-0 top-0 z-40 hidden h-16 items-center justify-between gap-4 border-b border-line/10 bg-background px-6 sm:flex", sidebarPinned ? "sm:left-60" : "sm:left-16")}>
+          {/* En Registros la busqueda ya esta en la propia pagina. */}
+          {location.pathname === "/records" ? (
+            <div className="flex-1" />
+          ) : (
           <form onSubmit={handleSearch} role="search" className="relative w-full min-w-0 max-w-md">
             <SearchIcon className="pointer-events-none absolute left-4 top-1/2 z-10 h-[18px] w-[18px] -translate-y-1/2 text-ink-400" />
             <input
@@ -392,6 +396,7 @@ const AppShellContent = () => {
               className="glass-input w-full rounded-xl py-2.5 pl-11 pr-4 text-[14px] text-ink-50"
             />
           </form>
+          )}
 
           <div className="flex shrink-0 items-center gap-3">
             {/* En anchos medios, con el buscador, el texto no entra: solo el logo. */}
@@ -506,7 +511,8 @@ const AppShellContent = () => {
                 </>
               ) : (
                 <>
-                  <SidebarNavTab to="/" label="Hoy" icon={HomeIcon} compact={compact} />
+                  <SidebarNavTab to="/" label="Menú" icon={HomeIcon} compact={compact} />
+                  <SidebarNavTab to="/pendientes" label="Pendientes" icon={ListIcon} compact={compact} />
                   <SidebarNavTab to="/mis-servicios" label="Mis servicios" icon={ListIcon} compact={compact} />
                   <SidebarNavTab to="/mis-horas" label="Mis horas" icon={ClockIcon} compact={compact} />
                   <SidebarNavTab to="/trabajos-adicionales" label="Trabajos adicionales" icon={BriefcaseIcon} compact={compact} />
@@ -676,7 +682,8 @@ const AppShellContent = () => {
           </>
         ) : (
           <>
-            <BottomNavTab to="/" label="Hoy" icon={HomeIcon} />
+            <BottomNavTab to="/" label="Menú" icon={HomeIcon} />
+            <BottomNavTab to="/pendientes" label="Pendientes" icon={ListIcon} />
             <BottomNavTab to="/calendario" label="Calendario" icon={CalendarIcon} />
             <BottomNavTab to="/finanzas" label="Mis gastos" icon={WalletIcon} />
           </>

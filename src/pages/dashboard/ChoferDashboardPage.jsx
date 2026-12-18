@@ -9,6 +9,7 @@ import { ServiciosDeHoy } from "../../components/chofer/ServiciosDeHoy";
 import { ServiciosPendientesModal } from "../../components/chofer/ServiciosPendientesCard";
 import { RecepcionPaqueteCard } from "../../components/horas/RecepcionPaqueteCard";
 import { Alert } from "../../components/ui/Alert";
+import { ClipboardListIcon } from "../../components/ui/icons";
 import { SheetModal } from "../../components/ui/SheetModal";
 import { GlassCard } from "../../components/ui/GlassCard";
 import { PageLoader } from "../../components/ui/PageLoader";
@@ -20,7 +21,7 @@ import { computeMyServiceCounts } from "../../lib/dashboardStats";
 import { desdeCorte } from "../../lib/fechasCorte";
 import { currentMonth } from "../../lib/finanzas";
 import { useT } from "../../i18n/index.jsx";
-import { isPending, pasaASinSustentar, sortPending } from "../../lib/pendientes";
+import { esDeHoy, isPending, pasaASinSustentar, porAceptar, sortPending } from "../../lib/pendientes";
 import { listMyMultasRequest } from "../../lib/multas.api";
 import { getSinSustentarRequest, listRecordsRequest } from "../../lib/records.api";
 import { MisServiciosContent } from "../servicios/MisServiciosPage";
@@ -29,7 +30,7 @@ import { getMyDrivingStyleRequest, getMyProgressRequest } from "../../lib/metas.
 // Mes (AAAA-MM) de Roma de una fecha: el mismo criterio que el servidor.
 const romeMonth = (value) => new Date(value).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" }).slice(0, 7);
 
-export const ChoferDashboardPage = () => {
+export const ChoferDashboardPage = ({ vista = "menu" }) => {
   const [records, setRecords] = useState(null);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(null);
@@ -150,6 +151,16 @@ export const ChoferDashboardPage = () => {
     return () => clearInterval(id);
   }, [calculandoEstilo]);
 
+  // Al entrar a la app: con algo pendiente se abre "Pendientes"; sin nada, el menú. Solo la primera vez de cada sesion, para poder volver al menú.
+  const tienePendientes = Boolean(
+    records && (records.some((r) => porAceptar(r) || esDeHoy(r)) || records.some((r) => r.origen && !r.traspasoHora && r.estado !== "ANNULLATO" && desdeCorte(r.fechaServicio)) || records.some((r) => isPending(r))),
+  );
+  useEffect(() => {
+    if (vista !== "menu" || !records || sessionStorage.getItem("chofer-inicio-visto")) return;
+    sessionStorage.setItem("chofer-inicio-visto", "1");
+    if (tienePendientes) navigate("/pendientes", { replace: true });
+  }, [vista, records, tienePendientes, navigate]);
+
   const actions = useCerrarServicio(load);
   const t = useT();
   // Alerta de multa: hay alguna enviada por la oficina que todavia no esta resuelta (pagada, o descontada si la paga la empresa).
@@ -173,7 +184,7 @@ export const ChoferDashboardPage = () => {
 
   return (
     <div className="flex flex-col gap-5">
-      {awaitingReception.length > 0 && (
+      {vista === "pendientes" && awaitingReception.length > 0 && (
         <GlassCard className="border border-warning-500/30">
           <div className="flex flex-col divide-y divide-line/10">
             {awaitingReception.map((record) => (
@@ -183,6 +194,7 @@ export const ChoferDashboardPage = () => {
         </GlassCard>
       )}
 
+      {vista === "menu" && (
       <RendimientoCard
         month={month}
         onMonthChange={changeMonth}
@@ -192,7 +204,9 @@ export const ChoferDashboardPage = () => {
         onOpenEstilo={() => abrir("estilo")}
         multaAlerta={multaAlerta}
       />
+      )}
 
+      {vista === "menu" && (
       <ResumenServiciosCard
         counts={myServiceCounts}
         monthLabel={monthName}
@@ -201,8 +215,20 @@ export const ChoferDashboardPage = () => {
         onOpen={() => abrir("servicios")}
         onOpenPendientes={() => abrir("pendientes")}
       />
+      )}
 
-      <ServiciosDeHoy records={records} actions={actions} onChanged={load} />
+      {vista === "pendientes" && <ServiciosDeHoy records={records} actions={actions} onChanged={load} />}
+
+      {vista === "pendientes" && !records.some((r) => porAceptar(r) || esDeHoy(r)) && awaitingReception.length === 0 && (
+        <div className="glass-surface flex flex-col items-center gap-3 rounded-3xl px-5 py-10 text-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-line/10 text-ink-400">
+            <ClipboardListIcon className="h-8 w-8" />
+          </span>
+          <p className="text-[16px] font-semibold text-ink-50">Aún no tienes servicios asignados</p>
+          <p className="text-[13px] text-ink-400">Cuando la oficina te asigne uno, aparecerá aquí.</p>
+        </div>
+      )}
+
 
       <ServiciosPendientesModal
         open={ver === "pendientes"}
