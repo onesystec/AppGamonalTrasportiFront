@@ -88,6 +88,20 @@ export const confirmarRetiroRequest = (id, file) => {
   return api.post(`/records/${id}/retiro`, formData).then((res) => res.data.data.record);
 };
 
+// El chofer pide reprogramar o anular (el supervisor lo aprueba): km, horas de espera y, segun el caso, nueva fecha o foto al magazzino.
+export const solicitarCierreRequest = (id, { tipo, kmHechos, horasEspera, nuevaEta, nota, file }) => {
+  const formData = new FormData();
+  formData.append("tipo", tipo);
+  formData.append("kmHechos", String(kmHechos));
+  formData.append("horasEspera", String(horasEspera || 0));
+  if (nuevaEta) formData.append("nuevaEta", nuevaEta);
+  if (nota) formData.append("nota", nota);
+  if (file) formData.append("archivo", file);
+  return api.post(`/records/${id}/cierre-solicitud`, formData).then((res) => res.data.data.record);
+};
+export const aprobarCierreRequest = (id) => api.post(`/records/${id}/cierre-solicitud/aprobar`).then((res) => res.data.data.record);
+export const rechazarCierreRequest = (id) => api.post(`/records/${id}/cierre-solicitud/rechazar`).then((res) => res.data.data.record);
+
 export const uploadRecordFileRequest = (id, file, tipoArchivo) => {
   const formData = new FormData();
   formData.append("archivo", file);

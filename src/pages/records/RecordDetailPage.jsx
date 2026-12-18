@@ -63,6 +63,8 @@ import {
 import {
   deleteRecordRequest,
   deshacerReprogramacionRequest,
+  aprobarCierreRequest,
+  rechazarCierreRequest,
   getRecordRequest,
   listRecordFilesRequest,
   reprogramarRecordRequest,
@@ -215,6 +217,51 @@ const TraspasoOfService = ({ record, isChofer }) => {
 
 // Reprogramacion: del servicio reprogramado, los km que hizo el chofer y el servicio nuevo; del servicio nuevo, de cual viene.
 // La oficina puede deshacerla mientras el servicio nuevo no tenga movimiento.
+// Pedido del chofer de reprogramar o anular: la oficina lo aprueba (se aplica con los km y las horas de espera que cargo el chofer) o lo rechaza.
+const CierreSolicitadoCard = ({ record, isChofer, onChanged }) => {
+  const p = record.cierreSolicitado;
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  if (!p) return null;
+  const anulado = p.tipo === "ANULADO";
+  const resolver = (accion) => async () => {
+    setBusy(accion);
+    setError("");
+    try {
+      await (accion === "aprobar" ? aprobarCierreRequest : rechazarCierreRequest)(record.id);
+      onChanged();
+    } catch (err) {
+      setError(parseApiError(err).message);
+      setBusy("");
+    }
+  };
+  return (
+    <div className="mt-6 rounded-xl border border-warning-500/40 bg-warning-500/10 px-4 py-3">
+      <h3 className="text-[13px] font-medium uppercase tracking-wide text-warning-500">
+        {anulado ? "Anulación" : "Reprogramación"} pedida por el chofer
+      </h3>
+      <p className="mt-1.5 text-[14px] text-ink-100">
+        Km recorridos: <b>{p.kmHechos}</b> · Horas de espera: <b>{p.horasEspera}</b>
+        {!anulado && p.nuevaEta ? <> · Nueva entrega: <b>{formatDateTime(p.nuevaEta)}</b></> : null}
+        {anulado ? " · La foto de la entrega al magazzino está en los archivos del servicio." : ""}
+      </p>
+      {isChofer ? (
+        <p className="mt-2 text-[13px] text-ink-300">Esperando la aprobación del supervisor.</p>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button className="!w-auto px-5 !py-2" loading={busy === "aprobar"} disabled={Boolean(busy)} onClick={() => void resolver("aprobar")()}>
+            Aprobar
+          </Button>
+          <Button variant="ghost" className="!w-auto px-5 !py-2" loading={busy === "rechazar"} disabled={Boolean(busy)} onClick={() => void resolver("rechazar")()}>
+            Rechazar
+          </Button>
+        </div>
+      )}
+      <Alert>{error}</Alert>
+    </div>
+  );
+};
+
 const ReprogramacionOfService = ({ record, isChofer, onChanged }) => {
   const { reprogramado, reprogramadoDe } = record;
   const [confirming, setConfirming] = useState(false);
@@ -1376,6 +1423,7 @@ const RecordSummaryView = ({
       </div>
 
       <TraspasoOfService record={record} isChofer={isChofer} />
+      <CierreSolicitadoCard record={record} isChofer={isChofer} onChanged={onReload} />
       <ReprogramacionOfService record={record} isChofer={isChofer} onChanged={onReload} />
       <AnuladoOfService
         record={record}

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { parseApiError } from "../../lib/api";
 import { formatCurrency } from "../../lib/format";
-import { confirmarLecturaRequest } from "../../lib/lecturaFoto";
-import { esSolicitudDeTexto, formatFechaHora, notifySolicitudesChanged, toRomeInput } from "../../lib/solicitudes";
-import { crearDesdeTextoRequest, getRutaEstimadaRequest } from "../../lib/solicitudes.api";
+import { guardarBorradorPendiente } from "../../lib/guardarBorrador";
+import { esSolicitudDeTexto, formatFechaHora, notifySolicitudesChanged } from "../../lib/solicitudes";
+import { getRutaEstimadaRequest } from "../../lib/solicitudes.api";
 
 // Extra Piazza: los km no se escriben solos; aqui se muestra la ruta estimada entre el ritiro y la consegna como pista para quien los escribe.
 const RutaEstimada = ({ solicitud }) => {
@@ -38,34 +38,8 @@ const Borrador = ({ solicitud, clienteEncontrado }) => {
   const dejarPendiente = async () => {
     setGuardando(true);
     setError("");
-    const esExtra = solicitud.servicio === "EXTRA_PIAZZA";
     try {
-      await crearDesdeTextoRequest({
-        servicio: solicitud.servicio,
-        ...(solicitud.zona ? { zona: solicitud.zona } : {}),
-        cliente: solicitud.cliente,
-        destinazione: solicitud.destinazione,
-        ...(esExtra ? {} : { calle: solicitud.calle, cap: solicitud.cap, pais: solicitud.pais }),
-        fechaHora: solicitud.etaPendiente ? "" : toRomeInput(solicitud.fechaHora),
-        descripcion: solicitud.descripcion,
-        shipment: solicitud.shipment,
-        orderNumero: solicitud.orderNumero,
-        tipoPedido: esExtra ? "" : solicitud.tipoPedido,
-        aplicativo: solicitud.servicio.startsWith("DHL_") ? solicitud.aplicativo : "",
-        ritiro: esExtra ? solicitud.ritiro : "",
-        km: esExtra ? "" : (solicitud.km ?? ""),
-      });
-      // Dejado pendiente tambien cuenta: se aprende de lo leido (todavia sin servicio).
-      if (solicitud.lecturaId) {
-        const [dia = null, hora = null] = solicitud.etaPendiente ? [] : toRomeInput(solicitud.fechaHora).split("T");
-        confirmarLecturaRequest(solicitud.lecturaId, {
-          codigo: solicitud.codigo,
-          ritiro: solicitud.ritiro,
-          consegna: solicitud.destinazione,
-          dia,
-          hora,
-        }).catch(() => {});
-      }
+      await guardarBorradorPendiente(solicitud);
       notifySolicitudesChanged();
       navigate("/records", { replace: true });
     } catch (err) {

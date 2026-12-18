@@ -46,8 +46,12 @@ const QUICK_RANGES = [
   { label: "Mes anterior", range: (t) => monthBounds(t, -1) },
 ];
 
-export const RecordFilters = ({ filters, onChange, total, sinImportes = false }) => {
-  const [open, setOpen] = useState(false);
+// parte: "todo" (boton + panel juntos), "boton" (solo el boton) o "panel" (etiquetas + panel): asi el boton va en la barra de arriba y el panel debajo.
+// open/onOpenChange: el estado abierto lo maneja quien usa el componente cuando boton y panel van separados. extra: contenido al final del panel.
+export const RecordFilters = ({ filters, onChange, total, sinImportes = false, extra = null, parte = "todo", open: openProp, onOpenChange }) => {
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = onOpenChange ?? setOpenState;
   const [options, setOptions] = useState(null);
   const [error, setError] = useState("");
   const active = countActiveFilters(filters);
@@ -55,7 +59,7 @@ export const RecordFilters = ({ filters, onChange, total, sinImportes = false })
 
   // Las listas (choferes, vehiculos, clientes) se piden solo cuando se abre el panel o hay un filtro puesto (para nombrarlo en la etiqueta).
   useEffect(() => {
-    if ((!open && active === 0) || options) return undefined;
+    if (parte === "boton" || (!open && active === 0) || options) return undefined;
     let cancelled = false;
     Promise.all([listUsersRequest(), listVehiclesRequest(), listClientsRequest()])
       .then(([users, vehicles, clients]) => {
@@ -96,21 +100,28 @@ export const RecordFilters = ({ filters, onChange, total, sinImportes = false })
     [filters, options]
   );
 
+  const boton = (
+    <button
+      type="button"
+      onClick={() => setOpen((v) => !v)}
+      aria-expanded={open}
+      className={clsx(
+        "flex h-[38px] items-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors",
+        open || active > 0 ? "border-accent-500/50 bg-accent-500/10 text-accent-300" : "border-line/25 text-ink-50 hover:bg-line/10"
+      )}
+    >
+      Filtros
+      {active > 0 && <span className="rounded-full bg-accent-500 px-1.5 text-[11px] font-semibold text-white">{active}</span>}
+    </button>
+  );
+
+  if (parte === "boton") return boton;
+  if (parte === "panel" && !open && active === 0) return null;
+
   return (
     <div className="flex w-full flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className={clsx(
-            "flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[13px] font-medium transition-colors",
-            open || active > 0 ? "border-accent-500/50 bg-accent-500/10 text-accent-300" : "border-line/20 text-ink-200 hover:bg-line/10"
-          )}
-        >
-          Filtros
-          {active > 0 && <span className="rounded-full bg-accent-500 px-1.5 text-[11px] font-semibold text-white">{active}</span>}
-        </button>
+        {parte === "todo" && boton}
         {chips.map((chip) => (
           <span key={chip.key} className="flex items-center gap-1.5 rounded-full bg-line/10 py-1 pl-3 pr-1.5 text-[12px] text-ink-100">
             {chip.text}
@@ -204,6 +215,7 @@ export const RecordFilters = ({ filters, onChange, total, sinImportes = false })
             </div>
             )}
           </div>
+          {extra && <div className="mt-4">{extra}</div>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-ink-400">Rango rapido:</span>
             {QUICK_RANGES.map((q) => (
