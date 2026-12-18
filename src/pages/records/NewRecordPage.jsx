@@ -157,14 +157,8 @@ export const NewRecordPage = () => {
         }).catch(() => {});
       }
       if (solicitud) notifySolicitudesChanged();
-      // Se preserva backgroundLocation (si esta pantalla se abrio como overlay sobre
-      // una lista, ver App.jsx) para que el detalle del registro recien creado
-      // tambien se muestre como overlay, en vez de que la lista de fondo se
-      // desmonte en esta transicion.
-      navigate(`/records/${record.id}`, {
-        replace: true,
-        state: { backgroundLocation: location.state?.backgroundLocation },
-      });
+      // De vuelta a Registros: ahi el servicio nuevo queda a la vista para asignarle chofer.
+      navigate("/records", { replace: true });
     } catch (err) {
       const parsed = parseApiError(err);
       setFormError(parsed.message);

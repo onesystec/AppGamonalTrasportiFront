@@ -17,7 +17,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useDataRefresh } from "../../context/DataRefreshContext";
 import { parseApiError } from "../../lib/api";
 import { listClientsRequest } from "../../lib/clients.api";
-import { salidaSugerenciasFor } from "../../lib/constants";
+import { SALIDA_SUGERENCIAS } from "../../lib/constants";
 import { createRecordRequest } from "../../lib/records.api";
 import { listUsersRequest } from "../../lib/users.api";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
@@ -102,14 +102,8 @@ export const NewExtrasStefaniaRecordPage = () => {
     try {
       const record = await createRecordRequest(payload);
       refreshRecords();
-      // Se preserva backgroundLocation (si esta pantalla se abrio como overlay sobre
-      // una lista, ver App.jsx) para que el detalle del registro recien creado
-      // tambien se muestre como overlay, en vez de que la lista de fondo se
-      // desmonte en esta transicion.
-      navigate(`/records/${record.id}`, {
-        replace: true,
-        state: { backgroundLocation: location.state?.backgroundLocation },
-      });
+      // De vuelta a Registros: ahi el servicio nuevo queda a la vista para asignarle chofer.
+      navigate("/records", { replace: true });
     } catch (err) {
       const parsed = parseApiError(err);
       setFormError(parsed.message);
@@ -238,7 +232,7 @@ export const NewExtrasStefaniaRecordPage = () => {
               salida={form.salida}
               onSalidaChange={(salida) => setField("salida", salida)}
               salidaLabel="Salida (lugar de espera inicial)"
-              salidaSugerencias={salidaSugerenciasFor("EXTRAS_STEFANIA")}
+              salidaSugerencias={SALIDA_SUGERENCIAS}
               pasaPorBrennero={form.pasaPorBrennero}
               onPasaPorBrenneroChange={(value) => setField("pasaPorBrennero", value)}
               pasaPorFrejus={form.pasaPorFrejus}

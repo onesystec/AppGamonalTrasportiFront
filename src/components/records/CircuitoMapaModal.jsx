@@ -129,7 +129,7 @@ export const CircuitoMapaModal = ({ recordId, onClose }) => {
           <div>
             <h2 className="text-[18px] font-semibold text-ink-50">Circuito en el mapa</h2>
             <p className="mt-0.5 text-[12px] text-ink-300">
-              Lugar de espera &rarr; retiro &rarr; paradas &rarr; lugar de espera. Esta es la ruta con la que se validan los km.
+              Salida &rarr; retiro &rarr; paradas &rarr; regreso. Esta es la ruta con la que se validan los km.
             </p>
           </div>
           <div className="flex items-center gap-4">

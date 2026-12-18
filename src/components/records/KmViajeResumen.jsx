@@ -24,7 +24,7 @@ export const KmViajeResumen = ({ km, servicios = [], className }) => {
       </p>
       {circuito && (
         <p className="mt-0.5 text-[12px] text-ink-400">
-          Lugar de espera &rarr; retiro &rarr; todas las paradas en orden &rarr; lugar de espera.
+          Salida &rarr; retiro &rarr; todas las paradas en orden &rarr; regreso.
         </p>
       )}
       {real != null && reparto?.origen === "CHOFER" && (
