@@ -37,6 +37,8 @@
 	<string>ONE DRIVER Express usa la camara para que saques fotos de los mancatos pagamento, bollas, comprobantes y otros documentos del servicio.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>ONE DRIVER Express usa Face ID para que vuelvas a entrar sin escribir la contrasena cuando se cierra tu sesion.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>ONE DRIVER Express puede guardar en tus fotos las imagenes que tomes con la camara desde la app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ONE DRIVER Express necesita acceso a tus fotos para que puedas adjuntar imagenes de documentos y comprobantes.</string>
 	<key>UIBackgroundModes</key>
