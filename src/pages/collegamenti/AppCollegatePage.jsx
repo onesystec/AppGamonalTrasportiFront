@@ -10,10 +10,12 @@ import { CheckIcon, CopyIcon } from "../../components/ui/icons";
 import { useAuth } from "../../context/AuthContext";
 import { parseApiError } from "../../lib/api";
 import { startVisibleInterval } from "../../lib/polling";
+import { RECORD_AREAS } from "../../lib/recordAreas";
 import { listClientsRequest } from "../../lib/clients.api";
 import {
   accettaCollegamentoRequest,
   getCollegamentiRequest,
+  impostaAreeRequest,
   impostaCondivisioneRequest,
   rifiutaCollegamentoRequest,
   rigeneraCodiceRequest,
@@ -160,6 +162,55 @@ const InterruptorCondivisione = ({ item, onChanged }) => {
   );
 };
 
+// Casillas por TIPO de servicio (DHL Milano, Extras Piazza Roma, AB Service...): la otra app ve todos los registros de los tipos marcados, tambien los que se
+// creen despues. Sin ninguno marcado no ve nada. Cada casilla se guarda al tocarla.
+const TiposCompartidos = ({ item, onChanged }) => {
+  const [marcadas, setMarcadas] = useState(item.areasCondivise ?? []);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const alternar = async (key) => {
+    const nuevas = marcadas.includes(key) ? marcadas.filter((k) => k !== key) : [...marcadas, key];
+    const antes = marcadas;
+    setMarcadas(nuevas);
+    setSaving(true);
+    setError("");
+    try {
+      setMarcadas(await impostaAreeRequest(item.id, nuevas));
+      onChanged();
+    } catch (err) {
+      setMarcadas(antes);
+      setError(parseApiError(err).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="mt-3 border-t border-line/10 pt-3">
+      <p className="text-[14px] font-medium text-ink-50">Tipos de servicio que puede ver</p>
+      <p className="mt-0.5 text-[12px] text-ink-400">
+        {item.remotoNome} ve todos los registros de los tipos marcados (tambien los nuevos): codigo, cliente, destino, estado, chofer y targa. Nunca importes ni documentos. Sin ninguno marcado, no ve nada.
+      </p>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        {RECORD_AREAS.map((area) => (
+          <li key={area.key}>
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line/10 px-3 py-2.5 hover:bg-line/5">
+              <input
+                type="checkbox"
+                checked={marcadas.includes(area.key)}
+                disabled={saving}
+                onChange={() => alternar(area.key)}
+                className="h-5 w-5 shrink-0 cursor-pointer accent-emerald-500"
+              />
+              <span className="text-[14px] text-ink-50">{area.label}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <Alert>{error}</Alert>
+    </div>
+  );
+};
+
 const ConexionActiva = ({ item, onScollega, onChanged }) => (
   <li className="glass-surface-sm rounded-2xl p-4">
     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -174,6 +225,7 @@ const ConexionActiva = ({ item, onScollega, onChanged }) => (
       </Button>
     </div>
     <InterruptorCondivisione item={item} onChanged={onChanged} />
+    <TiposCompartidos item={item} onChanged={onChanged} />
     {item.ultimoErrore && (
       <p className="mt-2 rounded-lg bg-danger-500/10 px-3 py-2 text-[12px] text-danger-500">
         Ultimo problema al avisar a la otra app ({fechaHora(item.ultimoErroreAt)}): {item.ultimoErrore}. Se reintenta con el siguiente cambio, o usa &quot;Reenviar&quot; en la solicitud.
