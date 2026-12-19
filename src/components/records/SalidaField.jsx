@@ -16,7 +16,7 @@ export const buildSalidaPayload = (salida) => {
 // "Salida" del servicio: campo de texto libre, en blanco al crear, con atajos de sugerencia. Elegir una
 // sugerencia rellena el texto (y guarda sus coordenadas exactas); si despues se edita el texto, las
 // coordenadas se descartan y la direccion se geocodifica al guardar.
-export const SalidaField = ({ value, onChange, disabled, error, id = "salida", label = "Salida", sugerencias = SALIDA_SUGERENCIAS, porDefecto = "Via Walter Tobagi, 8 (DHL Milano)" }) => {
+export const SalidaField = ({ value, onChange, disabled, error, id = "salida", label = "Salida", sugerencias = SALIDA_SUGERENCIAS, porDefecto = "Via Walter Tobagi, 8 (DHL Milano)", minimo = false }) => {
   const selected = sugerencias.find((s) => value.lat === s.lat && value.lng === s.lng);
 
   return (
@@ -30,7 +30,7 @@ export const SalidaField = ({ value, onChange, disabled, error, id = "salida", l
         error={error}
         onChange={(e) => onChange({ direccion: e.target.value, lat: null, lng: null })}
       />
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <div className={clsx("mt-2 flex flex-wrap items-center gap-1.5", minimo && "hidden")}>
         <span className="text-[12px] text-ink-400">Sugerencias:</span>
         {sugerencias.map((s) => (
           <button
@@ -49,7 +49,7 @@ export const SalidaField = ({ value, onChange, disabled, error, id = "salida", l
           </button>
         ))}
       </div>
-      <p className="mt-1.5 text-[12px] text-ink-400">
+      <p className={clsx("mt-1.5 text-[12px] text-ink-400", minimo && "hidden")}>
         {value.lat != null
           ? "Ubicacion exacta guardada."
           : value.direccion.trim()

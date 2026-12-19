@@ -10,7 +10,16 @@ import { SalidaField } from "./SalidaField";
 // la busqueda en el mapa sea mas precisa). Si el CAP ya esta en el texto no lo
 // duplica.
 // Una parada elegida de las sugerencias (con lat/lng) sale como { direccion, lat, lng }: no se geocodifica.
-export const combineStopAddress = ({ direccion, cap, lat, lng }) => {
+export const combineStopAddress = ({ direccion, cap, lat, lng, magazzino, ciudad }) => {
+  // Panel de Registros: Magazzino + Indirizzo + Ciudad se juntan en una sola direccion (la ciudad no se repite si ya esta escrita).
+  const nombre = magazzino?.trim();
+  const ciudadEscrita = ciudad?.trim();
+  if (nombre || ciudadEscrita) {
+    const calle = direccion.trim();
+    const juntas = [nombre, calle, ciudadEscrita && !calle.toLowerCase().includes(ciudadEscrita.toLowerCase()) ? ciudadEscrita : ""].filter(Boolean).join(", ");
+    const capEscrito = cap?.trim();
+    return !capEscrito || juntas.includes(capEscrito) ? juntas : `${juntas}, ${capEscrito}`;
+  }
   const trimmedDireccion = direccion.trim();
   if (trimmedDireccion && lat != null && lng != null) return { direccion: trimmedDireccion, lat, lng };
   const trimmedCap = cap.trim();
@@ -23,7 +32,7 @@ export const combineStopAddress = ({ direccion, cap, lat, lng }) => {
 // referencia). Cada parada tiene una
 // direccion de texto libre y un CAP opcional aparte (ayuda para que el backend
 // geocodifique mejor); se combinan en un solo string antes de enviar al backend.
-export const StopListEditor = ({ stops, onChange, error, disabled, salida, onSalidaChange, salidaError, salidaLabel, salidaSugerencias, sugerencias, salidaPorDefecto, pasaPorBrennero, onPasaPorBrenneroChange, pasaPorFrejus, onPasaPorFrejusChange, pais }) => {
+export const StopListEditor = ({ stops, onChange, error, disabled, salida, onSalidaChange, salidaError, salidaLabel, salidaSugerencias, sugerencias, salidaPorDefecto, pasaPorBrennero, onPasaPorBrenneroChange, pasaPorFrejus, onPasaPorFrejusChange, pais, desglosado = false }) => {
   const updateStop = (index, field, value) => {
     const next = [...stops];
     next[index] = { ...next[index], [field]: value };
@@ -34,6 +43,13 @@ export const StopListEditor = ({ stops, onChange, error, disabled, salida, onSal
   const typeAddress = (index, direccion) => {
     const next = [...stops];
     next[index] = { ...next[index], direccion, lat: null, lng: null };
+    onChange(next);
+  };
+
+  // Magazzino / Ciudad: al escribir se descarta la ubicacion exacta, igual que con la direccion.
+  const typeField = (index, field, value) => {
+    const next = [...stops];
+    next[index] = { ...next[index], [field]: value, lat: null, lng: null };
     onChange(next);
   };
 
@@ -62,8 +78,8 @@ export const StopListEditor = ({ stops, onChange, error, disabled, salida, onSal
     <div className="flex flex-col gap-3">
       {salida && onSalidaChange ? (
         <>
-          <SalidaField value={salida} onChange={onSalidaChange} disabled={disabled} error={salidaError} label={salidaLabel} sugerencias={salidaSugerencias} porDefecto={salidaPorDefecto} />
-          {onPasaPorBrenneroChange && (
+          <SalidaField value={salida} onChange={onSalidaChange} disabled={disabled} error={salidaError} label={salidaLabel} sugerencias={salidaSugerencias} porDefecto={salidaPorDefecto} minimo={desglosado} />
+          {onPasaPorBrenneroChange && !desglosado && (
             <PasosFronteraCheckboxes
               brennero={pasaPorBrennero}
               onBrennero={onPasaPorBrenneroChange}
@@ -95,22 +111,31 @@ export const StopListEditor = ({ stops, onChange, error, disabled, salida, onSal
               con flex-wrap en la fila y este piso, los botones pasan a la siguiente
               linea en vez de aplastar el campo. */}
           <div className="flex min-w-56 flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <TextField
-                className="flex-1"
-                placeholder="Ej: Via delle Industrie, 2e, Romanengo CR"
-                value={stop.direccion}
-                disabled={disabled}
-                onChange={(e) => typeAddress(index, e.target.value)}
-              />
-              <TextField
-                className="sm:w-28"
-                placeholder="CAP"
-                value={stop.cap}
-                disabled={disabled || stop.lat != null}
-                onChange={(e) => updateStop(index, "cap", e.target.value)}
-              />
-            </div>
+            {desglosado ? (
+              <div className="flex flex-col gap-2">
+                {index === 0 && <TextField label="Magazzino" value={stop.magazzino ?? ""} disabled={disabled} onChange={(e) => typeField(index, "magazzino", e.target.value)} />}
+                <TextField label="Destinacion" value={stop.ciudad ?? ""} disabled={disabled} onChange={(e) => typeField(index, "ciudad", e.target.value)} />
+                <TextField label="Indirizzo" value={stop.direccion} disabled={disabled} onChange={(e) => typeAddress(index, e.target.value)} />
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <TextField
+                  className="flex-1"
+                  placeholder="Ej: Via delle Industrie, 2e, Romanengo CR"
+                  value={stop.direccion}
+                  disabled={disabled}
+                  onChange={(e) => typeAddress(index, e.target.value)}
+                />
+                <TextField
+                  className="sm:w-28"
+                  placeholder="CAP"
+                  value={stop.cap}
+                  disabled={disabled || stop.lat != null}
+                  onChange={(e) => updateStop(index, "cap", e.target.value)}
+                />
+              </div>
+            )}
+            {!desglosado && (
             <DestinoSugerencias
               sugerencias={sugerencias}
               lat={stop.lat}
@@ -118,9 +143,10 @@ export const StopListEditor = ({ stops, onChange, error, disabled, salida, onSal
               disabled={disabled}
               onPick={(s) => pickSuggestion(index, s)}
             />
-            {stop.lat != null && <span className="text-[12px] text-ink-400">Ubicacion exacta guardada.</span>}
+            )}
+            {!desglosado && stop.lat != null && <span className="text-[12px] text-ink-400">Ubicacion exacta guardada.</span>}
           </div>
-          <div className="flex shrink-0 items-center gap-3 pt-3">
+          <div className={desglosado ? "hidden" : "flex shrink-0 items-center gap-3 pt-3"}>
             <Button
               variant="link"
               disabled={disabled || index === 0}

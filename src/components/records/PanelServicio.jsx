@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
+import { EmbebidoContext } from "../../context/EmbebidoContext";
 import { useCloseOverlay } from "../../hooks/useCloseOverlay";
 import { SlideOverPanel } from "../ui/SlideOverPanel";
 
@@ -38,12 +39,23 @@ const DosColumnas = ({ closeTo, izquierda, hayCambios, children }) => {
   );
 };
 
-// Sin columna izquierda es el panel lateral de siempre.
-export const PanelServicio = ({ closeTo, izquierda, hayCambios, children }) =>
-  izquierda ? (
+// Sin columna izquierda es el panel lateral de siempre. Dentro del panel dividido de Registros (EmbebidoContext) no es un overlay:
+// se muestra en una sola columna, el formulario arriba y las tarjetas del texto de origen y el recorrido debajo.
+export const PanelServicio = ({ closeTo, izquierda, hayCambios, children }) => {
+  const embebido = useContext(EmbebidoContext);
+  if (embebido) {
+    return (
+      <div className="flex flex-col gap-5">
+        {children}
+        {izquierda && <div className="flex min-w-0 flex-col gap-4">{izquierda}</div>}
+      </div>
+    );
+  }
+  return izquierda ? (
     <DosColumnas closeTo={closeTo} izquierda={izquierda} hayCambios={hayCambios}>
       {children}
     </DosColumnas>
   ) : (
     <SlideOverPanel closeTo={closeTo}>{children}</SlideOverPanel>
   );
+};
