@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { FotosServicio } from "../../components/records/FotosServicio";
+import { ImprimirServicios } from "../../components/records/ImprimirServicios";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { EmbebidoContext } from "../../context/EmbebidoContext";
 import { EsperaServicio } from "../../components/records/EsperaServicio";
 import { FaltantesCard } from "../../components/records/FaltantesPanel";
 import { SubirDocumentosServicio } from "../../components/records/SubirDocumentosServicio";
@@ -675,8 +678,10 @@ const PencilIcon = (props) => (
   </svg>
 );
 
-export const RecordDetailPage = () => {
-  const { id } = useParams();
+// idFijo: el servicio elegido cuando se muestra dentro del panel dividido de Registros (sin ruta propia).
+export const RecordDetailPage = ({ idFijo }) => {
+  const params = useParams();
+  const id = idFijo ?? params.id;
   const location = useLocation();
   const { user } = useAuth();
   const isChofer = user?.cargo === "CHOFER";
@@ -689,6 +694,7 @@ export const RecordDetailPage = () => {
   const [loadError, setLoadError] = useState("");
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [imprimirAbierto, setImprimirAbierto] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
@@ -698,6 +704,7 @@ export const RecordDetailPage = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   // Oficina: pestana abierta, "servicio" (el formulario) o "detalle" (resumen, costos y archivos).
+  const panelDividido = useContext(EmbebidoContext) != null;
   const [vista, setVista] = useState("servicio");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -1105,6 +1112,13 @@ export const RecordDetailPage = () => {
             {record.origenApp && <span className="rounded-full bg-accent-500/15 px-2.5 py-0.5 text-[12px] font-medium text-accent-300">Da {record.origenApp}</span>}
             <button
               type="button"
+              onClick={() => setImprimirAbierto(true)}
+              className="rounded-full glass-surface-sm px-3 py-1.5 text-[12px] font-medium text-ink-100 hover:bg-line/10"
+            >
+              Imprimir
+            </button>
+            <button
+              type="button"
               aria-label="Eliminar servicio"
               title="Eliminar servicio"
               onClick={() => {
@@ -1119,7 +1133,7 @@ export const RecordDetailPage = () => {
           <p className="mt-1 text-[13px] text-ink-300">
             {record.client?.nombre ?? "Sin cliente"} · {record.destinazione} · creado el {formatRomeDateTime(record.createdAt)}
           </p>
-          <div className="mt-3 flex gap-1 border-b border-line/10" role="tablist">
+          <div className={panelDividido ? "hidden" : "mt-3 flex gap-1 border-b border-line/10"} role="tablist">
             {[
               ["servicio", "Servicio"],
               ["detalle", "Detalle y archivos"],
@@ -1242,6 +1256,8 @@ export const RecordDetailPage = () => {
       onConfirm={handleConfirmAnular}
       onCancel={() => setShowAnular(false)}
     />
+
+    {imprimirAbierto && <ImprimirServicios titulo={`Servicio ${record.shipment || record.codigo}`} cargar={async () => [record]} onClose={() => setImprimirAbierto(false)} />}
 
     <ConfirmModal
       open={showDeleteConfirm}
@@ -1679,12 +1695,25 @@ const RecordEditForm = ({
     if (form.aplicativo && !form.aplicativo.startsWith(`${zona}_`)) setField("aplicativo", "");
   };
 
+  // En el panel dividido de Registros, un servicio que aun esta en suspenso solo muestra lo que tienen todos los servicios (zona, estado, codigo, order,
+  // shipment, cliente, tipo, ETA) y el chofer; lo demas aparece cuando el chofer avanza (o con "Ver todos los campos").
+  const enPanel = useContext(EmbebidoContext) != null;
+  const [verTodo, setVerTodo] = useState(false);
+  // Km del mapa (ruta de salida a la entrega) contra el Km escrito: si el mapa marca mas, se avisa en rojo.
+  // DHL y AB Service: el cliente marca solo los km de IDA (salida + paradas), asi que se compara con la ruta de ida. Extras Piazza: el circuito se cierra
+  // (el chofer vuelve a su lugar de espera), asi que se compara con el circuito completo, ida y vuelta.
+  const kmSoloIda = record.spedizzione === "DHL" || record.spedizzione === "AB_SERVICE";
+  const kmMapa = Number(kmSoloIda ? record.ruta?.distanciaKm : (record.circuito?.km ?? record.ruta?.distanciaKm));
+  const kmEscrito = Number(form.kilometros);
+  const kmDeMasEnMapa = enPanel && kmEscrito > 0 && Number.isFinite(kmMapa) && kmMapa - kmEscrito > 0.5;
+  const basico = enPanel && !isChofer && record.estado === "IN_SOSPESO" && !verTodo;
+
   return (
     <GlassCard>
       <h2 className="text-[17px] font-medium text-ink-50">
         {isChofer ? "Cargar datos de mi viaje" : "Editar servicio"}
       </h2>
-      <p className="mt-1 text-[13px] text-ink-300">
+      <p className={enPanel ? "hidden" : "mt-1 text-[13px] text-ink-300"}>
         {isChofer
           ? record.compactado
             ? "Estado y comentarios del servicio. Tus horas y los km del viaje se cargan con el boton Cargar horas."
@@ -1702,7 +1731,7 @@ const RecordEditForm = ({
             viaje se entregan todos juntos al terminar el viaje.
           </p>
         ) : (
-          <div>
+          <div className={enPanel && !isChofer ? "grid grid-cols-2 items-start gap-2.5" : undefined}>
             <SearchableSelect
               id="estado"
               label="Estado"
@@ -1716,6 +1745,16 @@ const RecordEditForm = ({
               value={form.estado}
               onChange={(v) => setField("estado", v)}
             />
+            {enPanel && !isChofer && (
+              <ClientAutocomplete
+                id="clientId"
+                label="Cliente"
+                clients={clients}
+                value={form.clientId}
+                onChange={(clientId) => setField("clientId", clientId)}
+                onClientCreated={(client) => setClients((prev) => [...prev, client])}
+              />
+            )}
             {isChofer && record.compactado && (
               <p className="mt-1.5 text-[12px] text-ink-400">
                 Cambia el estado de todo el viaje. Para entregarlo usa «Terminar viaje».
@@ -1746,14 +1785,16 @@ const RecordEditForm = ({
                 value={form.codigo}
                 onChange={handleChange("codigo")}
               />
-              <ClientAutocomplete
-                id="clientId"
-                label="Cliente"
-                clients={clients}
-                value={form.clientId}
-                onChange={(clientId) => setField("clientId", clientId)}
-                onClientCreated={(client) => setClients((prev) => [...prev, client])}
-              />
+              {!enPanel && (
+                <ClientAutocomplete
+                  id="clientId"
+                  label="Cliente"
+                  clients={clients}
+                  value={form.clientId}
+                  onChange={(clientId) => setField("clientId", clientId)}
+                  onClientCreated={(client) => setClients((prev) => [...prev, client])}
+                />
+              )}
               <div className="flex flex-col gap-3">
                 <SearchableSelect
                   id="driverId"
@@ -1771,7 +1812,7 @@ const RecordEditForm = ({
                   </p>
                 ) : (
                   <>
-                    <label className="flex w-fit items-center gap-2 text-[14px] text-ink-200">
+                    <label className={enPanel ? "hidden" : "flex w-fit items-center gap-2 text-[14px] text-ink-200"}>
                       <input
                         type="checkbox"
                         checked={form.otroChoferTermino}
@@ -1814,7 +1855,7 @@ const RecordEditForm = ({
                   </>
                 )}
               </div>
-              <div className="flex flex-col gap-2">
+              <div className={basico ? "hidden" : "flex flex-col gap-2"}>
                 <SearchableSelect
                   id="vehicleId"
                   label="Matricula (solo para corregir)"
@@ -1823,7 +1864,7 @@ const RecordEditForm = ({
                   value={form.vehicleId}
                   onChange={(v) => setField("vehicleId", v)}
                 />
-                <label className="flex w-fit items-center gap-2 text-[14px] text-ink-200">
+                <label className={enPanel ? "hidden" : "flex w-fit items-center gap-2 text-[14px] text-ink-200"}>
                   <input
                     type="checkbox"
                     checked={form.cambioFurgon}
@@ -1876,20 +1917,20 @@ const RecordEditForm = ({
                   />
                 </>
               )}
-              {record.spedizzione === "DHL" && (
+              {record.spedizzione === "DHL" && !basico && (
                 <SearchableSelect
                   id="aplicativo"
-                  label="Numero de aplicativo"
+                  label={enPanel ? "Aplicacion" : "Numero de aplicativo"}
                   placeholder="Escribe para buscar un aplicativo"
                   options={aplicativoOptions}
                   value={form.aplicativo}
                   onChange={(v) => setField("aplicativo", v)}
                 />
               )}
-              {!isChofer && (
+              {!isChofer && !basico && (
                 <Select id="pais" label="Pais (si no es Italia)" options={paisOptions("es")} value={form.pais} onChange={handleChange("pais")} />
               )}
-              <div>
+              <div className={basico ? "hidden" : undefined}>
                 <TextField
                   id="fechaRetiro"
                   label="Fecha retiro"
@@ -1897,7 +1938,7 @@ const RecordEditForm = ({
                   value={form.fechaRetiro}
                   onChange={handleChange("fechaRetiro")}
                 />
-                <p className="mt-1.5 text-[12px] text-ink-400">
+                <p className={enPanel ? "hidden" : "mt-1.5 text-[12px] text-ink-400"}>
                   Cuando sale el chofer a trabajar: de ahi cuentan sus horas y el dia del servicio. Si el paquete se retira antes y se
                   entrega dias despues, pon aqui la hora en que sale a entregar.
                 </p>
@@ -1908,6 +1949,16 @@ const RecordEditForm = ({
                 value={form.eta}
                 onChange={handleChange("eta")}
               />
+              {enPanel && (
+                <div className={kmDeMasEnMapa ? "[&_input]:!border-danger-500" : undefined}>
+                  {kmDeMasEnMapa && (
+                    <p className="mb-1 text-[12px] font-medium leading-snug text-danger-500">
+                      El mapa marca {kmMapa.toFixed(1).replace(/\.0$/, "")} km {kmSoloIda ? "de ida" : "con la vuelta"}, {(kmMapa - kmEscrito).toFixed(1).replace(/\.0$/, "")} km mas de lo escrito.
+                    </p>
+                  )}
+                  <TextField id="kilometros" label={kmSoloIda ? "Km (solo ida)" : "Km (ida y vuelta)"} type="number" step="0.1" min="0" value={form.kilometros} onChange={handleChange("kilometros")} />
+                </div>
+              )}
             </div>
 
             <FechasAviso
@@ -1919,6 +1970,7 @@ const RecordEditForm = ({
 
             <StopListEditor
               stops={form.stops}
+              desglosado={enPanel}
               onChange={(stops) => setField("stops", stops)}
               salida={form.salida}
               onSalidaChange={(salida) => setField("salida", salida)}
@@ -1934,8 +1986,21 @@ const RecordEditForm = ({
               disabled={saving}
             />
 
+            {basico ? (
+              <button
+                type="button"
+                onClick={() => setVerTodo(true)}
+                className="self-start text-[13px] font-medium text-accent-400 hover:underline"
+              >
+                Ver todos los campos
+              </button>
+            ) : (
+              <>
             <MercanciaFields form={form} onChange={setField} disabled={saving} />
 
+            {/* En el panel dividido ya se ve el "Texto de origen": no se repite como Descripcion. */}
+            {!enPanel && (
+              <>
             <Textarea
               id="descripcion"
               label="Descripcion"
@@ -1943,6 +2008,10 @@ const RecordEditForm = ({
               onChange={handleDescripcion}
             />
             <AvisosDescripcion detectado={detectado} />
+              </>
+            )}
+              </>
+            )}
           </>
         )}
 
@@ -1981,7 +2050,7 @@ const RecordEditForm = ({
           />
         )}
 
-        {!isChofer && (
+        {!isChofer && !enPanel && (
           <div className="border-t border-line/10 pt-5">
             <h3 className="mb-4 text-[13px] font-medium uppercase tracking-wide text-ink-400">
               Datos economicos
@@ -2048,6 +2117,8 @@ const RecordEditForm = ({
             </label>
           </div>
         )}
+
+        {!isChofer && <FotosServicio recordId={record.id} />}
 
         <div className="flex flex-wrap gap-3">
           <Button type="submit" loading={saving || anularSaving} className="sm:w-auto sm:px-8">

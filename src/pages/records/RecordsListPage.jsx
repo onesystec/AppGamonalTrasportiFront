@@ -14,6 +14,13 @@ import {
   RouteIcon,
   SearchIcon,
   TrashIcon,
+  GridIcon,
+  PauseCircleIcon,
+  TruckIcon,
+  PackageCheckIcon,
+  TrayUpIcon,
+  CalendarClockIcon,
+  BanIcon,
 } from "../../components/ui/icons";
 import { CalendarioRango } from "../../components/records/CalendarioRango";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
@@ -38,6 +45,7 @@ import { formatDate, formatTimeRemaining } from "../../lib/format";
 import { userAreaKeys } from "../../lib/roles";
 import { AREA_ALL, AREAS_BY_KEY, RECORD_AREAS, classifyRecord } from "../../lib/recordAreas";
 import { CompactarModal } from "../../components/records/CompactarModal";
+import { ImprimirServicios } from "../../components/records/ImprimirServicios";
 import { FaltantesChips, hasFaltantes } from "../../components/records/FaltantesPanel";
 import { EMPTY_RECORD_FILTERS, RecordFilters, countActiveFilters } from "../../components/records/RecordFilters";
 import { ViajeChip } from "../../components/records/ViajeChip";
@@ -50,6 +58,7 @@ import { diaRoma, horaRoma, TarjetaServicio } from "../../components/records/Tar
 import { useEsCelular } from "../../hooks/useEsCelular";
 import { useT } from "../../i18n";
 import { CeldaChofer, CeldaMatricula } from "../../components/records/CeldaAsignable";
+import { ANCHO_PANEL_DETALLE, PanelDetalleServicio } from "../../components/records/PanelDetalleServicio";
 import { FaltaDato } from "../../components/records/FaltaDato";
 import { datosFaltantes } from "../../lib/datosFaltantes";
 import {
@@ -117,6 +126,20 @@ const driverName = (record) =>
   record.driver ? `${record.driver.nombre} ${record.driver.apellido}`.trim() : "Sin chofer asignado";
 
 // Servicios que entraron directo desde el portal del cliente: llevan el chofer interno "Sin asignar" hasta que la oficina elige el real.
+// Iconos minimalistas de los botones de estado (solo se ven en el movil).
+const ICONO_ESTADO = {
+  TODOS: GridIcon,
+  IN_SOSPESO: PauseCircleIcon,
+  IN_CONSEGNA: TruckIcon,
+  CONSEGNATO: PackageCheckIcon,
+  RITIRATO: TrayUpIcon,
+  RISCHEDULATO: CalendarClockIcon,
+  ANNULLATO: BanIcon,
+};
+
+// Orden de los botones de estado: sigue el recorrido del servicio.
+const ORDEN_BOTONES_ESTADO = ["IN_SOSPESO", "RITIRATO", "IN_CONSEGNA", "CONSEGNATO", "RISCHEDULATO", "ANNULLATO"];
+
 const sinChofer = (record) => record.driver?.nombre === "Sin asignar" && !record.driver?.apellido;
 
 // Abrir el modal de asignar chofer y vehiculo desde cualquier fila (las filas son enlaces: el aviso viaja por un evento para no anidar botones dentro de un <a>).
@@ -196,6 +219,8 @@ const DisclosureHeader = ({ open, onClick, children, className }) => (
 const SoloLecturaContext = createContext(false);
 // Refresca las listas despues de asignar chofer o vehiculo desde la propia fila.
 const RefrescarContext = createContext(() => {});
+// Consegna elegida (pantalla dividida con el panel de asignacion). id = null: ninguna, la tabla va completa.
+const SeleccionContext = createContext({ id: null, alternar: () => {} });
 
 // Fila o tarjeta que abre el detalle; en solo lectura es un bloque normal, sin enlace.
 const FilaEnlace = ({ to, state, className, children }) => {
@@ -254,13 +279,17 @@ const RecordCard = ({ record }) => {
 
 // Columnas de la tabla de servicios, con las mismas divisiones en el encabezado y en cada fila.
 const ROW_GRID =
-  "grid min-w-[1220px] grid-cols-[minmax(128px,0.9fr)_minmax(122px,0.9fr)_minmax(140px,1.1fr)_minmax(140px,1.2fr)_minmax(92px,0.6fr)_minmax(132px,0.9fr)_minmax(112px,0.8fr)_minmax(120px,0.9fr)_112px_68px] items-stretch divide-x divide-line/10";
+  "grid min-w-[850px] grid-cols-[minmax(96px,0.9fr)_minmax(100px,0.9fr)_minmax(110px,1.1fr)_minmax(110px,1.2fr)_minmax(76px,0.6fr)_minmax(112px,0.9fr)_minmax(90px,0.8fr)_minmax(104px,0.9fr)_48px] items-stretch divide-x divide-line/10";
+// Con el panel de asignacion abierto, la lista se recoge a las columnas esenciales.
+const ROW_GRID_COMPACTA =
+  "grid min-w-0 grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,0.5fr)_minmax(0,1fr)] items-stretch divide-x divide-line/10";
+const COLUMNAS_COMPACTAS = ["Magazzino", "Cliente", "Destinacion", "ETA", "Km", "Chofer"];
 const CELDA = "flex min-w-0 flex-col justify-center px-2 py-0.5 leading-tight";
-const COLUMNAS = ["Magazzino", "N. referencia", "Retiro", "Entrega", "Cliente", "ETA / estado", "Vehiculo", "Chofer", "Asignacion", "Bolla"];
+const COLUMNAS = ["Magazzino", "N. referencia", "Retiro", "Entrega", "Cliente", "ETA / estado", "Vehiculo", "Chofer", "Bolla"];
 
-const CompactRowHeader = () => (
-  <div className={`${ROW_GRID} border-b-2 border-line/20 bg-line/[0.05] text-[11px] font-semibold uppercase tracking-wide text-ink-400`}>
-    {COLUMNAS.map((c) => (
+const CompactRowHeader = ({ compacto }) => (
+  <div className={`${compacto ? ROW_GRID_COMPACTA : ROW_GRID} border-b-2 border-line/20 bg-line/[0.05] text-[11px] font-semibold uppercase tracking-wide text-ink-400`}>
+    {(compacto ? COLUMNAS_COMPACTAS : COLUMNAS).map((c) => (
       <span key={c} className="truncate px-2.5 py-2">
         {c}
       </span>
@@ -356,6 +385,10 @@ const BotonEliminar = ({ record, onDeleted }) => {
 
 // Fila de un servicio. Abre el detalle como overlay.
 const RecordRow = ({ record }) => {
+  // Al tocar la consegna, la pantalla se divide: la lista se recoge y a la derecha se abre el panel de asignacion.
+  const { id: seleccionId, alternar: alternarSel } = useContext(SeleccionContext);
+  const abierta = seleccionId === record.id;
+  const compacto = seleccionId != null;
   const location = useLocation();
   const soloLectura = useContext(SoloLecturaContext);
   const refrescar = useContext(RefrescarContext);
@@ -365,9 +398,27 @@ const RecordRow = ({ record }) => {
   const vencido = !terminado && record.eta && new Date(record.eta) < new Date();
   const etaOtroDia = record.eta && record.fechaServicio && diaRoma(record.eta) !== diaRoma(record.fechaServicio);
   const faltan = datosFaltantes(record);
+  const alternar = (e) => {
+    // Los controles de la fila (elegir chofer, ver bollas...) no abren ni cierran el panel.
+    if (e.target.closest("button, a, select, input, textarea, [role='listbox'], [role='option']")) return;
+    alternarSel(record.id);
+  };
   return (
+    <div className="border-b border-line/10">
     <div
-      className={`${ROW_GRID} border-b border-line/10 text-[12px] text-ink-200 transition-colors ${
+      role="button"
+      tabIndex={0}
+      aria-expanded={abierta}
+      onClick={alternar}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          alternarSel(record.id);
+        }
+      }}
+      className={`${compacto ? ROW_GRID_COMPACTA : ROW_GRID} cursor-pointer text-[12px] text-ink-200 transition-colors ${
+        abierta ? "bg-accent-500/10 shadow-[inset_3px_0_0_0] shadow-accent-500" : ""
+      } ${
         hasFaltantes(record) ? "border-l-4 border-l-danger-500 bg-danger-500/[0.06] hover:bg-danger-500/[0.12]" : "hover:bg-line/[0.05]"
       }`}
     >
@@ -379,6 +430,12 @@ const RecordRow = ({ record }) => {
         {/* Llego por una app conectada (App Piazza). */}
         {record.origenApp && <span className="mt-0.5 max-w-full self-start truncate rounded-full bg-accent-500/15 px-2 py-px text-[10px] font-medium text-accent-300">Da {record.origenApp}</span>}
       </span>
+      {compacto && (
+        <span className={CELDA}>
+          {faltan.cliente ? <FaltaDato>Falta cliente</FaltaDato> : <span className="truncate text-[12px] text-ink-100" title={record.client?.nombre}>{record.client?.nombre ?? "—"}</span>}
+        </span>
+      )}
+      {!compacto && (
       <span className={CELDA}>
         {faltan.codigo ? (
           <FaltaDato>{faltan.codigo}</FaltaDato>
@@ -391,11 +448,14 @@ const RecordRow = ({ record }) => {
         {record.aplicativo && <span className="truncate text-[11px] text-ink-400">{APLICATIVO_LABELS[record.aplicativo]}</span>}
         {faltan.aplicativo && <FaltaDato>Falta aplicativo</FaltaDato>}
       </span>
-      <span className={CELDA}>
-        <span className="line-clamp-2 text-ink-100" title={retiro}>
-          {retiro}
+      )}
+      {!compacto && (
+        <span className={CELDA}>
+          <span className="line-clamp-2 text-ink-100" title={retiro}>
+            {retiro}
+          </span>
         </span>
-      </span>
+      )}
       <span className={CELDA}>
         {faltan.destino ? (
           <FaltaDato>Falta destino</FaltaDato>
@@ -404,12 +464,14 @@ const RecordRow = ({ record }) => {
             {record.destinazione}
           </span>
         )}
-        <span className="truncate text-[11px] text-ink-400">
-          {record.kilometros ? `${fmtKm(record.kilometros)} km` : ""}
-        </span>
-        {(faltan.km || faltan.descripcion) && (
+        {!compacto && (
+          <span className="truncate text-[11px] text-ink-400">
+            {record.kilometros ? `${fmtKm(record.kilometros)} km` : ""}
+          </span>
+        )}
+        {((!compacto && faltan.km) || faltan.descripcion) && (
           <span className="mt-0.5 flex flex-wrap gap-1">
-            {faltan.km && <FaltaDato>Falta km</FaltaDato>}
+            {!compacto && faltan.km && <FaltaDato>Falta km</FaltaDato>}
             {faltan.descripcion && <FaltaDato>Falta descripción</FaltaDato>}
           </span>
         )}
@@ -417,9 +479,11 @@ const RecordRow = ({ record }) => {
         <ViajeChip compactado={record.compactado} className="mt-0.5" />
         <DesvioChip recorridoEstado={record.recorridoEstado} className="mt-0.5" />
       </span>
-      <span className={CELDA}>
-        {faltan.cliente ? <FaltaDato>Falta cliente</FaltaDato> : <span className="truncate text-[12px] text-ink-100" title={record.client?.nombre}>{record.client?.nombre ?? "—"}</span>}
-      </span>
+      {!compacto && (
+        <span className={CELDA}>
+          {faltan.cliente ? <FaltaDato>Falta cliente</FaltaDato> : <span className="truncate text-[12px] text-ink-100" title={record.client?.nombre}>{record.client?.nombre ?? "—"}</span>}
+        </span>
+      )}
       <span className={`${CELDA} items-start gap-1 ${vencido ? "bg-danger-500/10" : ""}`} title={formatDate(record.eta)}>
         {faltan.eta ? (
           <FaltaDato>Falta ETA</FaltaDato>
@@ -433,31 +497,31 @@ const RecordRow = ({ record }) => {
         {/* "Vencido hace X" no tiene sentido para un servicio ya terminado. */}
         {!terminado && record.eta && <span className={`truncate text-[11px] ${vencido ? "text-danger-500" : "text-ink-400"}`}>{formatTimeRemaining(record.eta)}</span>}
       </span>
-      {/* La oficina solo elige el chofer (en rojo si falta); la matricula llega cuando el chofer acepta. */}
-      <span className={CELDA}>
-        <CeldaMatricula record={record} />
-      </span>
-      <span className={CELDA}>
-        <CeldaChofer record={record} editable={!soloLectura} onSaved={refrescar} />
-      </span>
-      <span className={`${CELDA} items-center`}>
-        {/* Recursos Humanos no abre el detalle (lleva importes). */}
-        <div className="flex items-center gap-2">
-        {!soloLectura && (
-          <Link
-            to={`/records/${record.id}`}
-            state={{ backgroundLocation: location }}
-            className="whitespace-nowrap rounded-full border border-line/25 px-3 py-1 text-[12px] font-semibold text-ink-50 transition hover:bg-line/10"
-          >
-            Ver más
-          </Link>
-        )}
-        {!soloLectura && <BotonEliminar record={record} onDeleted={refrescar} />}
-        </div>
-      </span>
-      <span className={`${CELDA} items-center`}>
-        <CeldaBollas record={record} />
-      </span>
+      {/* Con el panel abierto se ven solo km y chofer; vehiculo y bolla quedan para la lista completa. */}
+      {compacto && (
+        <>
+          <span className={CELDA}>
+            {faltan.km ? <FaltaDato>Falta km</FaltaDato> : <span className="truncate text-[12px] text-ink-100">{record.kilometros ? fmtKm(record.kilometros) : "—"}</span>}
+          </span>
+          <span className={CELDA}>
+            <CeldaChofer record={record} editable={!soloLectura} onSaved={refrescar} />
+          </span>
+        </>
+      )}
+      {!compacto && (
+        <>
+          <span className={CELDA}>
+            <CeldaMatricula record={record} />
+          </span>
+          <span className={CELDA}>
+            <CeldaChofer record={record} editable={!soloLectura} onSaved={refrescar} />
+          </span>
+          <span className={`${CELDA} items-center`}>
+            <CeldaBollas record={record} />
+          </span>
+        </>
+      )}
+    </div>
     </div>
   );
 };
@@ -465,6 +529,7 @@ const RecordRow = ({ record }) => {
 // En el celular, tarjetas (sin deslizar a los lados); en pantallas mas anchas, la tabla.
 const ListaServicios = ({ records, onElegirChofer }) => {
   const esCelular = useEsCelular();
+  const { id: seleccionId } = useContext(SeleccionContext);
   const soloLectura = useContext(SoloLecturaContext);
   if (esCelular) {
     return (
@@ -475,10 +540,11 @@ const ListaServicios = ({ records, onElegirChofer }) => {
       </div>
     );
   }
+  const compacto = seleccionId != null;
   return (
     <div className="overflow-x-auto">
-      <CompactRowHeader />
-      <div className="flex min-w-[1220px] flex-col">
+      <CompactRowHeader compacto={compacto} />
+      <div className={`flex flex-col ${compacto ? "min-w-0" : "min-w-[850px]"}`}>
         {records.map((record) => (
           <RecordRow key={record.id} record={record} />
         ))}
@@ -620,12 +686,15 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     next.set("area", key);
     setSearchParams(next, { replace: true });
   };
-  const matchesArea = (r) => areaKey === AREA_ALL || classifyRecord(r) === areaKey;
+  // Boton de estado de la cabecera ("" = todos): se combina con el area.
+  const [estadoSel, setEstadoSel] = useState("");
+  const matchesArea = (r) => (areaKey === AREA_ALL || classifyRecord(r) === areaKey) && (!estadoSel || r.estado === estadoSel);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("en_proceso");
 
   const [showExportModal, setShowExportModal] = useState(false);
   const [showCompactar, setShowCompactar] = useState(false);
+  const [imprimir, setImprimir] = useState(null);
 
   // --- Vista OWNER/ADMIN: navega mes a mes, trae solo un resumen liviano del mes
   // y recien pide los registros completos del dia cuando se despliega ese dia. ---
@@ -888,12 +957,26 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     });
     return stats;
   }, [isPrivileged, summary, records]);
+  // Servicios del mes por estado (del area elegida), para los botones de estado.
+  const estadoCounts = useMemo(() => {
+    const counts = {};
+    (isPrivileged ? summary : records)?.forEach((r) => {
+      if (areaKey === AREA_ALL || classifyRecord(r) === areaKey) counts[r.estado] = (counts[r.estado] ?? 0) + 1;
+    });
+    return counts;
+  }, [isPrivileged, summary, records, areaKey]);
   const totalCount = availableAreas.reduce((n, a) => n + areaStats[a.key].count, 0);
 
   // Fechas elegidas en el calendario: solo se muestran esos dias (todos desplegados).
   const [rango, setRango] = useState(null);
+  // Vista inicial (sin fechas del calendario ni boton de estado): solo lo de hoy, lo que no tiene chofer y lo que esta en suspenso.
+  // El resto se ve al elegir fechas en el calendario, un estado, o al buscar.
+  const vistaInicial = !rango && !estadoSel;
+  const hoyKey = dayKey(new Date());
+  const matchesVista = (r) =>
+    matchesArea(r) && (!vistaInicial || dayKey(r.fechaServicio) === hoyKey || sinChofer(r) || r.estado === "IN_SOSPESO");
   const summaryDays = summary
-    ? groupSummaryByDay(summary.filter(matchesArea)).filter((d) => !rango || (d.key >= rango.desde && d.key <= rango.hasta))
+    ? groupSummaryByDay(summary.filter(matchesVista)).filter((d) => !rango || (d.key >= rango.desde && d.key <= rango.hasta))
     : null;
   // Con filtros activos manda "Resultados de busqueda": ahi tambien rige "Solo sin cobrar" (sin DHL ni AB Service).
   const searchShown = searchResults?.filter(
@@ -910,7 +993,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     if (!isPrivileged || !summary) return;
     const monthKey = `${viewDate.year}-${viewDate.month}`;
     if (autoOpenedRef.current === monthKey) return;
-    const newest = groupSummaryByDay(summary.filter(matchesArea))[0];
+    const newest = groupSummaryByDay(summary.filter(matchesVista))[0];
     if (!newest) return;
     autoOpenedRef.current = monthKey;
     setOpenDays((prev) => new Set(prev).add(newest.key));
@@ -948,13 +1031,13 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     dias.filter((d) => !dayRecords.has(d.key) && !loadingDays.has(d.key)).forEach(fetchDay);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary, rango, areaKey]);
-  const tabs = [{ key: AREA_ALL, label: "Todos" }, ...availableAreas];
+  const tabs = [{ key: AREA_ALL, label: "General" }, ...availableAreas];
   const areaSelect = (
     <select
                 aria-label="Tipo de servicio"
                 value={areaKey}
                 onChange={(e) => selectArea(e.target.value)}
-                className="h-[38px] rounded-full border border-line/25 bg-transparent px-3 text-[13px] font-semibold text-ink-50 outline-none transition hover:bg-line/10 [&>option]:bg-slate-900"
+                className="h-8 max-w-[116px] truncate rounded-full border border-line/25 bg-transparent px-2 text-[12px] font-semibold text-ink-50 outline-none transition hover:bg-line/10 [&>option]:bg-slate-900"
               >
                 {tabs.map((t) => {
                   const count = t.key === AREA_ALL ? totalCount : areaStats[t.key].count;
@@ -983,7 +1066,8 @@ export const RecordsListPage = ({ section: sectionHint }) => {
 
   const totalSinChofer = (summaryDays ?? []).reduce((n, d) => n + (sinChoferPorDia.get(d.key) ?? 0), 0);
   // Al asignar el ultimo, el filtro se apaga solo.
-  const filtrandoSinChofer = esCelular && soloSinChofer && totalSinChofer > 0;
+  // Los botones "Sin chofer / Todos" del movil se ocultaron: la lista siempre muestra todo.
+  const filtrandoSinChofer = false;
 
   const monthText = new Date(Date.UTC(viewDate.year, viewDate.month - 1, 1)).toLocaleDateString("es-ES", {
     month: "long",
@@ -992,11 +1076,27 @@ export const RecordsListPage = ({ section: sectionHint }) => {
   });
   const monthName = monthText.charAt(0).toUpperCase() + monthText.slice(1);
 
+  // Pantalla dividida: la consegna elegida abre su panel de asignacion a la derecha (solo en pantallas anchas).
+  const [seleccionId, setSeleccionId] = useState(null);
+  const alternarSeleccion = useCallback((id) => setSeleccionId((actual) => (actual === id ? null : id)), []);
+  const seleccionValue = useMemo(() => ({ id: seleccionId, alternar: alternarSeleccion }), [seleccionId, alternarSeleccion]);
+  const seleccionada = useMemo(() => {
+    if (seleccionId == null) return null;
+    for (const lista of [searchResults ?? [], records ?? [], ...dayRecords.values()]) {
+      const r = lista.find((x) => x.id === seleccionId);
+      if (r) return r;
+    }
+    return null;
+  }, [seleccionId, searchResults, records, dayRecords]);
+  const panelAbierto = isPrivileged && !esCelular && seleccionada != null;
+
   return (
     <SoloLecturaContext.Provider value={soloLectura}>
     <RefrescarContext.Provider value={refreshRecords}>
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4">
+    <SeleccionContext.Provider value={panelAbierto || seleccionId == null ? seleccionValue : { id: null, alternar: alternarSeleccion }}>
+    <div className="flex flex-col gap-6 transition-[padding] duration-200" style={panelAbierto ? { paddingRight: `calc(${ANCHO_PANEL_DETALLE} - 0.5rem)` } : undefined}>
+      {/* Con el panel abierto la barra de botones sigue ocupando todo el ancho (el panel empieza debajo): no se parte ni se corta. */}
+      <div className="flex flex-col gap-4" style={panelAbierto ? { marginRight: `calc(-1 * (${ANCHO_PANEL_DETALLE} - 0.5rem))` } : undefined}>
         {/* La oficina ve el titulo en el encabezado de la lista; el chofer, aqui. */}
         {!isPrivileged && (
           <div>
@@ -1005,7 +1105,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
           </div>
         )}
         {/* Todo en una sola linea (en pantallas chicas se desplaza hacia el costado). */}
-        <div className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 [&>*]:shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:-mx-1 sm:flex-nowrap sm:overflow-x-auto sm:px-1 sm:pb-1 [&>*]:shrink-0">
           {isPrivileged ? (
             <>
               <TextField
@@ -1016,14 +1116,14 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                 aria-label="Buscar servicio"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-64"
+                className="w-full sm:w-64"
               />
               <RecordFilters parte="boton" open={filtrosAbiertos} onOpenChange={setFiltrosAbiertos} filters={filters} onChange={setFilters} />
               <button type="button" onClick={irAHoy} className="rounded-full border border-line/25 px-4 py-2 text-[13px] font-semibold text-ink-50 transition hover:bg-line/10">
                 Oggi
               </button>
               <CalendarioRango value={rango} onChange={elegirFechas} mesInicial={viewDate} />
-              {areaSelect}
+              <div className="hidden sm:block">{areaSelect}</div>
               {!soloLectura && <SolicitudesButton />}
               {asignando && (
                 <AsignarModal
@@ -1037,15 +1137,6 @@ export const RecordsListPage = ({ section: sectionHint }) => {
               )}
               {!soloLectura && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => setShowCompactar(true)}
-                    aria-label="Compactar"
-                    title="Compactar"
-                    className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-line/25 text-ink-50 transition hover:bg-line/10"
-                  >
-                    <RouteIcon className="h-[18px] w-[18px]" />
-                  </button>
                   <button type="button" onClick={() => setShowExportModal(true)} className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-line/25 px-4 text-[13px] font-semibold text-ink-50 transition hover:bg-line/10">
                     <DownloadIcon className="h-4 w-4" />
                     Exportar
@@ -1106,7 +1197,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
 
       {isPrivileged ? (
         <div>
-          <section className="glass-surface min-w-0 rounded-2xl">
+          <section data-lista-registros className="glass-surface min-w-0 rounded-2xl">
             <header className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
               {searchResults !== null ? (
                 <>
@@ -1136,9 +1227,66 @@ export const RecordsListPage = ({ section: sectionHint }) => {
               ) : (
                 <>
                   <h2 className="text-[15px] font-semibold text-ink-50">
-                    {showUnpaidOnly ? "Sin cobrar" : "Registros de Servicios"}
+                    {showUnpaidOnly ? "Sin cobrar" : "Registros"}
                   </h2>
-                  <span className="text-[12px] text-ink-400">
+                  {isPrivileged && <div className="ml-auto min-w-0 sm:hidden [&>select]:h-8 [&>select]:max-w-[112px] [&>select]:px-2 [&>select]:text-[12px]">{areaSelect}</div>}
+                  {isPrivileged && (
+                    <div className={`order-last -mx-1 flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto px-1 pb-1 sm:gap-1.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 ${panelAbierto ? "sm:order-last sm:w-full sm:flex-nowrap sm:gap-1 [&>button]:!px-2" : "sm:order-none sm:w-auto sm:flex-1"}`} role="group" aria-label="Estado de la consegna">
+                      <button
+                        type="button"
+                        aria-pressed={estadoSel === ""}
+                        aria-label="Todos los estados"
+                        title="Todos"
+                        onClick={() => setEstadoSel("")}
+                        className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-1.5 sm:px-3 sm:py-1 text-[12px] font-semibold transition ${
+                          estadoSel === "" ? "border-accent-500 bg-accent-500 text-slate-950" : "border-line/25 text-ink-100 hover:bg-line/10"
+                        }`}
+                      >
+                        <GridIcon className="h-4 w-4 sm:hidden" />
+                        <span className="hidden sm:inline">Todos</span>
+                        <span className={`ml-1 text-[11px] font-medium sm:ml-1.5 ${estadoSel === "" ? "text-slate-800" : "text-ink-400"}`}>
+                          {Object.values(estadoCounts).reduce((a, b) => a + b, 0)}
+                        </span>
+                      </button>
+                      {ORDEN_BOTONES_ESTADO.map((v) => RECORD_STATUS_OPTIONS.find((x) => x.value === v)).filter(Boolean).map((o) => {
+                        const activo = estadoSel === o.value;
+                        const n = estadoCounts[o.value] ?? 0;
+                        return (
+                          <button
+                            key={o.value}
+                            type="button"
+                            aria-pressed={activo}
+                            aria-label={o.label}
+                            title={o.label}
+                            onClick={() => setEstadoSel(activo ? "" : o.value)}
+                            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-1.5 sm:px-3 sm:py-1 text-[12px] font-semibold transition ${
+                              activo ? "border-accent-500 bg-accent-500 text-slate-950" : "border-line/25 text-ink-100 hover:bg-line/10"
+                            }`}
+                          >
+                            {(() => {
+                              const Icono = ICONO_ESTADO[o.value];
+                              return Icono ? <Icono className="h-4 w-4 sm:hidden" /> : null;
+                            })()}
+                            <span className="hidden sm:inline">{o.label}</span>
+                            <span className={`ml-1 text-[11px] font-medium sm:ml-1.5 ${activo ? "text-slate-800" : "text-ink-400"}`}>{n}</span>
+                          </button>
+                        );
+                      })}
+                      {!soloLectura && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCompactar(true)}
+                          aria-label="Compactar"
+                          title="Compactar"
+                          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line/25 px-2 py-1.5 text-[12px] font-semibold text-ink-100 transition hover:bg-line/10 sm:px-3 sm:py-1"
+                        >
+                          <RouteIcon className="h-4 w-4" />
+                          <span className="hidden sm:inline">Compactar</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <span className="hidden text-[12px] text-ink-400 2xl:inline">
                     {AREAS_BY_KEY[areaKey]?.label ?? "Todas las areas"}
                   </span>
                 </>
@@ -1176,27 +1324,6 @@ export const RecordsListPage = ({ section: sectionHint }) => {
               </div>
             ) : (
               <div className="flex flex-col gap-2.5 border-t border-line/10 p-2 md:p-4">
-                {esCelular && !soloLectura && totalSinChofer > 0 && (
-                  <div className="flex gap-2">
-                    {[
-                      [true, t("cards.withoutDriver", { count: totalSinChofer })],
-                      [false, t("cards.all", { count: summaryDays.reduce((n, d) => n + d.count, 0) })],
-                    ].map(([valor, texto]) => (
-                      <button
-                        key={texto}
-                        type="button"
-                        aria-pressed={filtrandoSinChofer === valor}
-                        onClick={() => setSoloSinChofer(valor)}
-                        className={`rounded-full border px-4 py-2 text-[13px] font-semibold ${
-                          filtrandoSinChofer === valor ? "border-warning-500 bg-warning-500/15 text-warning-500" : "border-line/20 text-ink-200"
-                        }`}
-                      >
-                        {texto}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
                 {summary === null && (
                   <div className="flex justify-center py-8">
                     <Spinner className="h-5 w-5 border-line/20 border-t-line" />
@@ -1215,7 +1342,7 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                   const dayOpen = openDays.has(day.key);
                   const loaded = dayRecords.get(day.key);
                   const dayVisibleRecords = loaded
-                    ?.filter(matchesArea)
+                    ?.filter(matchesVista)
                     .sort(porPendiente);
 
                   return (
@@ -1242,6 +1369,25 @@ export const RecordsListPage = ({ section: sectionHint }) => {
                           )}
                         </span>
                       </DisclosureHeader>
+                      {isPrivileged && (
+                        <div className="flex justify-end px-4 pb-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setImprimir({
+                                titulo: longDayLabel(day.date),
+                                cargar: async () => {
+                                  const [y, m, d] = day.key.split("-").map(Number);
+                                  return (await listRecordsByDayRequest(y, m, d)).filter(matchesArea).sort((a, b) => new Date(a.eta ?? 0) - new Date(b.eta ?? 0));
+                                },
+                              })
+                            }
+                            className="text-[12px] font-medium text-accent-400 hover:text-accent-300"
+                          >
+                            Imprimir el dia
+                          </button>
+                        </div>
+                      )}
 
                       {dayOpen && (
                         <div className="border-t border-line/10 pb-2">
@@ -1287,8 +1433,11 @@ export const RecordsListPage = ({ section: sectionHint }) => {
         />
       )}
       {isPrivileged && !soloLectura && <ExportRecordsModal open={showExportModal} onClose={() => setShowExportModal(false)} />}
+      {imprimir && <ImprimirServicios titulo={imprimir.titulo} cargar={imprimir.cargar} onClose={() => setImprimir(null)} />}
       {isPrivileged && !soloLectura && <CompactarModal open={showCompactar} onClose={() => setShowCompactar(false)} onDone={refreshRecords} />}
+      {panelAbierto && <PanelDetalleServicio id={seleccionada.id} onClose={() => { setSeleccionId(null); refreshRecords(); }} />}
     </div>
+    </SeleccionContext.Provider>
     </RefrescarContext.Provider>
     </SoloLecturaContext.Provider>
   );

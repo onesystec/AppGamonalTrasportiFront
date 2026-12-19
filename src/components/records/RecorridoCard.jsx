@@ -6,6 +6,7 @@ import { getCircuitoMapaRequest } from "../../lib/records.api";
 import { GlassCard } from "../ui/GlassCard";
 import { Spinner } from "../ui/Spinner";
 import { CircuitoMapaModal } from "./CircuitoMapaModal";
+import { MapaCompletoModal } from "./MapaCompletoModal";
 
 // Mismo arreglo vacio que el resto de los mapas: el script de Google Maps se carga una sola vez.
 const GOOGLE_MAPS_LIBRARIES = [];
@@ -19,6 +20,7 @@ export const RecorridoCard = ({ record }) => {
   const [fallo, setFallo] = useState(false);
   const [map, setMap] = useState(null);
   const [completo, setCompleto] = useState(false);
+  const [mapaGrande, setMapaGrande] = useState(false);
 
   useEffect(() => {
     let cancelado = false;
@@ -46,11 +48,18 @@ export const RecorridoCard = ({ record }) => {
     <GlassCard className="!p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink-50">Recorrido</h2>
-        {data?.circuito && (
-          <button type="button" onClick={() => setCompleto(true)} className="text-[12px] font-medium text-accent-400 hover:text-accent-300">
-            Ver km por tramo
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {puntos.length > 0 && (
+            <button type="button" onClick={() => setMapaGrande(true)} className="text-[12px] font-medium text-accent-400 hover:text-accent-300">
+              Ver mapa completo
+            </button>
+          )}
+          {data?.circuito && (
+            <button type="button" onClick={() => setCompleto(true)} className="text-[12px] font-medium text-accent-400 hover:text-accent-300">
+              Ver km por tramo
+            </button>
+          )}
+        </div>
       </div>
 
       <ol className="mt-2 flex flex-col gap-1.5">
@@ -93,6 +102,7 @@ export const RecorridoCard = ({ record }) => {
           Km del servicio: <b className="text-ink-50">{record.kilometros.toLocaleString("es-ES")} km</b>
         </p>
       )}
+      {mapaGrande && <MapaCompletoModal record={record} puntos={puntos} linea={linea} mapaListo={isLoaded && !loadError} onClose={() => setMapaGrande(false)} />}
       {completo && <CircuitoMapaModal recordId={record.id} onClose={() => setCompleto(false)} />}
     </GlassCard>
   );

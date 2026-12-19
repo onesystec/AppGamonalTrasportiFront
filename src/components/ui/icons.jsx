@@ -469,3 +469,58 @@ export const FingerprintIcon = (props) => (
     <path d="M8.6 19.5c.6-1.1 1-2.3 1.2-3.5" />
   </Svg>
 );
+
+// Iconos de estado de servicio (Registros en el movil).
+export const GridIcon = (props) => (
+  <Svg {...props}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+  </Svg>
+);
+
+export const PauseCircleIcon = (props) => (
+  <Svg {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M10 15V9M14 15V9" />
+  </Svg>
+);
+
+export const PackageCheckIcon = (props) => (
+  <Svg {...props}>
+    <path d="m16 16 2 2 4-4" />
+    <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" />
+    <path d="m7.5 4.27 9 5.15M3.29 7 12 12l8.71-5M12 22V12" />
+  </Svg>
+);
+
+export const PackageUpIcon = (props) => (
+  <Svg {...props}>
+    <path d="M19 22v-6M16 19l3-3 3 3" />
+    <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" />
+    <path d="m7.5 4.27 9 5.15M3.29 7 12 12l8.71-5M12 22V12" />
+  </Svg>
+);
+
+export const CalendarClockIcon = (props) => (
+  <Svg {...props}>
+    <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5M16 2v4M8 2v4M3 10h5" />
+    <circle cx="16" cy="16" r="6" />
+    <path d="M17.5 17.5 16 16.3V14" />
+  </Svg>
+);
+
+export const BanIcon = (props) => (
+  <Svg {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m5.6 5.6 12.8 12.8" />
+  </Svg>
+);
+
+export const TrayUpIcon = (props) => (
+  <Svg {...props}>
+    <path d="M12 15V4M8 8l4-4 4 4" />
+    <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+  </Svg>
+);
