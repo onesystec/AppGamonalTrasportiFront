@@ -969,12 +969,18 @@ export const RecordsListPage = ({ section: sectionHint }) => {
 
   // Fechas elegidas en el calendario: solo se muestran esos dias (todos desplegados).
   const [rango, setRango] = useState(null);
-  // Vista inicial (sin fechas del calendario ni boton de estado): solo lo de hoy, lo que no tiene chofer y lo que esta en suspenso.
+  // Vista inicial (sin fechas del calendario ni boton de estado): solo tres dias: el proximo con entregas futuras, hoy y ayer.
   // El resto se ve al elegir fechas en el calendario, un estado, o al buscar.
   const vistaInicial = !rango && !estadoSel;
   const hoyKey = dayKey(new Date());
-  const matchesVista = (r) =>
-    matchesArea(r) && (!vistaInicial || dayKey(r.fechaServicio) === hoyKey || sinChofer(r) || r.estado === "IN_SOSPESO");
+  const ayerKey = dayKey(new Date(Date.now() - 86400000));
+  const proximoKey = summary?.map((r) => dayKey(r.fechaServicio)).filter((k) => k > hoyKey).sort()[0] ?? null;
+  const matchesVista = (r) => {
+    if (!matchesArea(r)) return false;
+    if (!vistaInicial) return true;
+    const k = dayKey(r.fechaServicio);
+    return k === hoyKey || k === ayerKey || k === proximoKey;
+  };
   const summaryDays = summary
     ? groupSummaryByDay(summary.filter(matchesVista)).filter((d) => !rango || (d.key >= rango.desde && d.key <= rango.hasta))
     : null;
