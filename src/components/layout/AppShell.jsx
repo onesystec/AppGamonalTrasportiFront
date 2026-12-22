@@ -532,7 +532,7 @@ const AppShellContent = () => {
               <SidebarNavTab {...CRONOLOGIA_NAV_ITEM} compact={compact} />
               {(isPrivileged || isRrhh) && <SidebarNavTab to="/vehiculos" label="Vehículos" icon={TruckIcon} compact={compact} />}
               {(isPrivileged || isRrhh) && <SidebarNavTab to="/vencimientos" label="Vencimientos" icon={ShieldIcon} compact={compact} />}
-              {user?.cargo === "OWNER" && <SidebarNavTab to="/acceso-clientes" label="Acceso clientes" icon={UsersIcon} compact={compact} />}
+              {isPrivileged && <SidebarNavTab to="/acceso-clientes" label="Acceso clientes" icon={UsersIcon} compact={compact} />}
               {user?.cargo === "OWNER" && <SidebarNavTab to="/app-collegate" label="App collegate" icon={ExternalLinkIcon} compact={compact} />}
               {isPrivileged && <SidebarNavTab to="/mapa" label="Mapa" icon={MapPinIcon} compact={compact} />}
               {isPrivileged && <SidebarNavTab to="/mecanica" label="Mecánica" icon={WrenchIcon} compact={compact} />}
@@ -696,7 +696,7 @@ const AppShellContent = () => {
       <MobileNavDrawer
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
-        items={isPrivileged ? (user?.cargo === "OWNER" ? [...DRAWER_NAV_ITEMS, { to: "/acceso-clientes", label: "Acceso clientes", icon: UsersIcon }, { to: "/app-collegate", label: "App collegate", icon: ExternalLinkIcon }] : DRAWER_NAV_ITEMS) : isRrhh ? [RRHH_NAV_ITEM, FINANCE_NAV_ITEM, CRONOLOGIA_NAV_ITEM] : CHOFER_DRAWER_NAV_ITEMS}
+        items={isPrivileged ? [...DRAWER_NAV_ITEMS, { to: "/acceso-clientes", label: "Acceso clientes", icon: UsersIcon }, ...(user?.cargo === "OWNER" ? [{ to: "/app-collegate", label: "App collegate", icon: ExternalLinkIcon }] : [])] : isRrhh ? [RRHH_NAV_ITEM, FINANCE_NAV_ITEM, CRONOLOGIA_NAV_ITEM] : CHOFER_DRAWER_NAV_ITEMS}
         theme={theme}
         updateDot={<UpdateDot />}
         onToggleTheme={toggleTheme}

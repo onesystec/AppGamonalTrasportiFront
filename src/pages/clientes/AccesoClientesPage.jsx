@@ -17,6 +17,8 @@ import { listClienteUsersRequest } from "../../lib/cliente.api";
 import { listClientsRequest } from "../../lib/clients.api";
 import { CLIENTE_MODULO_CORTO, CLIENTE_MODULOS, CLIENTE_MODULOS_DEFAULT, toggleModulo } from "../../lib/clientes";
 import { createUserRequest, deleteUserRequest, updateUserRequest, uploadUserAvatarRequest } from "../../lib/users.api";
+import { listVehiculosPorClienteRequest } from "../../lib/vehiculosCliente.api";
+import { VehiculosClienteModal } from "./VehiculosClienteModal";
 
 const EMPTY_FORM = { nombre: "", apellido: "", correoElectronico: "", password: "", clienteId: "", clienteAreas: [], clienteModulos: CLIENTE_MODULOS_DEFAULT, serviciosDirectos: false, activo: true };
 
@@ -227,6 +229,24 @@ const ClienteUsuarioForm = ({ initial, clientes, onSaved, onCancel }) => {
   );
 };
 
+// Boton de cada usuario o app: cuantos vehiculos ve y abrir sus casillas.
+const BotonVehiculos = ({ cantidad, onClick }) => (
+  <Button variant="ghost" className="!w-auto px-4 py-2 text-[13px]" onClick={onClick}>
+    Vehículos · {cantidad}
+  </Button>
+);
+
+// Fila de la seccion de vehiculos (apps conectadas y, para Admin/Responsables, usuarios cliente).
+const FilaVehiculos = ({ titulo, detalle, cantidad, onClick, separar }) => (
+  <div className={clsx("flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5", separar && "border-t border-line/10")}>
+    <div className="min-w-0 flex-1 basis-56">
+      <span className="block truncate text-[15px] font-semibold text-ink-50">{titulo}</span>
+      <span className="block truncate text-[13px] text-ink-300">{detalle}</span>
+    </div>
+    <BotonVehiculos cantidad={cantidad} onClick={onClick} />
+  </div>
+);
+
 export const AccesoClientesPage = () => {
   const { user } = useAuth();
   const [users, setUsers] = useState(null);
@@ -236,6 +256,28 @@ export const AccesoClientesPage = () => {
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  // Vehiculos que ve cada cliente: { usuarios, apps, flota }.
+  const [vehiculos, setVehiculos] = useState(null);
+  const [eligiendo, setEligiendo] = useState(null); // { tipo, id, nombre, vehiculos }
+  const esOwner = user?.cargo === "OWNER";
+  const puedeEntrar = esOwner || user?.cargo === "ADMIN";
+
+  const loadVehiculos = useCallback(() => {
+    listVehiculosPorClienteRequest()
+      .then(setVehiculos)
+      .catch((err) => setError(parseApiError(err).message));
+  }, []);
+
+  useEffect(() => {
+    if (puedeEntrar) loadVehiculos();
+  }, [puedeEntrar, loadVehiculos]);
+
+  const vehiculosDe = (id) => vehiculos?.usuarios.find((u) => u.id === id)?.vehiculos ?? [];
+  const elegir = (tipo, id, nombre, marcados) => setEligiendo({ tipo, id, nombre, vehiculos: marcados });
+  const alGuardar = (destino, ids) => {
+    setVehiculos((prev) => ({ ...prev, [destino.tipo]: prev[destino.tipo].map((x) => (x.id === destino.id ? { ...x, vehiculos: ids } : x)) }));
+    setEligiendo(null);
+  };
 
   const load = useCallback(() => {
     Promise.all([listClienteUsersRequest(), listClientsRequest()])
@@ -260,7 +302,7 @@ export const AccesoClientesPage = () => {
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b, "es"));
   }, [users]);
 
-  if (user?.cargo !== "OWNER") return <Navigate to="/" replace />;
+  if (!puedeEntrar) return <Navigate to="/" replace />;
 
   const confirmDelete = async () => {
     setDeleting(true);
@@ -282,10 +324,12 @@ export const AccesoClientesPage = () => {
         <div>
           <h1 className="text-[24px] font-semibold text-ink-50">Acceso de clientes</h1>
           <p className="mt-1 max-w-xl text-[14px] text-ink-300">
-            Usuarios de empresas cliente para seguir sus servicios en camino. Solo ven lo suyo, en solo lectura, y solo lo que marques.
+            {esOwner
+              ? "Usuarios de empresas cliente para seguir sus servicios en camino. Solo ven lo suyo, en solo lectura, y solo lo que marques."
+              : "Elige qué vehículos puede ver cada cliente: de los demás no recibe la matrícula ni la posición."}
           </p>
         </div>
-        {editing === null && (
+        {esOwner && editing === null && (
           <Button className="!w-auto px-5" onClick={() => setEditing("new")}>
             + Nuevo usuario cliente
           </Button>
@@ -308,12 +352,33 @@ export const AccesoClientesPage = () => {
         />
       )}
 
-      {!users && !error && <PageLoader />}
-      {users && users.length === 0 && editing === null && (
+      {(esOwner ? !users : !vehiculos) && !error && <PageLoader />}
+      {!esOwner && vehiculos && (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-400">Usuarios cliente</h2>
+          {vehiculos.usuarios.length === 0 ? (
+            <p className="px-1 py-3 text-[14px] text-ink-400">Todavía no hay usuarios cliente.</p>
+          ) : (
+            <div className="glass-surface rounded-2xl">
+              {vehiculos.usuarios.map((u, index) => (
+                <FilaVehiculos
+                  key={u.id}
+                  separar={index > 0}
+                  titulo={u.nombre}
+                  detalle={`${u.empresa ?? "Por spedizione"}${u.estado === "ACTIVO" ? "" : " · inactivo"}`}
+                  cantidad={u.vehiculos.length}
+                  onClick={() => elegir("usuarios", u.id, u.nombre, u.vehiculos)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {esOwner && users && users.length === 0 && editing === null && (
         <p className="px-1 py-6 text-[14px] text-ink-400">Todavia no hay usuarios cliente. Crea el primero con «Nuevo usuario cliente».</p>
       )}
 
-      {groups.map(([empresa, list]) => (
+      {esOwner && groups.map(([empresa, list]) => (
         <section key={empresa} className="flex flex-col gap-2">
           <h2 className="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-400">
             {empresa} <span className="ml-1 font-normal normal-case">{list.length}</span>
@@ -352,7 +417,8 @@ export const AccesoClientesPage = () => {
                 <span className={clsx("rounded-full px-2.5 py-0.5 text-[12px] font-medium", u.estado === "ACTIVO" ? "bg-success-500/15 text-success-500" : "bg-line/15 text-ink-400")}>
                   {u.estado === "ACTIVO" ? "Activo" : "Inactivo"}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {vehiculos && <BotonVehiculos cantidad={vehiculosDe(u.id).length} onClick={() => elegir("usuarios", u.id, `${u.nombre} ${u.apellido}`, vehiculosDe(u.id))} />}
                   <Button variant="ghost" className="!w-auto px-4 py-2 text-[13px]" onClick={() => setEditing(u)}>
                     Editar
                   </Button>
@@ -365,6 +431,34 @@ export const AccesoClientesPage = () => {
           </div>
         </section>
       ))}
+
+      {vehiculos?.apps.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-400">Apps conectadas</h2>
+          <div className="glass-surface rounded-2xl">
+            {vehiculos.apps.map((a, index) => (
+              <FilaVehiculos
+                key={a.id}
+                separar={index > 0}
+                titulo={a.nombre}
+                detalle="Lo que recibe su app: matrícula y posición"
+                cantidad={a.vehiculos.length}
+                onClick={() => elegir("apps", a.id, a.nombre, a.vehiculos)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {eligiendo && (
+        <VehiculosClienteModal
+          key={`${eligiendo.tipo}-${eligiendo.id}`}
+          destino={eligiendo}
+          flota={vehiculos.flota}
+          onClose={() => setEligiendo(null)}
+          onSaved={alGuardar}
+        />
+      )}
 
       <ConfirmModal
         open={Boolean(toDelete)}
