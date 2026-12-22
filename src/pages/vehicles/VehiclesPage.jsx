@@ -40,7 +40,7 @@ import { computeVehicleDocumentAlerts } from "../../lib/dashboardStats";
 import { getKmRankingRequest } from "../../lib/finanzas.api";
 import { SpeedingAlertsPanel } from "../../components/vehicles/SpeedingAlertsPanel";
 import { getNotificationScopeRequest, vehicleInScope } from "../../lib/notifications.api";
-import { listVehiclesRequest, setMapaVisibilityRequest, syncVehiclesFromVelocityFleetRequest } from "../../lib/vehicles.api";
+import { listVehiclesRequest, setClienteVisibilityRequest, setMapaVisibilityRequest, syncVehiclesFromVelocityFleetRequest } from "../../lib/vehicles.api";
 import { setListSearch, useListSearch } from "../../lib/listSearchStore";
 import { COMBUSTIBLE_VEHICULO_LABELS } from "../../lib/vehiculos";
 
@@ -94,7 +94,7 @@ const VehicleThumb = ({ vehicle, className }) =>
 // Vista de tarjetas (agrupada por centro, como antes)
 // ---------------------------------------------------------------------------
 
-const VehicleCard = ({ vehicle, onToggleMap }) => {
+const VehicleCard = ({ vehicle, onToggleMap, onToggleCliente }) => {
   const location = useLocation();
   return (
     <Link to={`/vehiculos/${vehicle.id}`} state={{ backgroundLocation: location }} className="block">
@@ -118,6 +118,12 @@ const VehicleCard = ({ vehicle, onToggleMap }) => {
             <MapaSwitch vehicle={vehicle} onToggle={onToggleMap} />
           </div>
         )}
+        {onToggleCliente && (
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-ink-400">{vehicle.visibleCliente ? "El cliente lo ve" : "Oculto para el cliente"}</span>
+            <ClienteSwitch vehicle={vehicle} onToggle={onToggleCliente} />
+          </div>
+        )}
       </GlassCard>
     </Link>
   );
@@ -125,14 +131,14 @@ const VehicleCard = ({ vehicle, onToggleMap }) => {
 
 // @container (no breakpoints de viewport): la grilla vive en una columna que no es el
 // ancho completo, asi que las variantes @sm/@md/@xl miran el ancho real disponible.
-const GroupSection = ({ title, members, onToggleMap }) => (
+const GroupSection = ({ title, members, onToggleMap, onToggleCliente }) => (
   <div className="@container flex flex-col gap-3">
     <h2 className="text-[13px] font-medium uppercase tracking-wide text-ink-300">
       {title} <span className="text-ink-500">({members.length})</span>
     </h2>
     <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @xl:grid-cols-3">
       {members.map((vehicle) => (
-        <VehicleCard key={vehicle.id} vehicle={vehicle} onToggleMap={onToggleMap} />
+        <VehicleCard key={vehicle.id} vehicle={vehicle} onToggleMap={onToggleMap} onToggleCliente={onToggleCliente} />
       ))}
     </div>
   </div>
@@ -157,7 +163,20 @@ const MapaSwitch = ({ vehicle, onToggle }) => (
   </div>
 );
 
-const VehicleTable = ({ vehicles, onToggleMap }) => {
+// Interruptor "lo ve el cliente": si esta apagado, ni el portal de cliente ni la app conectada reciben la targa ni la posicion de ese vehiculo.
+const ClienteSwitch = ({ vehicle, onToggle }) => (
+  <div
+    onClick={(e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    }}
+    className="flex justify-center"
+  >
+    <Switch id={`cliente-${vehicle.id}`} checked={Boolean(vehicle.visibleCliente)} onChange={(value) => onToggle([vehicle.id], value)} />
+  </div>
+);
+
+const VehicleTable = ({ vehicles, onToggleMap, onToggleCliente }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const open = (id) => navigate(`/vehiculos/${id}`, { state: { backgroundLocation: location } });
@@ -173,6 +192,7 @@ const VehicleTable = ({ vehicles, onToggleMap }) => {
             <th className="px-2 py-3.5 font-medium">Conductor</th>
             <th className="px-2 py-3.5 text-right font-medium">Km</th>
             {onToggleMap && <th className="px-2 py-3.5 text-center font-medium">En el mapa</th>}
+            {onToggleCliente && <th className="px-2 py-3.5 text-center font-medium">Lo ve el cliente</th>}
             <th className="py-3.5 pl-2 pr-4 font-medium">Estado</th>
           </tr>
         </thead>
@@ -211,6 +231,11 @@ const VehicleTable = ({ vehicles, onToggleMap }) => {
               {onToggleMap && (
                 <td className="px-2 py-3">
                   <MapaSwitch vehicle={vehicle} onToggle={onToggleMap} />
+                </td>
+              )}
+              {onToggleCliente && (
+                <td className="px-2 py-3">
+                  <ClienteSwitch vehicle={vehicle} onToggle={onToggleCliente} />
                 </td>
               )}
               <td className="py-3 pl-2 pr-4">
@@ -533,6 +558,23 @@ export const VehiclesPage = () => {
     }
   };
 
+  // Lo mismo para lo que ven los clientes.
+  const [clienteBusy, setClienteBusy] = useState(false);
+  const setCliente = async (ids, value) => {
+    const idSet = new Set(ids);
+    const previous = vehicles;
+    setVehicles((prev) => prev?.map((v) => (idSet.has(v.id) ? { ...v, visibleCliente: value } : v)));
+    setClienteBusy(true);
+    try {
+      await setClienteVisibilityRequest(ids, value);
+    } catch (err) {
+      setVehicles(previous);
+      setError(parseApiError(err).message);
+    } finally {
+      setClienteBusy(false);
+    }
+  };
+
   const changeView = (next) => {
     setView(next);
     try {
@@ -775,6 +817,36 @@ export const VehiclesPage = () => {
               </div>
             )}
 
+            {isPrivileged && (
+              <div className="glass-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-ink-50">Vehículos que ve el cliente</p>
+                  <p className="text-[12px] text-ink-400">
+                    {vehicles.filter((v) => v.visibleCliente).length} de {total} visibles · de los ocultos, el cliente no ve la matrícula ni la posición
+                    {hasFilters ? ` · los botones aplican a los ${filtered.length} de esta lista` : ""}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="ghost"
+                    className="!w-auto px-4 py-2 text-[13px]"
+                    disabled={clienteBusy || filtered.length === 0}
+                    onClick={() => setCliente(filtered.map((v) => v.id), true)}
+                  >
+                    Mostrar todos
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="!w-auto px-4 py-2 text-[13px]"
+                    disabled={clienteBusy || filtered.length === 0}
+                    onClick={() => setCliente(filtered.map((v) => v.id), false)}
+                  >
+                    Ocultar todos
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[13px] text-ink-400">
                 {hasFilters ? `${filtered.length} de ${total} vehículos coinciden` : `${total} vehículos en la flota`}
@@ -787,11 +859,11 @@ export const VehiclesPage = () => {
                 Ningún vehículo coincide con los filtros.
               </GlassCard>
             ) : view === "tabla" ? (
-              <VehicleTable vehicles={pageItems} onToggleMap={isPrivileged ? setMapa : undefined} />
+              <VehicleTable vehicles={pageItems} onToggleMap={isPrivileged ? setMapa : undefined} onToggleCliente={isPrivileged ? setCliente : undefined} />
             ) : (
               <div className="flex flex-col gap-7">
                 {groups.map((g) => (
-                  <GroupSection key={g.title} title={g.title} members={g.members} onToggleMap={isPrivileged ? setMapa : undefined} />
+                  <GroupSection key={g.title} title={g.title} members={g.members} onToggleMap={isPrivileged ? setMapa : undefined} onToggleCliente={isPrivileged ? setCliente : undefined} />
                 ))}
               </div>
             )}

@@ -71,6 +71,10 @@ export const updateVehicleRequest = (id, formData) =>
   api.patch(`/vehiculos/${id}`, formData).then((res) => res.data.data.vehicle);
 
 // Mostrar u ocultar en el Mapa uno o varios vehiculos a la vez (Admin y Responsables).
+// Que vehiculos ven los clientes (su portal y la app conectada): targa y posicion.
+export const setClienteVisibilityRequest = (ids, visibleCliente) =>
+  api.post("/vehiculos/cliente-visibilidad", { ids, visibleCliente }).then((res) => res.data.data);
+
 export const setMapaVisibilityRequest = (ids, mostrarEnMapa) =>
   api.post("/vehiculos/mapa-visibilidad", { ids, mostrarEnMapa }).then((res) => res.data.data);
 
