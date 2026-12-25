@@ -8,6 +8,7 @@ import { FaltaDato } from "./FaltaDato";
 import { FaltantesChips, hasFaltantes } from "./FaltantesPanel";
 import { ViajeChip } from "./ViajeChip";
 import { StatusBadge } from "../ui/StatusBadge";
+import { horaSalidaGiro } from "../../lib/giro";
 import { useT } from "../../i18n";
 import { salidaPorDefectoLabel, TERMINADOS_STATUSES } from "../../lib/constants";
 import { datosFaltantes } from "../../lib/datosFaltantes";
@@ -33,6 +34,7 @@ export const TarjetaServicio = ({ record, soloLectura, bollas, onElegirChofer })
   // Un servicio entregado o anulado ya no se reasigna desde la lista.
   const editable = !soloLectura && !terminado;
   const retiro = record.salida?.direccion || salidaPorDefectoLabel(record.spedizzione, record.extrasPiazzaZona);
+  const horaSalida = horaSalidaGiro(record);
   const datos = [
     !faltan.cliente && record.client?.nombre,
     record.kilometros ? `${Math.round(record.kilometros)} km` : null,
@@ -62,7 +64,8 @@ export const TarjetaServicio = ({ record, soloLectura, bollas, onElegirChofer })
       {!terminado && record.eta && !faltan.eta && <span className={clsx("mt-1 block text-[12px]", vencido ? "text-danger-500" : "text-ink-400")}>{formatTimeRemaining(record.eta)}</span>}
       <span className="mt-2 line-clamp-2 text-[16px] font-semibold text-ink-50">{record.destinazione || t("cards.noDestination")}</span>
       <span className="mt-0.5 line-clamp-2 text-[13px] text-ink-300">
-        {t("cards.pickup")}: {retiro}
+        {horaSalida ? `${t("cards.pickup")} ${horaSalida} · ` : `${t("cards.pickup")}: `}
+        {retiro}
       </span>
       {datos.length > 0 && <span className="mt-1 block truncate text-[12px] text-ink-400">{datos.join(" · ")}</span>}
       <span className="mt-1.5 flex flex-wrap items-center gap-1 empty:hidden">

@@ -3,6 +3,7 @@ import { ImprimirServicios } from "../../components/records/ImprimirServicios";
 import { useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { EmbebidoContext } from "../../context/EmbebidoContext";
 import { useEsCelular } from "../../hooks/useEsCelular";
+import { horaSalidaGiro } from "../../lib/giro";
 import { EsperaServicio } from "../../components/records/EsperaServicio";
 import { FaltantesCard } from "../../components/records/FaltantesPanel";
 import { SubirDocumentosServicio } from "../../components/records/SubirDocumentosServicio";
@@ -571,6 +572,12 @@ const toFormState = (record) => ({
   pagoRecibido: record.pagoRecibido ?? "",
   clienteConfirmado: record.clienteConfirmado ?? false,
 });
+
+// En un giro el titulo de la salida dice a que hora hay que estar alli (la ETA es la de la ultima parada). null en los demas.
+const etiquetaSalida = (record) => {
+  const hora = horaSalidaGiro(record);
+  return hora ? `Salida · ritiro ore ${hora}` : null;
+};
 
 // Cambios de verdad respecto de lo guardado: escribir algo y dejarlo como estaba no cuenta (un 68 guardado es igual a un "68" escrito).
 const comoTexto = (_, valor) => (typeof valor === "number" ? String(valor) : valor);
@@ -1448,7 +1455,7 @@ const RecordSummaryView = ({
           value={record.fechaRetiro ? formatRomeDateTime(record.fechaRetiro) : "Sin cargar"}
         />
         <InfoRow label="ETA" value={formatRomeDateTime(record.eta)} />
-        {record.salida?.direccion && <InfoRow label="Salida" value={record.salida.direccion} />}
+        {record.salida?.direccion && <InfoRow label={etiquetaSalida(record) ?? "Salida"} value={record.salida.direccion} />}
         {(record.pasaPorBrennero || record.pasaPorFrejus) && (
           <InfoRow label="Ruta" value={[record.pasaPorBrennero && "Pasa por Brennero", record.pasaPorFrejus && "Pasa por Frejus"].filter(Boolean).join(" y ")} />
         )}
@@ -2034,7 +2041,7 @@ const RecordEditForm = ({
               onPasaPorFrejusChange={(value) => setField("pasaPorFrejus", value)}
               sugerencias={destinoSugerencias(record.spedizzione, record.extrasPiazzaZona)}
               salidaSugerencias={SALIDA_SUGERENCIAS}
-              salidaLabel={record.spedizzione === "EXTRAS_STEFANIA" ? "Salida (lugar de espera inicial)" : undefined}
+              salidaLabel={etiquetaSalida(record) ?? (record.spedizzione === "EXTRAS_STEFANIA" ? "Salida (lugar de espera inicial)" : undefined)}
               salidaPorDefecto={salidaPorDefectoLabel(record.spedizzione, record.extrasPiazzaZona)}
               disabled={saving}
             />

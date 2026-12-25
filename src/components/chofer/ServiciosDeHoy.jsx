@@ -3,6 +3,7 @@ import { formatDateTime } from "../../lib/format";
 import clsx from "clsx";
 import { esDeHoy, porAceptar, vaAtrasado } from "../../lib/pendientes";
 import { classifyRecord } from "../../lib/recordAreas";
+import { horaSalidaGiro } from "../../lib/giro";
 import { AreaBadge } from "../records/AreaBadge";
 import { BotonAceptar, useVehiculoActual } from "../records/AceptacionChoferCard";
 import { Alert } from "../ui/Alert";
@@ -35,6 +36,11 @@ const Datos = ({ record }) => (
     </span>
     <AplicativoDhl record={record} className="mt-1.5" />
     <span className="mt-1 block truncate text-[13px] text-ink-100">{record.destinazione}</span>
+    {horaSalidaGiro(record) && (
+      <span className="block text-[13px] font-semibold text-ink-50">
+        Retiro {horaSalidaGiro(record)} · {record.salida?.direccion}
+      </span>
+    )}
     <span className="block text-[12px] text-ink-400">
       Entrega: {formatDateTime(record.eta)}
       {record.kilometros != null ? ` · ${Math.round(record.kilometros)} km` : ""}

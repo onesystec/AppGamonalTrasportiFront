@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { horaSalidaGiro } from "../../lib/giro";
 import { createPortal } from "react-dom";
 import { parseApiError } from "../../lib/api";
 import { getContextoVehiculoRequest } from "../../lib/cronologiaVehicular.api";
@@ -116,6 +117,11 @@ export const AceptacionChoferCard = ({ record, onChanged }) => {
       <p className="text-sm text-ink-200">
         {record.destinazione} · ETA {formatDateTime(record.eta)}
       </p>
+      {horaSalidaGiro(record) && (
+        <p className="text-sm font-semibold text-ink-50">
+          Retiro {horaSalidaGiro(record)} · {record.salida?.direccion}
+        </p>
+      )}
       <AplicativoDhl record={record} />
       <BotonAceptar record={record} actual={actual} onChanged={onChanged} />
     </GlassCard>

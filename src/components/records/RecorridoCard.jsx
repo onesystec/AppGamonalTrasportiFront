@@ -2,6 +2,7 @@ import { GoogleMap, Marker, Polyline, useJsApiLoader } from "@react-google-maps/
 import { useEffect, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 import { HIDE_POI_STYLES, NIGHT_MODE_STYLES } from "../../lib/mapStyles";
+import { horaSalidaGiro } from "../../lib/giro";
 import { getCircuitoMapaRequest } from "../../lib/records.api";
 import { GlassCard } from "../ui/GlassCard";
 import { Spinner } from "../ui/Spinner";
@@ -37,6 +38,10 @@ export const RecorridoCard = ({ record }) => {
   // Sin circuito calculable se listan al menos las direcciones del servicio.
   const nombres = puntos.length ? puntos.map((p) => p.nombre) : [record.salida?.direccion, ...(record.stops?.map((s) => s.direccion) ?? [record.destinazione])].filter(Boolean);
 
+  // La hora de salida de un giro va junto al primer punto que es la salida (no en la vuelta al mismo lugar).
+  const horaSalida = horaSalidaGiro(record);
+  const iSalida = horaSalida ? nombres.indexOf(record.salida?.direccion) : -1;
+
   useEffect(() => {
     if (!map || !data?.puntos?.length || !window.google) return;
     const bounds = new window.google.maps.LatLngBounds();
@@ -69,6 +74,7 @@ export const RecorridoCard = ({ record }) => {
             <span className="min-w-0 truncate" title={nombre}>
               {nombre}
             </span>
+            {i === iSalida && <span className="shrink-0 font-semibold">· {horaSalida}</span>}
           </li>
         ))}
       </ol>
