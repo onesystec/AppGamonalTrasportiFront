@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "../../i18n/index.jsx";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/TextField";
@@ -54,6 +54,43 @@ const BotonParada = ({ icono, label, className = "", ...props }) => (
   </button>
 );
 
+// Confirmacion chica junto a la "X" (en el celular se toca sin querer). Tocar fuera o Escape la cierra.
+const ConfirmarEliminar = ({ n, onSi, onNo }) => {
+  const t = useT();
+  const ref = useRef(null);
+  useEffect(() => {
+    const fuera = (e) => !ref.current?.contains(e.target) && onNo();
+    document.addEventListener("pointerdown", fuera);
+    return () => document.removeEventListener("pointerdown", fuera);
+  }, [onNo]);
+
+  return (
+    <div
+      ref={ref}
+      role="alertdialog"
+      aria-label={t("paradas.confirmar", { n })}
+      // Escape cierra solo esta confirmacion, no el panel del servicio.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onNo();
+      }}
+      className="absolute right-0 top-full z-30 w-56 rounded-2xl border border-line/15 bg-popover p-3 shadow-2xl"
+    >
+      <p className="text-[13px] font-medium text-ink-50">{t("paradas.confirmar", { n })}</p>
+      <div className="mt-2 flex justify-end gap-1">
+        <button type="button" autoFocus onClick={onNo} className="h-9 rounded-full px-3 text-[13px] font-medium text-ink-300 hover:bg-line/10 hover:text-ink-50">
+          {t("paradas.cancelar")}
+        </button>
+        <button type="button" onClick={onSi} className="h-9 rounded-full bg-danger-500 px-4 text-[13px] font-semibold text-white hover:opacity-90">
+          {t("paradas.si")}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 // Lista ordenada de paradas de un servicio. Arranca en el punto de salida (campo "Salida", ver
 // SalidaField: texto libre con sugerencias; si no se pasa "salida" se muestra el deposito fijo solo como
 // referencia). Cada parada tiene una
@@ -65,6 +102,9 @@ export const StopListEditor = ({ stops, onChange, error, disabled, salida, onSal
   // que se pidan con "Mostrar" (o que ya tengan algo escrito).
   const varias = stops.length > 1;
   const [verExtras, setVerExtras] = useState(false);
+  // Parada cuya eliminacion se esta confirmando (su posicion), o null.
+  const [porEliminar, setPorEliminar] = useState(null);
+  const cerrarConfirmacion = useCallback(() => setPorEliminar(null), []);
   const updateStop = (index, field, value) => {
     const next = [...stops];
     next[index] = { ...next[index], [field]: value };
@@ -160,7 +200,19 @@ export const StopListEditor = ({ stops, onChange, error, disabled, salida, onSal
                     <div className="flex items-center">
                       <BotonParada icono="subir" label={t("paradas.subir", { n: index + 1 })} disabled={disabled || index === 0} onClick={() => moveStop(index, -1)} />
                       <BotonParada icono="bajar" label={t("paradas.bajar", { n: index + 1 })} disabled={disabled || index === stops.length - 1} onClick={() => moveStop(index, 1)} />
-                      <BotonParada icono="eliminar" label={t("paradas.eliminar", { n: index + 1 })} className="ml-2 hover:!text-danger-500" disabled={disabled} onClick={() => removeStop(index)} />
+                      <div className="relative ml-2">
+                        <BotonParada icono="eliminar" label={t("paradas.eliminar", { n: index + 1 })} className="hover:!text-danger-500" disabled={disabled} onClick={() => setPorEliminar(index)} />
+                        {porEliminar === index && (
+                          <ConfirmarEliminar
+                            n={index + 1}
+                            onNo={cerrarConfirmacion}
+                            onSi={() => {
+                              cerrarConfirmacion();
+                              removeStop(index);
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}

@@ -329,5 +329,8 @@ export const it = {
   "paradas.opcionales": "Magazzino e Destinazione sono facoltativi.",
   "paradas.mostrar": "Mostra",
   "paradas.ocultar": "Nascondi",
+  "paradas.confirmar": "Eliminare la tappa {n}?",
+  "paradas.cancelar": "Annulla",
+  "paradas.si": "Elimina",
   // @@END
 };
