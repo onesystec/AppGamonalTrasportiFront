@@ -321,5 +321,13 @@ export const it = {
   "cards.loading": "Caricamento…",
   "cards.saving": "Salvataggio…",
   "cards.close": "Chiudi",
+  "paradas.parada": "Tappa {n}",
+  "paradas.ocultos": "Magazzino e Destinazione nascosti: non servono.",
+  "paradas.subir": "Sposta su la tappa {n}",
+  "paradas.bajar": "Sposta giù la tappa {n}",
+  "paradas.eliminar": "Elimina la tappa {n}",
+  "paradas.opcionales": "Magazzino e Destinazione sono facoltativi.",
+  "paradas.mostrar": "Mostra",
+  "paradas.ocultar": "Nascondi",
   // @@END
 };

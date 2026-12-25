@@ -322,5 +322,13 @@ export const es = {
   "cards.loading": "Cargando…",
   "cards.saving": "Guardando…",
   "cards.close": "Cerrar",
+  "paradas.parada": "Parada {n}",
+  "paradas.ocultos": "Magazzino y Destinacion ocultos: no hacen falta.",
+  "paradas.subir": "Subir la parada {n}",
+  "paradas.bajar": "Bajar la parada {n}",
+  "paradas.eliminar": "Eliminar la parada {n}",
+  "paradas.opcionales": "Magazzino y Destinacion son opcionales.",
+  "paradas.mostrar": "Mostrar",
+  "paradas.ocultar": "Ocultar",
   // @@END
 };
