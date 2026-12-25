@@ -1,6 +1,6 @@
 import { FotosServicio } from "../../components/records/FotosServicio";
 import { ImprimirServicios } from "../../components/records/ImprimirServicios";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { EmbebidoContext } from "../../context/EmbebidoContext";
 import { useEsCelular } from "../../hooks/useEsCelular";
 import { EsperaServicio } from "../../components/records/EsperaServicio";
@@ -572,6 +572,10 @@ const toFormState = (record) => ({
   clienteConfirmado: record.clienteConfirmado ?? false,
 });
 
+// Cambios de verdad respecto de lo guardado: escribir algo y dejarlo como estaba no cuenta (un 68 guardado es igual a un "68" escrito).
+const comoTexto = (_, valor) => (typeof valor === "number" ? String(valor) : valor);
+const hayCambiosEnFormulario = (form, record) => JSON.stringify(form, comoTexto) !== JSON.stringify(toFormState(record), comoTexto);
+
 // A que lista volver segun el tipo de servicio (tambien usado tras eliminar uno).
 const backToSection = (record) =>
   record.spedizzione === "DHL" || record.spedizzione === "AB_SERVICE"
@@ -713,6 +717,8 @@ export const RecordDetailPage = ({ idFijo }) => {
   const esCelular = useEsCelular();
   const vistaCorta = panelDividido || (esCelular && isPrivileged);
   const [vista, setVista] = useState("servicio");
+  // Une los botones de guardar de la cabecera con el formulario.
+  const formId = useId();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -787,7 +793,7 @@ export const RecordDetailPage = ({ idFijo }) => {
     }
     const fondo = location.state?.backgroundLocation;
     if (!fueCelular.current || panelDividido || !isPrivileged || !record || !form || !fondo?.pathname.startsWith("/records")) return;
-    if (JSON.stringify(form) !== JSON.stringify(toFormState(record)) || document.querySelector("[data-sin-guardar]")) return;
+    if (hayCambiosEnFormulario(form, record) || document.querySelector("[data-sin-guardar]")) return;
     navigate(`${fondo.pathname}${fondo.search}`, { replace: true, state: { ...fondo.state, abrirServicio: record.id } });
   }, [esCelular, panelDividido, isPrivileged, record, form, location.state, navigate]);
 
@@ -1103,12 +1109,14 @@ export const RecordDetailPage = ({ idFijo }) => {
     : [];
 
   const backTo = fallbackCloseTo;
+  // La oficina ve "Guardar" y "Cancelar" solo cuando hay algo que guardar.
+  const cambios = isPrivileged && hayCambiosEnFormulario(form, record);
 
   return (
     <PanelServicio
       closeTo={backTo}
       // Lo escrito en el formulario, o en un peaje, carburante o espera a medias (data-sin-guardar): se pregunta antes de salir.
-      hayCambios={() => JSON.stringify(form) !== JSON.stringify(toFormState(record)) || Boolean(document.querySelector("[data-sin-guardar]"))}
+      hayCambios={() => hayCambiosEnFormulario(form, record) || Boolean(document.querySelector("[data-sin-guardar]"))}
       izquierda={
         isPrivileged ? (
           <>
@@ -1129,8 +1137,8 @@ export const RecordDetailPage = ({ idFijo }) => {
 
       {isPrivileged && (
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[24px] font-semibold text-ink-50">Servicio {record.shipment || record.codigo}</h1>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+            <h1 className="mr-1 text-[24px] font-semibold text-ink-50">Servicio {record.shipment || record.codigo}</h1>
             <StatusBadge status={record.estado} />
             {record.origenApp && <span className="rounded-full bg-accent-500/15 px-2.5 py-0.5 text-[12px] font-medium text-accent-300">Da {record.origenApp}</span>}
             <button
@@ -1152,6 +1160,18 @@ export const RecordDetailPage = ({ idFijo }) => {
             >
               <TrashIcon className="h-[17px] w-[17px]" />
             </button>
+            {cambios && (vistaCorta || vista === "servicio") && (
+              <div className="ml-auto flex gap-1">
+                <Button type="submit" form={formId} loading={saving || anularSaving} className="!h-9 !w-auto !px-3 !py-0 !text-[13px]">
+                  Guardar
+                </Button>
+                {/* En el celular, "Cancelar" es una X para que todo entre en la misma linea y el formulario no se mueva al escribir. */}
+                <Button variant="ghost" aria-label="Cancelar" onClick={handleCancelEdit} disabled={saving} className="!h-9 !w-9 !px-0 !py-0 !text-[13px] sm:!w-auto sm:!px-3">
+                  <span className="sm:hidden">✕</span>
+                  <span className="hidden sm:inline">Cancelar</span>
+                </Button>
+              </div>
+            )}
           </div>
           <p className="mt-1 text-[13px] text-ink-300">
             {record.client?.nombre ?? "Sin cliente"} · {record.destinazione} · creado el {formatRomeDateTime(record.createdAt)}
@@ -1206,6 +1226,8 @@ export const RecordDetailPage = ({ idFijo }) => {
           handleCheckboxChange={handleCheckboxChange}
           onSubmit={handleSave}
           onCancel={handleCancelEdit}
+          formId={formId}
+          sinCambios={isPrivileged && !cambios}
         />
       ) : (
         <RecordSummaryView
@@ -1688,6 +1710,8 @@ const RecordEditForm = ({
   handleCheckboxChange,
   onSubmit,
   onCancel,
+  formId,
+  sinCambios,
 }) => {
   const isDhlAb = record.spedizzione === "DHL" || record.spedizzione === "AB_SERVICE";
   // Al escribir o pegar la descripcion se detecta AORTIC, el Shipment y el Order (solo se rellenan los campos vacios o los que puso esta
@@ -1746,7 +1770,7 @@ const RecordEditForm = ({
           : "Modifica cualquier dato del servicio, incluidos los planificados y economicos."}
       </p>
 
-      <form className="mt-6 flex flex-col gap-5" onSubmit={onSubmit}>
+      <form id={formId} className="mt-6 flex flex-col gap-5" onSubmit={onSubmit}>
         {saveSuccess && <Alert variant="success">Cambios guardados correctamente.</Alert>}
         <Alert>{saveError}</Alert>
 
@@ -2149,20 +2173,22 @@ const RecordEditForm = ({
 
         {!isChofer && <FotosServicio recordId={record.id} />}
 
-        <div className={`flex flex-wrap gap-3 ${enPanel ? "[&>button]:!w-auto [&>button]:!px-5" : ""}`}>
-          <Button type="submit" loading={saving || anularSaving} className="sm:w-auto sm:px-8">
-            Guardar cambios
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onCancel}
-            disabled={saving}
-            className="sm:w-auto sm:px-8"
-          >
-            Cancelar
-          </Button>
-        </div>
+        {!sinCambios && (
+          <div className={`flex flex-wrap gap-3 ${enPanel ? "[&>button]:!w-auto [&>button]:!px-5" : ""}`}>
+            <Button type="submit" loading={saving || anularSaving} className="sm:w-auto sm:px-8">
+              Guardar cambios
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onCancel}
+              disabled={saving}
+              className="sm:w-auto sm:px-8"
+            >
+              Cancelar
+            </Button>
+          </div>
+        )}
       </form>
     </GlassCard>
   );
