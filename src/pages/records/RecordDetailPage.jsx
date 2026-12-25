@@ -724,6 +724,8 @@ export const RecordDetailPage = ({ idFijo }) => {
   const esCelular = useEsCelular();
   const vistaCorta = panelDividido || (esCelular && isPrivileged);
   const [vista, setVista] = useState("servicio");
+  // Km de la ruta que dibuja el mapa del recorrido: { id, km }.
+  const [kmRecorrido, setKmRecorrido] = useState(null);
   // Une los botones de guardar de la cabecera con el formulario.
   const formId = useId();
   const [saving, setSaving] = useState(false);
@@ -1128,7 +1130,7 @@ export const RecordDetailPage = ({ idFijo }) => {
         isPrivileged ? (
           <>
             <TextoOrigen texto={record.descripcion} />
-            <RecorridoCard record={record} />
+            <RecorridoCard record={record} onKm={setKmRecorrido} />
             <HistorialMatriculas historial={record.vehiculoHistorial} />
           </>
         ) : null
@@ -1235,6 +1237,7 @@ export const RecordDetailPage = ({ idFijo }) => {
           onCancel={handleCancelEdit}
           formId={formId}
           sinCambios={isPrivileged && !cambios}
+          kmRecorrido={kmRecorrido?.id === record.id ? kmRecorrido.km : null}
         />
       ) : (
         <RecordSummaryView
@@ -1719,6 +1722,7 @@ const RecordEditForm = ({
   onCancel,
   formId,
   sinCambios,
+  kmRecorrido,
 }) => {
   const isDhlAb = record.spedizzione === "DHL" || record.spedizzione === "AB_SERVICE";
   // Al escribir o pegar la descripcion se detecta AORTIC, el Shipment y el Order (solo se rellenan los campos vacios o los que puso esta
@@ -1758,7 +1762,8 @@ const RecordEditForm = ({
   // DHL y AB Service: el cliente marca solo los km de IDA (salida + paradas), asi que se compara con la ruta de ida. Extras Piazza: el circuito se cierra
   // (el chofer vuelve a su lugar de espera), asi que se compara con el circuito completo, ida y vuelta.
   const kmSoloIda = record.spedizzione === "DHL" || record.spedizzione === "AB_SERVICE";
-  const kmMapa = Number(kmSoloIda ? record.ruta?.distanciaKm : (record.circuito?.km ?? record.ruta?.distanciaKm));
+  const kmMapa = Number(kmSoloIda ? record.ruta?.distanciaKm : (kmRecorrido ?? record.circuito?.km ?? record.ruta?.distanciaKm));
+  const kmSugerido = kmMapa > 0 ? kmMapa.toFixed(1).replace(/\.0$/, "") : null;
   const kmEscrito = Number(form.kilometros);
   const kmDeMasEnMapa = enPanel && kmEscrito > 0 && Number.isFinite(kmMapa) && kmMapa - kmEscrito > 0.5;
   const basico = enPanel && !isChofer && record.estado === "IN_SOSPESO" && !verTodo;
@@ -2013,10 +2018,24 @@ const RecordEditForm = ({
                 <div className={kmDeMasEnMapa ? "[&_input]:!border-danger-500" : undefined}>
                   {kmDeMasEnMapa && (
                     <p className="mb-1 text-[12px] font-medium leading-snug text-danger-500">
-                      El mapa marca {kmMapa.toFixed(1).replace(/\.0$/, "")} km {kmSoloIda ? "de ida" : "con la vuelta"}, {(kmMapa - kmEscrito).toFixed(1).replace(/\.0$/, "")} km mas de lo escrito.
+                      El mapa marca {kmSugerido} km {kmSoloIda ? "de ida" : "con la vuelta"}, {(kmMapa - kmEscrito).toFixed(1).replace(/\.0$/, "")} km mas de lo escrito.
                     </p>
                   )}
-                  <TextField id="kilometros" label={kmSoloIda ? "Km (solo ida)" : "Km (ida y vuelta)"} type="number" step="0.1" min="0" value={form.kilometros} onChange={handleChange("kilometros")} />
+                  <TextField
+                    id="kilometros"
+                    label={
+                      kmSugerido ? (
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                          <span>{kmSoloIda ? "Km (solo ida)" : "Km"}</span>
+                          <span className="text-accent-400">Km sugeridos = {kmSugerido}</span>
+                        </span>
+                      ) : kmSoloIda ? (
+                        "Km (solo ida)"
+                      ) : (
+                        "Km (ida y vuelta)"
+                      )
+                    }
+                    type="number" step="0.1" min="0" value={form.kilometros} onChange={handleChange("kilometros")} />
                 </div>
               )}
             </div>

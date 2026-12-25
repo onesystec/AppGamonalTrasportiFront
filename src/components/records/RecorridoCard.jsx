@@ -15,7 +15,8 @@ const GOOGLE_MAPS_LIBRARIES = [];
 const letra = (i) => String.fromCharCode(65 + i);
 
 // El recorrido del servicio al lado del formulario: los puntos en orden, el mapa con la ruta y los km.
-export const RecorridoCard = ({ record }) => {
+// onKm: avisa los km de la ruta dibujada (ida y vuelta), que el formulario sugiere al escribir los del servicio.
+export const RecorridoCard = ({ record, onKm }) => {
   const { theme } = useTheme();
   const { isLoaded, loadError } = useJsApiLoader({ googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY, libraries: GOOGLE_MAPS_LIBRARIES });
   const [data, setData] = useState(null);
@@ -29,12 +30,12 @@ export const RecorridoCard = ({ record }) => {
   useEffect(() => {
     let cancelado = false;
     getCircuitoMapaRequest(record.id)
-      .then((d) => !cancelado && (setData(d), setElegido(null), setFallo(false)))
+      .then((d) => !cancelado && (setData(d), setElegido(null), setFallo(false), onKm?.({ id: record.id, km: d?.km ?? null })))
       .catch(() => !cancelado && setFallo(true));
     return () => {
       cancelado = true;
     };
-  }, [record.id, record.updatedAt]);
+  }, [record.id, record.updatedAt, onKm]);
 
   const puntos = useMemo(() => data?.puntos ?? [], [data]);
   const linea = (data?.rutas?.length ? data.rutas.flatMap((r) => r.geometria?.coordinates ?? []) : (data?.geometria?.coordinates ?? [])).map(([lng, lat]) => ({ lat, lng }));
