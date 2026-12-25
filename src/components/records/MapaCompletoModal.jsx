@@ -1,14 +1,15 @@
-import { GoogleMap, Marker, Polyline } from "@react-google-maps/api";
+import { GoogleMap, Marker, PolylineF } from "@react-google-maps/api";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { HIDE_POI_STYLES, NIGHT_MODE_STYLES } from "../../lib/mapStyles";
 import { CloseIcon } from "../ui/icons";
+import { opcionesLinea, opcionesTramo, useEncuadre } from "./tramoMapa";
 
 const letra = (i) => String.fromCharCode(65 + i);
 
 // El mapa del recorrido en grande. Se cierra con la X, tocando fuera o con Escape.
-export const MapaCompletoModal = ({ record, puntos, linea, mapaListo, onClose }) => {
+export const MapaCompletoModal = ({ record, puntos, linea, tramo, mapaListo, onClose }) => {
   const { theme } = useTheme();
   const [map, setMap] = useState(null);
   useEffect(() => {
@@ -21,12 +22,7 @@ export const MapaCompletoModal = ({ record, puntos, linea, mapaListo, onClose })
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onClose]);
 
-  useEffect(() => {
-    if (!map || !puntos.length || !window.google) return;
-    const bounds = new window.google.maps.LatLngBounds();
-    puntos.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
-    map.fitBounds(bounds, 60);
-  }, [map, puntos]);
+  useEncuadre(map, puntos, tramo, 60);
 
   return createPortal(
     <>
@@ -52,9 +48,10 @@ export const MapaCompletoModal = ({ record, puntos, linea, mapaListo, onClose })
                 onUnmount={() => setMap(null)}
                 options={{ zoomControl: true, fullscreenControl: false, streetViewControl: false, mapTypeControl: false, clickableIcons: false, gestureHandling: "greedy", styles: theme === "dark" ? [...NIGHT_MODE_STYLES, ...HIDE_POI_STYLES] : HIDE_POI_STYLES }}
               >
-                {linea.length > 1 && <Polyline path={linea} options={{ strokeColor: "#2f8dff", strokeWeight: 5, strokeOpacity: 0.9 }} />}
+                {linea.length > 1 && <PolylineF path={linea} options={opcionesLinea(5, Boolean(tramo))} />}
+                {tramo && <PolylineF key={tramo.hasta} path={tramo.camino} options={opcionesTramo(5)} />}
                 {puntos.map((p, i) => (
-                  <Marker key={`${p.nombre}-${i}`} position={{ lat: p.lat, lng: p.lng }} title={p.nombre} label={{ text: letra(i), color: "#fff", fontSize: "12px", fontWeight: "700" }} />
+                  <Marker key={`${p.nombre}-${i}`} position={{ lat: p.lat, lng: p.lng }} title={p.nombre} label={{ text: letra(i), color: "#fff", fontSize: "12px", fontWeight: "700" }} zIndex={tramo?.hasta === i ? 1000 : tramo?.desde === i ? 999 : i} />
                 ))}
               </GoogleMap>
             )}

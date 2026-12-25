@@ -1,5 +1,5 @@
-import { GoogleMap, Marker, Polyline, useJsApiLoader } from "@react-google-maps/api";
-import { useEffect, useState } from "react";
+import { GoogleMap, Marker, PolylineF, useJsApiLoader } from "@react-google-maps/api";
+import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 import { HIDE_POI_STYLES, NIGHT_MODE_STYLES } from "../../lib/mapStyles";
 import { horaSalidaGiro } from "../../lib/giro";
@@ -8,6 +8,7 @@ import { GlassCard } from "../ui/GlassCard";
 import { Spinner } from "../ui/Spinner";
 import { CircuitoMapaModal } from "./CircuitoMapaModal";
 import { MapaCompletoModal } from "./MapaCompletoModal";
+import { opcionesLinea, opcionesTramo, useEncuadre } from "./tramoMapa";
 
 // Mismo arreglo vacio que el resto de los mapas: el script de Google Maps se carga una sola vez.
 const GOOGLE_MAPS_LIBRARIES = [];
@@ -22,18 +23,20 @@ export const RecorridoCard = ({ record }) => {
   const [map, setMap] = useState(null);
   const [completo, setCompleto] = useState(false);
   const [mapaGrande, setMapaGrande] = useState(false);
+  // Punto elegido en la lista: se resalta el tramo que llega a el. null = todo el recorrido.
+  const [elegido, setElegido] = useState(null);
 
   useEffect(() => {
     let cancelado = false;
     getCircuitoMapaRequest(record.id)
-      .then((d) => !cancelado && (setData(d), setFallo(false)))
+      .then((d) => !cancelado && (setData(d), setElegido(null), setFallo(false)))
       .catch(() => !cancelado && setFallo(true));
     return () => {
       cancelado = true;
     };
   }, [record.id, record.updatedAt]);
 
-  const puntos = data?.puntos ?? [];
+  const puntos = useMemo(() => data?.puntos ?? [], [data]);
   const linea = (data?.rutas?.length ? data.rutas.flatMap((r) => r.geometria?.coordinates ?? []) : (data?.geometria?.coordinates ?? [])).map(([lng, lat]) => ({ lat, lng }));
   // Sin circuito calculable se listan al menos las direcciones del servicio.
   const nombres = puntos.length ? puntos.map((p) => p.nombre) : [record.salida?.direccion, ...(record.stops?.map((s) => s.direccion) ?? [record.destinazione])].filter(Boolean);
@@ -42,12 +45,11 @@ export const RecorridoCard = ({ record }) => {
   const horaSalida = horaSalidaGiro(record);
   const iSalida = horaSalida ? nombres.indexOf(record.salida?.direccion) : -1;
 
-  useEffect(() => {
-    if (!map || !data?.puntos?.length || !window.google) return;
-    const bounds = new window.google.maps.LatLngBounds();
-    data.puntos.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
-    map.fitBounds(bounds, 28);
-  }, [map, data]);
+  const coordenadas = elegido != null ? data?.tramos?.[elegido - 1] : null;
+  const tramo = coordenadas ? { desde: elegido - 1, hasta: elegido, camino: coordenadas.map(([lng, lat]) => ({ lat, lng })) } : null;
+  // Dos puntos en la misma direccion: no hay linea que resaltar.
+  const mismoLugar = tramo && Math.abs(puntos[tramo.desde].lat - puntos[tramo.hasta].lat) + Math.abs(puntos[tramo.desde].lng - puntos[tramo.hasta].lng) < 0.0005;
+  useEncuadre(map, puntos, tramo, 28);
 
   return (
     <GlassCard className="!p-4">
@@ -67,17 +69,39 @@ export const RecorridoCard = ({ record }) => {
         </div>
       </div>
 
-      <ol className="mt-2 flex flex-col gap-1.5">
-        {nombres.map((nombre, i) => (
-          <li key={`${nombre}-${i}`} className="flex items-center gap-2 text-[13px] text-ink-100">
-            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${i === 0 ? "bg-success-500" : "bg-[#2f8dff]"}`}>{letra(i)}</span>
-            <span className="min-w-0 truncate" title={nombre}>
-              {nombre}
-            </span>
-            {i === iSalida && <span className="shrink-0 font-semibold">· {horaSalida}</span>}
-          </li>
-        ))}
+      <ol className="mt-2 flex flex-col gap-0.5">
+        {nombres.map((nombre, i) => {
+          // Al primer punto no llega ningun tramo, asi que no se puede elegir.
+          const elegible = i > 0 && Boolean(data?.tramos?.[i - 1]);
+          const activo = tramo?.hasta === i;
+          const Fila = elegible ? "button" : "div";
+          return (
+            <li key={`${nombre}-${i}`}>
+              <Fila
+                {...(elegible && { type: "button", onClick: () => setElegido(activo ? null : i), "aria-pressed": activo })}
+                className={`flex w-full items-center gap-2 rounded-lg px-1 py-0.5 text-left text-[13px] text-ink-100 ${activo ? "bg-[#ff9f0a]/15" : elegible ? "hover:bg-line/10" : ""}`}
+              >
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${activo ? "bg-[#ff9f0a]" : i === 0 ? "bg-success-500" : "bg-[#2f8dff]"}`}>{letra(i)}</span>
+                <span className="min-w-0 truncate" title={nombre}>
+                  {nombre}
+                </span>
+                {i === iSalida && <span className="shrink-0 font-semibold">· {horaSalida}</span>}
+              </Fila>
+            </li>
+          );
+        })}
       </ol>
+      {tramo && (
+        <p className="mt-2 flex items-center justify-between gap-2 text-[12px] text-ink-300">
+          <span>
+            Tramo {letra(tramo.desde)} → {letra(tramo.hasta)}
+            {mismoLugar && " · es el mismo lugar"}
+          </span>
+          <button type="button" onClick={() => setElegido(null)} className="shrink-0 font-medium text-accent-400 hover:text-accent-300">
+            Ver todo el recorrido
+          </button>
+        </p>
+      )}
 
       <div className="mt-3 h-56 overflow-hidden rounded-xl bg-line/[0.06] lg:h-64">
         {!data && !fallo ? (
@@ -95,9 +119,10 @@ export const RecorridoCard = ({ record }) => {
             onUnmount={() => setMap(null)}
             options={{ disableDefaultUI: true, zoomControl: true, clickableIcons: false, gestureHandling: "cooperative", styles: theme === "dark" ? [...NIGHT_MODE_STYLES, ...HIDE_POI_STYLES] : HIDE_POI_STYLES }}
           >
-            {linea.length > 1 && <Polyline path={linea} options={{ strokeColor: "#2f8dff", strokeWeight: 4, strokeOpacity: 0.9 }} />}
+            {linea.length > 1 && <PolylineF path={linea} options={opcionesLinea(4, Boolean(tramo))} />}
+            {tramo && <PolylineF key={tramo.hasta} path={tramo.camino} options={opcionesTramo(4)} />}
             {puntos.map((p, i) => (
-              <Marker key={`${p.nombre}-${i}`} position={{ lat: p.lat, lng: p.lng }} title={p.nombre} label={{ text: letra(i), color: "#fff", fontSize: "11px", fontWeight: "700" }} />
+              <Marker key={`${p.nombre}-${i}`} position={{ lat: p.lat, lng: p.lng }} title={p.nombre} label={{ text: letra(i), color: "#fff", fontSize: "11px", fontWeight: "700" }} zIndex={tramo?.hasta === i ? 1000 : tramo?.desde === i ? 999 : i} />
             ))}
           </GoogleMap>
         )}
@@ -108,7 +133,7 @@ export const RecorridoCard = ({ record }) => {
           Km del servicio: <b className="text-ink-50">{record.kilometros.toLocaleString("es-ES")} km</b>
         </p>
       )}
-      {mapaGrande && <MapaCompletoModal record={record} puntos={puntos} linea={linea} mapaListo={isLoaded && !loadError} onClose={() => setMapaGrande(false)} />}
+      {mapaGrande && <MapaCompletoModal record={record} puntos={puntos} linea={linea} tramo={tramo} mapaListo={isLoaded && !loadError} onClose={() => setMapaGrande(false)} />}
       {completo && <CircuitoMapaModal recordId={record.id} onClose={() => setCompleto(false)} />}
     </GlassCard>
   );
