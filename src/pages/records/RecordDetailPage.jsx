@@ -2,6 +2,7 @@ import { FotosServicio } from "../../components/records/FotosServicio";
 import { ImprimirServicios } from "../../components/records/ImprimirServicios";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { EmbebidoContext } from "../../context/EmbebidoContext";
+import { useEsCelular } from "../../hooks/useEsCelular";
 import { EsperaServicio } from "../../components/records/EsperaServicio";
 import { FaltantesCard } from "../../components/records/FaltantesPanel";
 import { SubirDocumentosServicio } from "../../components/records/SubirDocumentosServicio";
@@ -678,6 +679,9 @@ const PencilIcon = (props) => (
   </svg>
 );
 
+const CLASES_FORMULARIO_CORTO =
+  "text-[13px] leading-tight [&_.glass-input]:text-[13px] [&_.glass-input]:!px-3 [&_.glass-input]:!py-1.5 [&_form]:!mt-3 [&_form]:!gap-2.5 [&_form_.grid]:!gap-2.5 [&_form_label>span]:!mb-0.5 [&_form_label>span]:!text-[12px] [&_h2]:!text-[15px] [&_.glass-surface]:!p-4";
+
 // idFijo: el servicio elegido cuando se muestra dentro del panel dividido de Registros (sin ruta propia).
 export const RecordDetailPage = ({ idFijo }) => {
   const params = useParams();
@@ -704,7 +708,10 @@ export const RecordDetailPage = ({ idFijo }) => {
 
   const [isEditing, setIsEditing] = useState(false);
   // Oficina: pestana abierta, "servicio" (el formulario) o "detalle" (resumen, costos y archivos).
+  // En el celular la oficina ve lo mismo que en el panel de la computadora: el formulario corto, sin pestanas.
   const panelDividido = useContext(EmbebidoContext) != null;
+  const esCelular = useEsCelular();
+  const vistaCorta = panelDividido || (esCelular && isPrivileged);
   const [vista, setVista] = useState("servicio");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -1097,7 +1104,8 @@ export const RecordDetailPage = ({ idFijo }) => {
         ) : null
       }
     >
-    <div className="flex flex-col gap-6">
+    {/* Fuera del panel (celular) se aplican aqui sus medidas compactas; la letra de los campos no se achica porque el iPhone haria zoom. */}
+    <div className={`flex flex-col gap-6 ${vistaCorta && !panelDividido ? CLASES_FORMULARIO_CORTO : ""}`}>
       <div>
         <BackLink to={backTo} className="text-[13px] font-medium text-accent-400 hover:text-accent-300">
           &larr; Volver
@@ -1133,7 +1141,7 @@ export const RecordDetailPage = ({ idFijo }) => {
           <p className="mt-1 text-[13px] text-ink-300">
             {record.client?.nombre ?? "Sin cliente"} · {record.destinazione} · creado el {formatRomeDateTime(record.createdAt)}
           </p>
-          <div className={panelDividido ? "hidden" : "mt-3 flex gap-1 border-b border-line/10"} role="tablist">
+          <div className={vistaCorta ? "hidden" : "mt-3 flex gap-1 border-b border-line/10"} role="tablist">
             {[
               ["servicio", "Servicio"],
               ["detalle", "Detalle y archivos"],
@@ -1163,7 +1171,7 @@ export const RecordDetailPage = ({ idFijo }) => {
             refreshRecords();
           }}
         />
-      ) : (isPrivileged ? vista === "servicio" : isEditing) ? (
+      ) : (isPrivileged ? vistaCorta || vista === "servicio" : isEditing) ? (
         <RecordEditForm
           record={record}
           form={form}
@@ -1695,9 +1703,10 @@ const RecordEditForm = ({
     if (form.aplicativo && !form.aplicativo.startsWith(`${zona}_`)) setField("aplicativo", "");
   };
 
-  // En el panel dividido de Registros, un servicio que aun esta en suspenso solo muestra lo que tienen todos los servicios (zona, estado, codigo, order,
+  // En el panel dividido de Registros (y en el celular de la oficina), un servicio que aun esta en suspenso solo muestra lo que tienen todos los servicios (zona, estado, codigo, order,
   // shipment, cliente, tipo, ETA) y el chofer; lo demas aparece cuando el chofer avanza (o con "Ver todos los campos").
-  const enPanel = useContext(EmbebidoContext) != null;
+  const esCelular = useEsCelular();
+  const enPanel = useContext(EmbebidoContext) != null || (esCelular && !isChofer);
   const [verTodo, setVerTodo] = useState(false);
   // Km del mapa (ruta de salida a la entrega) contra el Km escrito: si el mapa marca mas, se avisa en rojo.
   // DHL y AB Service: el cliente marca solo los km de IDA (salida + paradas), asi que se compara con la ruta de ida. Extras Piazza: el circuito se cierra
@@ -1707,6 +1716,7 @@ const RecordEditForm = ({
   const kmEscrito = Number(form.kilometros);
   const kmDeMasEnMapa = enPanel && kmEscrito > 0 && Number.isFinite(kmMapa) && kmMapa - kmEscrito > 0.5;
   const basico = enPanel && !isChofer && record.estado === "IN_SOSPESO" && !verTodo;
+  const filaEntera = enPanel && esCelular ? "order-last col-span-2" : "";
 
   return (
     <GlassCard>
@@ -1778,7 +1788,8 @@ const RecordEditForm = ({
 
         {!isChofer && (
           <>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {/* Dos columnas tambien en el celular cuando es el formulario corto. */}
+            <div className={`grid gap-5 ${enPanel ? "grid-cols-2 items-start" : "grid-cols-1 sm:grid-cols-2"}`}>
               <TextField
                 id="codigo"
                 label="Codigo"
@@ -1930,7 +1941,7 @@ const RecordEditForm = ({
               {!isChofer && !basico && (
                 <Select id="pais" label="Pais (si no es Italia)" options={paisOptions("es")} value={form.pais} onChange={handleChange("pais")} />
               )}
-              <div className={basico ? "hidden" : undefined}>
+              <div className={basico ? "hidden" : filaEntera}>
                 <TextField
                   id="fechaRetiro"
                   label="Fecha retiro"
@@ -1942,13 +1953,16 @@ const RecordEditForm = ({
                   Cuando sale el chofer a trabajar: de ahi cuentan sus horas y el dia del servicio. Si el paquete se retira antes y se
                   entrega dias despues, pon aqui la hora en que sale a entregar.
                 </p>
-              </div>              <TextField
-                id="eta"
-                label="ETA"
-                type="datetime-local"
-                value={form.eta}
-                onChange={handleChange("eta")}
-              />
+              </div>
+              <div className={filaEntera}>
+                <TextField
+                  id="eta"
+                  label="ETA"
+                  type="datetime-local"
+                  value={form.eta}
+                  onChange={handleChange("eta")}
+                />
+              </div>
               {enPanel && (
                 <div className={kmDeMasEnMapa ? "[&_input]:!border-danger-500" : undefined}>
                   {kmDeMasEnMapa && (
@@ -2120,7 +2134,7 @@ const RecordEditForm = ({
 
         {!isChofer && <FotosServicio recordId={record.id} />}
 
-        <div className="flex flex-wrap gap-3">
+        <div className={`flex flex-wrap gap-3 ${enPanel ? "[&>button]:!w-auto [&>button]:!px-5" : ""}`}>
           <Button type="submit" loading={saving || anularSaving} className="sm:w-auto sm:px-8">
             Guardar cambios
           </Button>
