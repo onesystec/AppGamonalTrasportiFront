@@ -1095,6 +1095,10 @@ export const RecordsListPage = ({ section: sectionHint }) => {
     return null;
   }, [seleccionId, searchResults, records, dayRecords]);
   const panelAbierto = isPrivileged && !esCelular && seleccionada != null;
+  // El servicio que estaba abierto a pantalla completa y ahora va en el panel (ver RecordDetailPage).
+  useEffect(() => {
+    if (location.state?.abrirServicio) setSeleccionId(location.state.abrirServicio);
+  }, [location.state]);
 
   return (
     <SoloLecturaContext.Provider value={soloLectura}>

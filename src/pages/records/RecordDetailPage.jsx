@@ -9,7 +9,7 @@ import { SubirDocumentosServicio } from "../../components/records/SubirDocumento
 import { ViajeCompactoCard } from "../../components/records/ViajeCompactoCard";
 import { BackLink } from "../../components/ui/BackLink";
 import { useCloseOverlay } from "../../hooks/useCloseOverlay";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AceptacionChoferCard } from "../../components/records/AceptacionChoferCard";
 import { CerrarServicioModal } from "../../components/horas/CerrarServicioModal";
 import { HorasEstadoChip } from "../../components/horas/HorasEstadoChip";
@@ -775,6 +775,21 @@ export const RecordDetailPage = ({ idFijo }) => {
       })
       .catch((err) => setLoadError(parseApiError(err).message));
   }, [id, isChofer]);
+
+  // Abierto a pantalla completa desde Registros en tamano de celular y la pantalla pasa a tamano de computadora (se gira el equipo o se
+  // agranda la ventana): se cierra esta vista grande y el servicio sigue en el panel de la lista. Con cambios sin guardar se espera a guardarlos.
+  const navigate = useNavigate();
+  const fueCelular = useRef(esCelular);
+  useEffect(() => {
+    if (esCelular) {
+      fueCelular.current = true;
+      return;
+    }
+    const fondo = location.state?.backgroundLocation;
+    if (!fueCelular.current || panelDividido || !isPrivileged || !record || !form || !fondo?.pathname.startsWith("/records")) return;
+    if (JSON.stringify(form) !== JSON.stringify(toFormState(record)) || document.querySelector("[data-sin-guardar]")) return;
+    navigate(`${fondo.pathname}${fondo.search}`, { replace: true, state: { ...fondo.state, abrirServicio: record.id } });
+  }, [esCelular, panelDividido, isPrivileged, record, form, location.state, navigate]);
 
   // Al pasar a otro servicio (por ejemplo del original al reprogramado) no queda a la vista el anterior mientras carga el nuevo.
   useEffect(() => {
