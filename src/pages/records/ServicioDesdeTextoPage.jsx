@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Alert } from "../../components/ui/Alert";
 import { BackLink } from "../../components/ui/BackLink";
 import { Button } from "../../components/ui/Button";
 import { GlassCard } from "../../components/ui/GlassCard";
+import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
 import { Textarea } from "../../components/ui/Textarea";
 import { useAuth } from "../../context/AuthContext";
@@ -11,7 +12,9 @@ import { parseApiError } from "../../lib/api";
 import { detectarServicio } from "../../lib/detectarServicio";
 import { userAreaKeys } from "../../lib/roles";
 import { guardarBorradorPendiente } from "../../lib/guardarBorrador";
+import { updateRecordRequest } from "../../lib/records.api";
 import { leerTextoRequest } from "../../lib/solicitudes.api";
+import { listUsersRequest } from "../../lib/users.api";
 import { formatFechaHora, notifySolicitudesChanged } from "../../lib/solicitudes";
 
 const MAGAZZINI_KEY = "magazzini-propios";
@@ -46,6 +49,21 @@ export const ServicioDesdeTextoPage = () => {
   const [leyendo, setLeyendo] = useState(false);
   const [error, setError] = useState("");
   const [repetido, setRepetido] = useState(null); // { borrador, area, duplicados }
+  // Autista opcional: elegido aqui, el servicio queda asignado al crearlo.
+  const [autisti, setAutisti] = useState([]);
+  const [autista, setAutista] = useState("");
+  const [sinAsignarse, setSinAsignarse] = useState(""); // creada pero no se pudo asignar: el motivo
+  useEffect(() => {
+    listUsersRequest()
+      .then((users) =>
+        setAutisti(
+          users
+            .filter((u) => u.estado === "ACTIVO" && u.cargo !== "CLIENTE" && u.nombre !== "Sin asignar")
+            .map((u) => ({ value: u.id, label: `${u.nombre} ${u.apellido}`.trim() }))
+        )
+      )
+      .catch(() => {}); // Sin la lista se crea igual, sin asignar.
+  }, []);
   // Magazzino marcado (clave de un servicio o id de uno propio). Los propios se guardan en este navegador: cada uno apunta a un tipo existente.
   const [elegido, setElegido] = useState(null);
   const [zonaElegida, setZonaElegida] = useState(null);
@@ -73,14 +91,28 @@ export const ServicioDesdeTextoPage = () => {
   const crearConsegna = async (borrador) => {
     setLeyendo(true);
     setError("");
+    let creada;
     try {
-      await guardarBorradorPendiente(borrador);
+      creada = await guardarBorradorPendiente(borrador);
       notifySolicitudesChanged();
-      navigate(closeTo, { replace: true });
     } catch (err) {
       setError(parseApiError(err).message);
       setLeyendo(false);
+      return;
     }
+    if (autista) {
+      try {
+        if (!creada?.recordId) throw new Error("la consegna è rimasta tra le richieste in sospeso");
+        await updateRecordRequest(creada.recordId, { driverId: autista });
+      } catch (err) {
+        // La consegna ya existe: no se vuelve a crear, se avisa que falta asignarla.
+        setSinAsignarse(err.response ? parseApiError(err).message : err.message);
+        setRepetido(null);
+        setLeyendo(false);
+        return;
+      }
+    }
+    navigate(closeTo, { replace: true });
   };
 
   const leer = async (clave, magazzino = null) => {
@@ -166,7 +198,7 @@ export const ServicioDesdeTextoPage = () => {
 
         <div>
           <h1 className="text-[24px] font-semibold text-ink-50">Nuova consegna</h1>
-          <p className="mt-1 text-[14px] text-ink-300">Incolla il testo ricevuto: la consegna viene creata subito, senza assegnare. Poi completi o correggi i dati da Registri.</p>
+          <p className="mt-1 text-[14px] text-ink-300">Incolla il testo ricevuto e scegli l'autista per assegnarla subito. Poi completi o correggi i dati da Registri.</p>
         </div>
 
         <GlassCard>
@@ -271,9 +303,29 @@ export const ServicioDesdeTextoPage = () => {
               }}
             />
           </div>
-          <Button className="mt-4 w-full" onClick={crear} loading={leyendo} disabled={!texto.trim() || (!elegido && !(zonaElegida ? null : detectadaPermitida))}>
-            Crea consegna
-          </Button>
+          <div className="mt-3">
+            <SearchableSelect
+              id="autista"
+              label="Autista (facoltativo)"
+              placeholder="Cerca un autista"
+              options={autisti}
+              value={autista}
+              onChange={setAutista}
+            />
+          </div>
+          {sinAsignarse ? (
+            <div className="mt-4 rounded-2xl border border-danger-500/40 bg-danger-500/10 px-4 py-3 text-[13px] text-ink-100">
+              <span className="block font-semibold text-danger-500">Consegna creata, ma non assegnata</span>
+              <span className="mt-1 block text-ink-200">{sinAsignarse}</span>
+              <button type="button" onClick={() => navigate(closeTo, { replace: true })} className="mt-2 text-[13px] font-semibold text-accent-400">
+                Assegna da Registri
+              </button>
+            </div>
+          ) : (
+            <Button className="mt-4 w-full" onClick={crear} loading={leyendo} disabled={!texto.trim() || (!elegido && !(zonaElegida ? null : detectadaPermitida))}>
+              {autista ? "Crea e assegna" : "Crea consegna"}
+            </Button>
+          )}
           {repetido && (
             <div className="mt-4 rounded-2xl border border-danger-500/40 bg-danger-500/10 px-4 py-3 text-[13px] text-ink-100">
               <span className="block font-semibold text-danger-500">Questo ordine sembra già caricato</span>

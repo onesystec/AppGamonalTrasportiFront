@@ -3,9 +3,10 @@ import { toRomeInput } from "./solicitudes";
 import { crearDesdeTextoRequest } from "./solicitudes.api";
 
 // Guarda un borrador leido de un texto como solicitud pendiente (sin chofer ni vehiculo): la oficina completa o corrige el resto despues.
+// Devuelve la solicitud creada (con recordId si el servicio ya entro al registro).
 export const guardarBorradorPendiente = async (solicitud) => {
   const esExtra = solicitud.servicio === "EXTRA_PIAZZA";
-  await crearDesdeTextoRequest({
+  const creada = await crearDesdeTextoRequest({
     servicio: solicitud.servicio,
     ...(solicitud.zona ? { zona: solicitud.zona } : {}),
     // El servidor exige cliente, ciudad y fecha: si el texto no los trae se rellenan con un valor provisorio, que se corrige despues.
@@ -26,4 +27,5 @@ export const guardarBorradorPendiente = async (solicitud) => {
     const [dia = null, hora = null] = solicitud.etaPendiente ? [] : toRomeInput(solicitud.fechaHora).split("T");
     confirmarLecturaRequest(solicitud.lecturaId, { codigo: solicitud.codigo, ritiro: solicitud.ritiro, consegna: solicitud.destinazione, dia, hora }).catch(() => {});
   }
+  return creada;
 };

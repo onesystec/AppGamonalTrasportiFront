@@ -81,24 +81,30 @@ const MONTH_NAMES = [
 
 // Selector de mes del encabezado (reemplaza la barra "Mes anterior / Mes siguiente").
 const MonthPicker = ({ value, onChange }) => (
-  <div className="glass-surface-sm flex items-center gap-1 rounded-xl px-1.5 py-1">
+  <div className="glass-surface-sm flex shrink-0 items-center self-stretch rounded-full p-1 sm:gap-1 sm:px-1.5">
     <button
       type="button"
       aria-label="Mes anterior"
       onClick={() => onChange(shiftMonth(value, -1))}
-      className="rounded-lg p-1.5 text-ink-300 transition-colors hover:bg-line/10 hover:text-ink-50"
+      className="rounded-full p-1 text-ink-300 transition-colors hover:bg-line/10 hover:text-ink-50 sm:p-1.5"
     >
       <ChevronLeftIcon className="h-4 w-4" />
     </button>
-    <span className="flex min-w-[9.5rem] items-center justify-center gap-2 px-1 text-[14px] font-medium text-ink-50">
-      <CalendarIcon className="h-4 w-4 text-ink-300" />
-      {MONTH_NAMES[value.month - 1]} {value.year}
+    <span className="flex min-w-[4.75rem] items-center justify-center gap-2 whitespace-nowrap px-0.5 text-[13px] font-medium text-ink-50 sm:min-w-[9.5rem] sm:px-1 sm:text-[14px]">
+      <CalendarIcon className="hidden h-4 w-4 text-ink-300 sm:block" />
+      {/* En el telefono el mes va abreviado para que quepa junto al periodo. */}
+      <span className="sm:hidden">
+        {MONTH_NAMES[value.month - 1].slice(0, 3)} {value.year}
+      </span>
+      <span className="hidden sm:inline">
+        {MONTH_NAMES[value.month - 1]} {value.year}
+      </span>
     </span>
     <button
       type="button"
       aria-label="Mes siguiente"
       onClick={() => onChange(shiftMonth(value, 1))}
-      className="rounded-lg p-1.5 text-ink-300 transition-colors hover:bg-line/10 hover:text-ink-50"
+      className="rounded-full p-1 sm:p-1.5 text-ink-300 transition-colors hover:bg-line/10 hover:text-ink-50"
     >
       <ChevronRightIcon className="h-4 w-4" />
     </button>
@@ -456,9 +462,9 @@ export const OwnerDashboardPage = () => {
           <h1 className="text-[28px] font-semibold tracking-tight text-ink-50">Hola, {user?.nombre}</h1>
           <p className="mt-1 text-[14px] text-ink-300">Aquí tienes un resumen del rendimiento de tu negocio.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex max-w-full items-center gap-2 sm:gap-3">
           {period === "mes" && <MonthPicker value={selectedMonth} onChange={setSelectedMonth} />}
-          <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={setPeriod} />
+          <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={setPeriod} className="min-w-0 [&>button]:px-3 sm:[&>button]:px-4" />
         </div>
       </div>
     </>
