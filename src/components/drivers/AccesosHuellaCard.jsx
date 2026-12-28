@@ -6,7 +6,7 @@ import { parseApiError } from "../../lib/api";
 import { listarDispositivosUsuarioRequest, revocarDispositivosUsuarioRequest } from "../../lib/auth.api";
 import { formatDate } from "../../lib/format";
 
-// Solo el Admin: moviles donde esta persona entra con huella / Face ID / PIN, y un boton para cortarlos todos (movil perdido,
+// Admin (y Responsable, sobre choferes): moviles donde esta persona entra con huella / Face ID / PIN, y un boton para cortarlos todos (movil perdido,
 // persona que deja la empresa...). Cambiar su contrasena o desactivar la cuenta tambien los corta.
 export const AccesosHuellaCard = ({ userId }) => {
   const [dispositivos, setDispositivos] = useState(null);

@@ -282,7 +282,7 @@ export const DriverDetailPage = () => {
                 <TrashIcon className="h-[17px] w-[17px]" />
               </button>
             )}
-            {user.cargo === "OWNER" && driver.cargo === "CHOFER" && (
+            {isPrivileged && driver.cargo === "CHOFER" && (
               <Button variant="ghost" className="sm:w-auto sm:px-6" onClick={() => setShowFusion(true)}>
                 Fusionar duplicado
               </Button>
@@ -568,14 +568,14 @@ export const DriverDetailPage = () => {
       <CuentaChoferCard
         driver={driver}
         gestionadoEnGmnl={gmnl}
-        isAdmin={user.cargo === "OWNER"}
+        puedeCambiarClave={user.cargo === "OWNER" || (user.cargo === "ADMIN" && driver.cargo === "CHOFER")}
         onUpdated={(updated) => {
           setDriver(updated);
           refreshDrivers();
         }}
       />
 
-      {user.cargo === "OWNER" && <AccesosHuellaCard key={`huella-${driver.id}`} userId={driver.id} />}
+      {(user.cargo === "OWNER" || (user.cargo === "ADMIN" && driver.cargo === "CHOFER")) && <AccesosHuellaCard key={`huella-${driver.id}`} userId={driver.id} />}
 
       <DocumentosPersona key={driver.id} usuarioId={driver.id} documentosNoTiene={driver.documentosNoTiene} editing={editing || isRrhh} />
 

@@ -7,7 +7,7 @@ import { SearchableSelect } from "../ui/SearchableSelect";
 import { Spinner } from "../ui/Spinner";
 
 // Fusiona una ficha duplicada de chofer dentro de esta (la que se conserva): todos sus servicios, horas, combustible, multas, etc. pasan a esta ficha y el
-// duplicado se elimina (o se desactiva si le queda algo). Solo el Owner. Antes de confirmar se ve exactamente que se va a mover.
+// duplicado se elimina (o se desactiva si le queda algo). Admin o Responsable. Antes de confirmar se ve exactamente que se va a mover.
 export const FusionChoferModal = ({ open, driver, onClose, onDone }) => {
   const [candidatos, setCandidatos] = useState([]);
   const [origenId, setOrigenId] = useState("");

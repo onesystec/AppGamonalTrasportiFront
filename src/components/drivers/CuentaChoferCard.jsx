@@ -26,8 +26,8 @@ const Fila = ({ label, value, copy = true }) => (
 );
 
 // Cuenta de acceso del chofer: su usuario y la app, para mandarselos por WhatsApp.
-// La contrasena actual no se puede ver (se guarda cifrada): el Admin puede poner una nueva y mandarla.
-export const CuentaChoferCard = ({ driver, isAdmin, onUpdated, gestionadoEnGmnl = false }) => {
+// La contrasena actual no se puede ver (se guarda cifrada): el Admin (o el Responsable, si es un chofer) puede poner una nueva y mandarla.
+export const CuentaChoferCard = ({ driver, puedeCambiarClave, onUpdated, gestionadoEnGmnl = false }) => {
   const [password, setPassword] = useState("");
   const [enviable, setEnviable] = useState(""); // la contrasena recien guardada, para incluirla en el mensaje
   const [saving, setSaving] = useState(false);
@@ -95,7 +95,7 @@ export const CuentaChoferCard = ({ driver, isAdmin, onUpdated, gestionadoEnGmnl 
           <WhatsappIcon />
           {enviable ? "Enviar usuario y contraseña" : "Enviar acceso por WhatsApp"}
         </a>
-        {isAdmin && !abierto && !gestionadoEnGmnl && (
+        {puedeCambiarClave && !abierto && !gestionadoEnGmnl && (
           <Button variant="ghost" className="sm:w-auto sm:px-6" onClick={() => { setAbierto(true); setError(""); }}>
             Cambiar contraseña
           </Button>
@@ -105,7 +105,7 @@ export const CuentaChoferCard = ({ driver, isAdmin, onUpdated, gestionadoEnGmnl 
         <p className="mt-2 text-[12px] text-ink-400">No tiene un celular válido: WhatsApp se abrirá para que elijas el contacto.</p>
       )}
 
-      {isAdmin && abierto && (
+      {puedeCambiarClave && abierto && (
         <div className="mt-5 flex flex-col gap-3 border-t border-line/10 pt-5">
           <Alert>{error}</Alert>
           <PasswordField
@@ -133,8 +133,8 @@ export const CuentaChoferCard = ({ driver, isAdmin, onUpdated, gestionadoEnGmnl 
       {gestionadoEnGmnl && (
         <p className="mt-4 text-[12px] text-ink-400">La contraseña se crea en GMNL Logistic (ficha de la persona &gt; Apps): GMNL manda usuario y contraseña al responsable que elijas.</p>
       )}
-      {!isAdmin && !gestionadoEnGmnl && (
-        <p className="mt-4 text-[12px] text-ink-400">Solo el Admin puede cambiar contraseñas y crear cuentas.</p>
+      {!puedeCambiarClave && !gestionadoEnGmnl && (
+        <p className="mt-4 text-[12px] text-ink-400">No puedes cambiar la contraseña de esta cuenta.</p>
       )}
     </GlassCard>
   );
