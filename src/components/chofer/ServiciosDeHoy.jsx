@@ -1,6 +1,6 @@
 import { useState } from "react";
 import clsx from "clsx";
-import { esDeHoy, porAceptar, vaAtrasado } from "../../lib/pendientes";
+import { esDeHoy, porAceptar, terminadosPorPasar, vaAtrasado } from "../../lib/pendientes";
 import { classifyRecord } from "../../lib/recordAreas";
 import { horaSalidaGiro } from "../../lib/giro";
 import { AreaBadge } from "../records/AreaBadge";
@@ -121,6 +121,7 @@ export const ServiciosDeHoy = ({ records, actions, onChanged }) => {
   const nuevos = records.filter(porAceptar).sort(porEta);
   const enCurso = records.filter((r) => esDeHoy(r)).sort(porEta);
   const actual = useVehiculoActual(nuevos.length > 0);
+  const terminados = terminadosPorPasar(records);
 
   // Al aceptar se abre el retiro, aunque el servicio ya no corresponda a la lista.
   const aceptado = (record) => {
@@ -213,6 +214,32 @@ export const ServiciosDeHoy = ({ records, actions, onChanged }) => {
                 </Tarjeta>
               );
             })}
+          </ul>
+        </section>
+      )}
+
+      {terminados.length > 0 && (
+        <section className="glass-surface flex flex-col rounded-3xl p-4" aria-label={t("pase.finishedTitle")}>
+          <h2 className="text-[15px] font-semibold text-ink-50">{t("pase.finishedTitle")}</h2>
+          <p className="text-[12px] text-ink-400">{t("pase.finishedHint")}</p>
+          <ul className="mt-1 flex flex-col divide-y divide-line/10">
+            {terminados.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 py-2.5">
+                <AreaBadge areaKey={classifyRecord(r)} size={28} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-ink-50">{r.shipment || r.codigo}</p>
+                  <p className="truncate text-[12px] text-ink-300">{r.destinazione}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPasar(r)}
+                  className="glass-surface-sm flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-ink-50 transition hover:bg-line/10"
+                >
+                  <PackageUpIcon className="h-4 w-4 text-brand" />
+                  {t("pase.pass")}
+                </button>
+              </li>
+            ))}
           </ul>
         </section>
       )}

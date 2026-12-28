@@ -96,7 +96,7 @@ export const PasarPaqueteModal = ({ record, onDismiss, onDone }) => {
             <p role="status" className="rounded-2xl bg-success-500/10 px-4 py-3 text-[15px] font-semibold text-success-500">
               {t("pase.received", { name: recibidoPor })}
             </p>
-            <p className="text-[13px] text-ink-300">{t("pase.afterPass")}</p>
+            {record.estado !== "CONSEGNATO" && <p className="text-[13px] text-ink-300">{t("pase.afterPass")}</p>}
             <Button onClick={onDone}>{t("pase.done")}</Button>
           </>
         ) : pase ? (

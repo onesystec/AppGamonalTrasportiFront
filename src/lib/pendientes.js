@@ -29,6 +29,11 @@ const pasoLaEta = (record, margen, now) => Boolean(record.eta) && now > new Date
 export const vaAtrasado = (record, now = Date.now()) => abierto(record) && pasoLaEta(record, MARGEN_ATRASO_MS, now);
 export const pasaASinSustentar = (record, now = Date.now()) =>
   abierto(record) && !porAceptar(record) && pasoLaEta(record, MARGEN_SIN_SUSTENTAR_MS, now);
+// Terminados hace poco que todavia se pueden pasar, por si se toco "Terminar servicio" sin haber entregado. El servidor admite hasta 3 dias.
+export const terminadosPorPasar = (records, now = Date.now()) =>
+  records.filter(
+    (r) => r.estado === "CONSEGNATO" && !r.relevo && now - new Date(r.updatedAt).getTime() < DAY_MS && now - new Date(r.fechaServicio).getTime() < 3 * DAY_MS
+  );
 // En el inicio: lo ya retirado y lo que se retira o entrega dentro de las proximas 24 horas, mientras no vaya atrasado.
 export const esDeHoy = (record, now = Date.now()) => {
   if (!abierto(record) || porAceptar(record) || pasaASinSustentar(record, now)) return false;

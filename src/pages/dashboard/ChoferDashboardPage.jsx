@@ -22,7 +22,7 @@ import { computeMyServiceCounts } from "../../lib/dashboardStats";
 import { desdeCorte } from "../../lib/fechasCorte";
 import { currentMonth } from "../../lib/finanzas";
 import { useT } from "../../i18n/index.jsx";
-import { esDeHoy, isPending, pasaASinSustentar, porAceptar, sortPending } from "../../lib/pendientes";
+import { esDeHoy, isPending, pasaASinSustentar, porAceptar, sortPending, terminadosPorPasar } from "../../lib/pendientes";
 import { listMyMultasRequest } from "../../lib/multas.api";
 import { getSinSustentarRequest, listRecordsRequest } from "../../lib/records.api";
 import { MisServiciosContent } from "../servicios/MisServiciosPage";
@@ -222,7 +222,7 @@ export const ChoferDashboardPage = ({ vista = "menu" }) => {
 
       {vista === "pendientes" && <PaquetesEntrantes onChanged={load} />}
 
-      {vista === "pendientes" && !records.some((r) => porAceptar(r) || esDeHoy(r)) && awaitingReception.length === 0 && (
+      {vista === "pendientes" && !records.some((r) => porAceptar(r) || esDeHoy(r)) && terminadosPorPasar(records).length === 0 && awaitingReception.length === 0 && (
         <div className="glass-surface flex flex-col items-center gap-3 rounded-3xl px-5 py-10 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-line/10 text-ink-400">
             <ClipboardListIcon className="h-8 w-8" />

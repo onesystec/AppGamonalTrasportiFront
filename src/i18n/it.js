@@ -351,6 +351,8 @@ export const it = {
   "pase.afterPass": "Il tuo tratto finisce nel luogo dello scambio. Al rientro premi «Terminar servicio» come sempre.",
   "pase.done": "Fatto",
   "pase.passedTo": "Pacco passato a {name}",
+  "pase.finishedTitle": "Terminati da poco",
+  "pase.finishedHint": "Non l'hai consegnato? Passalo a un altro autista.",
   "pase.incoming": "{name} vuole passarti un pacco",
   "pase.view": "Vedi",
   "pase.scan": "Scansiona QR",

@@ -84,6 +84,7 @@ import { nombrePais, paisOptions } from "../../lib/paises";
 import { listUsersRequest } from "../../lib/users.api";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
 import { AplicativoDhl } from "../../components/records/AplicativoDhl";
+import { PasarChoferModal } from "../../components/records/PasarChoferModal";
 
 // Jornada declarada por el chofer (inicio/fin, espera, pausa) y su estado de aprobacion. El chofer
 // puede cargarla o corregirla mientras no este aprobada; la oficina las revisa en Finanzas > Horas.
@@ -710,6 +711,7 @@ export const RecordDetailPage = ({ idFijo }) => {
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [imprimirAbierto, setImprimirAbierto] = useState(false);
+  const [pasarAbierto, setPasarAbierto] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
@@ -1150,6 +1152,25 @@ export const RecordDetailPage = ({ idFijo }) => {
             <h1 className="mr-1 text-[24px] font-semibold text-ink-50">Servicio {record.shipment || record.codigo}</h1>
             <StatusBadge status={record.estado} />
             {record.origenApp && <span className="rounded-full bg-accent-500/15 px-2.5 py-0.5 text-[12px] font-medium text-accent-300">Da {record.origenApp}</span>}
+            {record.estado === "CONSEGNATO" && !record.relevo && (!record.origen || record.origen.desde) && (
+              <button
+                type="button"
+                onClick={() => setPasarAbierto(true)}
+                className="rounded-full glass-surface-sm px-3 py-1.5 text-[12px] font-medium text-ink-100 hover:bg-line/10"
+              >
+                Pasar a otro chofer
+              </button>
+            )}
+            {pasarAbierto && (
+              <PasarChoferModal
+                record={record}
+                onDismiss={() => setPasarAbierto(false)}
+                onDone={() => {
+                  setPasarAbierto(false);
+                  load();
+                }}
+              />
+            )}
             <button
               type="button"
               onClick={() => setImprimirAbierto(true)}
