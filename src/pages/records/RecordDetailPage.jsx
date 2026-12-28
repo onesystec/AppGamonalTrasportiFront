@@ -85,6 +85,11 @@ import { listUsersRequest } from "../../lib/users.api";
 import { listVehiclesRequest } from "../../lib/vehicles.api";
 import { AplicativoDhl } from "../../components/records/AplicativoDhl";
 import { PasarChoferModal } from "../../components/records/PasarChoferModal";
+import { useT } from "../../i18n/index.jsx";
+import { createPortal } from "react-dom";
+import { PasarPaqueteModal } from "../../components/chofer/PasarPaqueteModal";
+import { sePuedePasar } from "../../lib/pendientes";
+import { PackageUpIcon } from "../../components/ui/icons";
 
 // Jornada declarada por el chofer (inicio/fin, espera, pausa) y su estado de aprobacion. El chofer
 // puede cargarla o corregirla mientras no este aprobada; la oficina las revisa en Finanzas > Horas.
@@ -217,6 +222,44 @@ const TraspasoOfService = ({ record, isChofer }) => {
           Tu jornada no termina al entregar el paquete: termina cuando vuelves al lugar de espera.
         </p>
       )}
+    </div>
+  );
+};
+
+// El chofer que tiene (o tuvo) el paquete puede pasarlo desde el propio servicio, por si no lo hizo antes (ver sePuedePasar).
+const PasarDesdeServicio = ({ record, onReload }) => {
+  const { user } = useAuth();
+  const t = useT();
+  const [abierto, setAbierto] = useState(false);
+  const estado = record.driver?.id === user?.id ? sePuedePasar(record) : null;
+  if (!estado) return null;
+
+  return (
+    <div className="mt-4 rounded-2xl border border-line/10 bg-line/[0.04] p-4">
+      <p className="text-[13px] text-ink-300">{t(estado === "VENCIDO" ? "pase.tooOld" : record.estado === "CONSEGNATO" ? "pase.finishedHint" : "pase.suggest")}</p>
+      {estado === "SI" && (
+        <button
+          type="button"
+          onClick={() => setAbierto(true)}
+          className="glass-surface-sm mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-ink-50 transition hover:bg-line/10"
+        >
+          <PackageUpIcon className="h-5 w-5 text-brand" />
+          {t("pase.pass")}
+        </button>
+      )}
+      {/* Fuera de la tarjeta: su efecto de vidrio dejaria la ventana encerrada adentro. */}
+      {abierto &&
+        createPortal(
+          <PasarPaqueteModal
+            record={record}
+            onDismiss={() => setAbierto(false)}
+            onDone={() => {
+              setAbierto(false);
+              onReload();
+            }}
+          />,
+          document.body
+        )}
     </div>
   );
 };
@@ -1469,6 +1512,7 @@ const RecordSummaryView = ({
       )}
       <p className="mt-3 text-[15px] text-ink-200">{record.descripcion}</p>
       {isPrivileged && <CambiosDelServicio recordId={record.id} />}
+      {isChofer && <PasarDesdeServicio record={record} onReload={onReload} />}
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {record.retiroPaqueteAt && (

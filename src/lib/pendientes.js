@@ -29,6 +29,13 @@ const pasoLaEta = (record, margen, now) => Boolean(record.eta) && now > new Date
 export const vaAtrasado = (record, now = Date.now()) => abierto(record) && pasoLaEta(record, MARGEN_ATRASO_MS, now);
 export const pasaASinSustentar = (record, now = Date.now()) =>
   abierto(record) && !porAceptar(record) && pasoLaEta(record, MARGEN_SIN_SUSTENTAR_MS, now);
+// Si el chofer puede pasar este servicio suyo a otro: "SI", "VENCIDO" (terminado hace mas de 3 dias: lo hace la oficina) o null (no aplica).
+// Mismas condiciones que en el servidor (pasePaquete.service.js).
+export const sePuedePasar = (record, now = Date.now()) => {
+  if (record.relevo || record.cierreSolicitado || (record.origen && !record.traspasoHora)) return null;
+  if (record.estado === "CONSEGNATO") return now - new Date(record.fechaServicio).getTime() < 3 * DAY_MS ? "SI" : "VENCIDO";
+  return abierto(record) && !record.jornada?.estado && !porAceptar(record) && !record.retiroPendiente ? "SI" : null;
+};
 // Terminados hace poco que todavia se pueden pasar, por si se toco "Terminar servicio" sin haber entregado. El servidor admite hasta 3 dias.
 export const terminadosPorPasar = (records, now = Date.now()) =>
   records.filter(

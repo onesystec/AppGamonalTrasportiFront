@@ -353,6 +353,8 @@ export const it = {
   "pase.passedTo": "Pacco passato a {name}",
   "pase.finishedTitle": "Terminati da poco",
   "pase.finishedHint": "Non l'hai consegnato? Passalo a un altro autista.",
+  "pase.suggest": "Non lo consegni tu? Passalo a un altro autista.",
+  "pase.tooOld": "Sono passati più di 3 giorni da questo servizio: se non è stato consegnato, chiedi all'ufficio di passarlo a un altro autista.",
   "pase.incoming": "{name} vuole passarti un pacco",
   "pase.view": "Vedi",
   "pase.scan": "Scansiona QR",

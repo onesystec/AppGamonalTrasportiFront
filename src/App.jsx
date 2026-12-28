@@ -290,6 +290,7 @@ function App() {
   return (
     <ConfirmacionVehiculo>
     <DataRefreshProvider>
+      {/* Solo la vista de atras queda "tapada": las ventanas que abre la pantalla de encima tienen que verse. */}
       <OverlayAbiertoContext.Provider value={Boolean(backgroundLocation)}>
       <RoleChangeNotice />
       <Suspense fallback={<PageLoader />}>
@@ -421,8 +422,8 @@ function App() {
         </Routes>
       </Suspense>
 
-      {backgroundLocation && <OverlayRoutes />}
       </OverlayAbiertoContext.Provider>
+      {backgroundLocation && <OverlayRoutes />}
     </DataRefreshProvider>
     </ConfirmacionVehiculo>
   );
