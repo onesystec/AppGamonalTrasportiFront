@@ -6,6 +6,7 @@ import { RendimientoCard } from "../../components/chofer/RendimientoCard";
 import { RendimientoModal } from "../../components/chofer/RendimientoModal";
 import { ResumenServiciosCard } from "../../components/chofer/ResumenServiciosCard";
 import { ServiciosDeHoy } from "../../components/chofer/ServiciosDeHoy";
+import { PaquetesEntrantes } from "../../components/chofer/PaquetesEntrantes";
 import { ServiciosPendientesModal } from "../../components/chofer/ServiciosPendientesCard";
 import { RecepcionPaqueteCard } from "../../components/horas/RecepcionPaqueteCard";
 import { Alert } from "../../components/ui/Alert";
@@ -218,6 +219,8 @@ export const ChoferDashboardPage = ({ vista = "menu" }) => {
       )}
 
       {vista === "pendientes" && <ServiciosDeHoy records={records} actions={actions} onChanged={load} />}
+
+      {vista === "pendientes" && <PaquetesEntrantes onChanged={load} />}
 
       {vista === "pendientes" && !records.some((r) => porAceptar(r) || esDeHoy(r)) && awaitingReception.length === 0 && (
         <div className="glass-surface flex flex-col items-center gap-3 rounded-3xl px-5 py-10 text-center">

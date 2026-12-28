@@ -36,6 +36,7 @@ export const usePushNotifications = () => {
       else if (type === "memorandum") navigate("/memorandums");
       else if (type === "speeding") navigate("/");
       else if (type === "gps") navigate("/finanzas/paradas");
+      else if (type === "pase") navigate("/pendientes");
       else if (type === "permiso") navigate(user?.cargo === "CHOFER" ? "/calendario" : "/permisos");
       else if (type === "seguimiento") {
         const recordId = action?.notification?.data?.recordId;
