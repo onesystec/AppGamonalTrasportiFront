@@ -47,6 +47,8 @@ const OWNER_REFRESH_MS = 2 * 60 * 1000;
 // Cambiar de pantalla vuelve a armar los avisos (unos 15 pedidos en paralelo al servidor), pero no mas de una vez cada tanto: navegar
 // rapido entre pantallas disparaba esa rafaga en cada paso. El primer armado de la sesion y el que se hace cada OWNER_REFRESH_MS no se frenan.
 const MIN_REBUILD_MS = 30 * 1000;
+// Al entrar, primero los datos de la pantalla: los avisos de la campana esperan, para no competir con ellos en el servidor.
+const PRIMER_AVISO_MS = 4000;
 
 const SEVERITY_ORDER = { urgent: 0, warning: 1, reminder: 2 };
 const sortBySeverity = (list) =>
@@ -320,7 +322,12 @@ export const NotificationsProvider = ({ children }) => {
     // Solo se salta el armado por cambio de pantalla: si cambio la sesion o el rol, o pasaron MIN_REBUILD_MS, se arma igual.
     const last = lastBuildRef.current;
     const recent = last.key === sessionKey && Date.now() - last.at < MIN_REBUILD_MS;
-    const idleId = recent ? null : scheduleIdle(run);
+    let idleId = null;
+    const espera = recent
+      ? null
+      : setTimeout(() => {
+          idleId = scheduleIdle(run);
+        }, last.key === sessionKey ? 0 : PRIMER_AVISO_MS);
     // Pausa sola mientras la pestania no esta visible (ver startVisibleInterval) - una
     // pestania olvidada en segundo plano no tiene por que seguir pidiendo esto cada
     // 2 minutos para siempre (5 pedidos en paralelo cada vez, ver buildOwnerAlerts).
@@ -328,6 +335,7 @@ export const NotificationsProvider = ({ children }) => {
 
     return () => {
       cancelled = true;
+      if (espera != null) clearTimeout(espera);
       if (idleId != null) cancelIdle(idleId);
       if (stopPolling) stopPolling();
     };
