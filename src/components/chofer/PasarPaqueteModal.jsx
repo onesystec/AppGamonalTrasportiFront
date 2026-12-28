@@ -84,10 +84,13 @@ export const PasarPaqueteModal = ({ record, onDismiss, onDone }) => {
   return (
     <SheetModal open nested title={t("pase.passTitle")} onDismiss={recibidoPor ? onDone : onDismiss}>
       <div className="flex flex-col gap-4">
-        <div>
-          <p className="text-[17px] font-semibold text-ink-50">{record.shipment || record.codigo}</p>
-          <p className="text-[14px] text-ink-100">{record.destinazione}</p>
-        </div>
+        {/* Con el codigo en pantalla estos datos van dentro de la tarjeta. */}
+        {(recibidoPor || !pase) && (
+          <div>
+            <p className="text-[17px] font-semibold text-ink-50">{record.shipment || record.codigo}</p>
+            <p className="text-[14px] text-ink-100">{record.destinazione}</p>
+          </div>
+        )}
 
         <Alert>{error}</Alert>
 
@@ -101,15 +104,41 @@ export const PasarPaqueteModal = ({ record, onDismiss, onDone }) => {
           </>
         ) : pase ? (
           <>
-            <CodigoQr texto={textoDelQr(pase.codigo)} label={t("pase.qrLabel")} />
-            <p className="text-center text-[34px] font-bold tracking-[0.3em] text-ink-50">{pase.codigo}</p>
-            <p className="text-center text-[13px] text-ink-300">{t("pase.showCode", { place: pase.lugar })}</p>
-            <p role="status" className="text-center text-[13px] font-medium text-warning-500">
+            {/* Como un pase de Wallet: tarjeta blanca tambien con la app en oscuro, para que la camara lo lea bien. */}
+            <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-[32px] bg-white text-center shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] ring-1 ring-black/5">
+              <div className="px-6 pt-5">
+                <p className="text-[19px] font-semibold tracking-tight text-[#0b1b3a]">{record.shipment || record.codigo}</p>
+                <p className="line-clamp-2 text-[13px] text-slate-500">{record.destinazione}</p>
+              </div>
+              <div className="px-6 pb-1 pt-3">
+                <CodigoQr texto={textoDelQr(pase.codigo)} label={t("pase.qrLabel")} />
+              </div>
+              <p className="text-[36px] font-semibold tabular-nums tracking-[0.12em] text-[#0b1b3a]" aria-label={pase.codigo}>
+                {pase.codigo.slice(0, 3)}
+                <span className="inline-block w-3" />
+                {pase.codigo.slice(3)}
+              </p>
+              <p className="mx-auto max-w-[260px] px-2 pb-5 text-[12.5px] leading-snug text-slate-500">{t("pase.scanHint")}</p>
+              <div className="border-t border-dashed border-slate-200 bg-slate-50 px-6 py-3.5">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400">{t("pase.place")}</p>
+                <p className="mt-0.5 text-[13px] font-medium leading-snug text-slate-700">{pase.lugar}</p>
+              </div>
+            </div>
+            <p role="status" className="flex items-center justify-center gap-2 text-[13px] font-medium text-ink-300">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-warning-500 opacity-60 motion-reduce:hidden" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-warning-500" />
+              </span>
               {t("pase.waiting")}
             </p>
-            <Button variant="ghost" loading={saving} onClick={() => void cancelar()}>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void cancelar()}
+              className="mx-auto min-h-[44px] rounded-full px-6 text-[15px] font-medium text-danger-500 transition hover:bg-danger-500/10 disabled:opacity-50"
+            >
               {t("pase.cancel")}
-            </Button>
+            </button>
           </>
         ) : (
           <>

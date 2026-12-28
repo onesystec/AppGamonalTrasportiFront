@@ -344,7 +344,7 @@ export const it = {
   "pase.createCode": "Crea codice",
   "pase.stillYours": "Il pacco resta tuo finché l'altro autista non lo conferma. Può confermarlo anche dopo, entro 72 ore.",
   "pase.qrLabel": "Codice QR del pacco",
-  "pase.showCode": "L'altro autista scansiona il QR o scrive questo numero in «Ricevi un pacco». Luogo: {place}",
+  "pase.scanHint": "Scansionalo o scrivi il codice in «Ricevi un pacco»",
   "pase.waiting": "In attesa della conferma…",
   "pase.cancel": "Annulla il passaggio",
   "pase.received": "{name} ha il pacco",

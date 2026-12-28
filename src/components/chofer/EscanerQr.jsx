@@ -4,17 +4,22 @@ import { codigoDelQr } from "../../lib/paseQr";
 import { Button } from "../ui/Button";
 import { CameraPickButton } from "../ui/CameraPickButton";
 
-const LADO_MAX = 900;
+// Se prueba a varios tamanos: con un codigo que llena la imagen, los puntos se leen mejor reducidos.
+const LADOS = [900, 450, 300];
 
 // Busca un QR de pase en un fotograma o una foto. Devuelve el codigo, o null.
 const leer = (jsQR, canvas, source, width, height) => {
-  const escala = Math.min(1, LADO_MAX / Math.max(width, height));
-  canvas.width = Math.round(width * escala);
-  canvas.height = Math.round(height * escala);
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-  const imagen = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return codigoDelQr(jsQR(imagen.data, imagen.width, imagen.height)?.data);
+  for (const lado of LADOS) {
+    const escala = Math.min(1, lado / Math.max(width, height));
+    canvas.width = Math.round(width * escala);
+    canvas.height = Math.round(height * escala);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const imagen = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const codigo = codigoDelQr(jsQR(imagen.data, imagen.width, imagen.height)?.data);
+    if (codigo) return codigo;
+  }
+  return null;
 };
 
 // Camara en vivo dentro de la pantalla. Si el celular no la deja abrir asi, se toma una foto del QR.

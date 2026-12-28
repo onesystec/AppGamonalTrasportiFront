@@ -345,7 +345,7 @@ export const es = {
   "pase.createCode": "Crear código",
   "pase.stillYours": "El paquete sigue siendo tuyo hasta que el otro chofer lo confirme. Puede confirmarlo también después, hasta 72 horas.",
   "pase.qrLabel": "Código QR del paquete",
-  "pase.showCode": "El otro chofer escanea el QR o escribe este número en «Recibir un paquete». Lugar: {place}",
+  "pase.scanHint": "Escanéalo o escribe el código en «Recibir un paquete»",
   "pase.waiting": "Esperando que lo confirme…",
   "pase.cancel": "Cancelar el pase",
   "pase.received": "{name} ya tiene el paquete",
