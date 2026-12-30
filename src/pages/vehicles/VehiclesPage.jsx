@@ -648,8 +648,7 @@ export const VehiclesPage = () => {
         </div>
         <div className="flex flex-col items-end gap-1">
           <div className="flex flex-wrap justify-end gap-2">
-            {/* La importacion automatica sigue apagada con la flota en GMNL (el backend la rechaza). */}
-            {user?.cargo === "OWNER" && !vehicles?.some((v) => v.gestionadoEnGmnl) && (
+            {user?.cargo === "OWNER" && (
               <Button variant="ghost" className="!w-auto px-5" onClick={handleSyncFromVelocity} loading={syncing}>
                 Buscar dispositivos nuevos
               </Button>
@@ -658,9 +657,6 @@ export const VehiclesPage = () => {
               <Button className="!w-auto px-5">+ Nuevo vehículo</Button>
             </Link>
           </div>
-          {vehicles?.some((v) => v.gestionadoEnGmnl) && (
-            <p className="max-w-xs text-right text-[12px] text-ink-400">Los vehículos enlazados con GMNL Logistic se editan y se dan de baja allí.</p>
-          )}
         </div>
       </div>
 

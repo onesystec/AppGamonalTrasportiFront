@@ -11,6 +11,7 @@ import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { SlideOverPanel } from "../../components/ui/SlideOverPanel";
 import { StatCard } from "../../components/ui/StatCard";
 import { Switch } from "../../components/ui/Switch";
+import { Textarea } from "../../components/ui/Textarea";
 import { TextField } from "../../components/ui/TextField";
 import { VehicleStatusBadge } from "../../components/ui/VehicleStatusBadge";
 import { VehicleSpeedingSection } from "../../components/vehicles/VehicleSpeedingSection";
@@ -28,6 +29,22 @@ import {
 const areaLabel = (value) => VEHICLE_AREA_OPTIONS.find((opt) => opt.value === value)?.label ?? value;
 const grupoLabel = (value) => GRUPO_OPTIONS.find((opt) => opt.value === value)?.label ?? value;
 
+// Ficha del vehiculo: [campo, etiqueta, tipo de casilla]. Vaciar una casilla borra el dato.
+const CAMPOS_FICHA = [
+  ["marca", "Marca"],
+  ["tipo", "Tipo"],
+  ["anio", "Año", "number"],
+  ["vin", "VIN / telaio"],
+  ["codigo", "Código interno"],
+  ["fechaCompra", "Fecha de compra", "date"],
+  ["titular", "Titular"],
+  ["companiaSeguro", "Compañía del seguro"],
+  ["estadoCobertura", "Estado de la cobertura"],
+  ["estadoNota", "Nota del estado"],
+];
+// Se mandan aunque esten vacios, para poder borrarlos.
+const CAMPOS_BORRABLES = [...CAMPOS_FICHA.map(([campo]) => campo), "notas", "bolloVence", "otroDocVence"];
+
 const toFormState = (vehicle) => ({
   targa: vehicle.targa ?? "",
   modelo: vehicle.modelo ?? "",
@@ -41,6 +58,7 @@ const toFormState = (vehicle) => ({
   rTecnica: toDateInputValue(vehicle.rTecnica),
   autorizadoAreaC: vehicle.autorizadoAreaC ?? false,
   mostrarEnMapa: vehicle.mostrarEnMapa ?? true,
+  ...Object.fromEntries(CAMPOS_BORRABLES.map((campo) => [campo, vehicle[campo] ?? ""])),
 });
 
 // Muestra el valor si esta cargado, o un placeholder atenuado si falta completarlo.
@@ -96,8 +114,6 @@ const VehicleDocumentField = ({
   dateLabel,
   dateValue,
   onDateChange,
-  dateDisabled = false,
-  fileDisabled = false,
 }) => {
   const hasDoc = Boolean(url) || Boolean(fileName);
   return (
@@ -117,18 +133,12 @@ const VehicleDocumentField = ({
           <span className="text-[14px] text-ink-50">Sin subir</span>
         )
       ) : (
-        fileDisabled ? (
-          <span className="mt-1 block rounded-lg glass-input px-3 py-2 text-[13px] text-ink-300 opacity-70" title="Se sube en GMNL Logistic">
-            {url ? "Viene de GMNL Logistic" : "Se sube en GMNL Logistic"}
+        <label className="mt-1 flex cursor-pointer items-center justify-between gap-2 rounded-lg glass-input px-3 py-2 text-[13px] text-ink-50 hover:bg-line/10">
+          <span className="truncate">
+            {fileName ?? (url ? "Reemplazar archivo" : "Subir archivo")}
           </span>
-        ) : (
-          <label className="mt-1 flex cursor-pointer items-center justify-between gap-2 rounded-lg glass-input px-3 py-2 text-[13px] text-ink-50 hover:bg-line/10">
-            <span className="truncate">
-              {fileName ?? (url ? "Reemplazar archivo" : "Subir archivo")}
-            </span>
-            <input type="file" accept="application/pdf" className="hidden" onChange={onFileChange} />
-          </label>
-        )
+          <input type="file" accept="application/pdf" className="hidden" onChange={onFileChange} />
+        </label>
       )}
 
       <div className="mt-2 border-t border-line/10 pt-2">
@@ -141,9 +151,7 @@ const VehicleDocumentField = ({
               type="date"
               value={dateValue}
               onChange={onDateChange}
-              disabled={dateDisabled}
-              title={dateDisabled ? "Se edita en GMNL Logistic" : undefined}
-              className="glass-input w-full rounded-lg px-2 py-1 text-[13px] text-ink-50 disabled:opacity-60"
+              className="glass-input w-full rounded-lg px-2 py-1 text-[13px] text-ink-50"
             />
           </label>
         ) : (
@@ -158,25 +166,16 @@ const VehicleDocumentField = ({
   );
 };
 
-// Ficha del vehiculo que llega de GMNL Logistic (solo lectura) y el chofer habitual estimado con la cronologia vehicular.
-const FichaGmnl = ({ vehicle }) => {
+// Ficha del vehiculo y el chofer habitual estimado con la cronologia vehicular.
+const FichaVehiculo = ({ vehicle }) => {
   const habitual = vehicle.choferHabitual;
   const datos = [
-    ["Marca", vehicle.marca],
-    ["Tipo", vehicle.tipo],
-    ["Año", vehicle.anio],
-    ["VIN / telaio", vehicle.vin],
-    ["Codigo interno", vehicle.codigo],
-    ["Fecha de compra", vehicle.fechaCompra ? formatDate(vehicle.fechaCompra) : null],
-    ["Titular", vehicle.titular],
-    ["Compañia del seguro", vehicle.companiaSeguro],
-    ["Estado de la cobertura", vehicle.estadoCobertura],
-    ["Nota del estado", vehicle.estadoNota],
-    ["Km actual (GMNL)", vehicle.kmActual != null ? `${Math.round(vehicle.kmActual).toLocaleString("es-AR")} km` : null],
+    ...CAMPOS_FICHA.map(([campo, label, tipo]) => [label, tipo === "date" && vehicle[campo] ? formatDate(vehicle[campo]) : vehicle[campo]]),
+    ["Km actual", vehicle.kmActual != null ? `${Math.round(vehicle.kmActual).toLocaleString("es-AR")} km` : null],
   ].filter(([, valor]) => valor !== null && valor !== undefined && valor !== "");
   return (
     <div className="mt-6 border-t border-line/10 pt-6">
-      <h3 className="mb-4 text-[13px] font-medium uppercase tracking-wide text-ink-400">Datos de GMNL Logistic</h3>
+      <h3 className="mb-4 text-[13px] font-medium uppercase tracking-wide text-ink-400">Datos del vehículo</h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {datos.map(([label, value]) => (
           <VehicleStat key={label} label={label} value={String(value)} />
@@ -262,7 +261,7 @@ export const VehicleDetailPage = () => {
 
     const formData = new FormData();
     Object.entries(form).forEach(([key, value]) => {
-      if (value !== "") formData.append(key, value);
+      if (value !== "" || CAMPOS_BORRABLES.includes(key)) formData.append(key, value);
     });
     Object.entries(files).forEach(([key, file]) => {
       if (file) formData.append(key, file);
@@ -323,7 +322,7 @@ export const VehicleDetailPage = () => {
         </BackLink>
         {!editing && (
           <div className="flex items-center gap-2">
-            {user?.cargo !== "RRHH" && !vehicle.gestionadoEnGmnl && (
+            {user?.cargo !== "RRHH" && (
               <button
                 type="button"
                 aria-label="Eliminar vehiculo"
@@ -369,10 +368,7 @@ export const VehicleDetailPage = () => {
           {!editing && <VehicleStatusBadge status={vehicle.estado} />}
         </div>
 
-        {editing && vehicle.gestionadoEnGmnl && (
-          <p className="mt-4 text-center text-[12px] text-ink-400 sm:text-left">La foto se cambia en GMNL Logistic y llega aqui sola.</p>
-        )}
-        {editing && !vehicle.gestionadoEnGmnl && (
+        {editing && (
           <div className="mt-4 flex flex-col items-center gap-2 sm:items-start">
             <label className="flex w-fit cursor-pointer items-center gap-2 rounded-full glass-input px-4 py-2 text-[13px] font-medium text-ink-50 hover:bg-line/10">
               <span className="truncate">
@@ -409,14 +405,6 @@ export const VehicleDetailPage = () => {
         ) : (
           <form className="mt-8 flex flex-col gap-5" onSubmit={handleSave}>
             <Alert>{saveError}</Alert>
-            {vehicle.gestionadoEnGmnl && (
-              <Alert variant="warning">
-                Este vehículo se gestiona en GMNL Logistic: la targa, el modelo, el estado, la empresa, el combustible, la categoría de consumo,
-                los vencimientos, la foto, los documentos (Libretto, Seguro, Bollo...), los km y los datos de la ficha se cambian allí y llegan
-                aquí solos. Aquí solo se editan el área, el grupo, el Área C y el Mapa.
-              </Alert>
-            )}
-
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <TextField
                 id="targa"
@@ -424,7 +412,6 @@ export const VehicleDetailPage = () => {
                 value={form.targa}
                 onChange={handleChange("targa")}
                 error={fieldErrors.targa?.[0]}
-                disabled={vehicle.gestionadoEnGmnl}
                 required
               />
               <TextField
@@ -433,7 +420,6 @@ export const VehicleDetailPage = () => {
                 value={form.modelo}
                 onChange={handleChange("modelo")}
                 error={fieldErrors.modelo?.[0]}
-                disabled={vehicle.gestionadoEnGmnl}
                 required
               />
               <SearchableSelect
@@ -454,70 +440,42 @@ export const VehicleDetailPage = () => {
                 onChange={(v) => setField("grupo", v)}
                 error={fieldErrors.grupo?.[0]}
               />
-              {vehicle.gestionadoEnGmnl ? (
-                <TextField id="estado" label="Estado" value={VEHICLE_STATUS_OPTIONS.find((o) => o.value === form.estado)?.label ?? form.estado ?? ""} disabled readOnly />
-              ) : (
-                <SearchableSelect
-                  id="estado"
-                  label="Estado"
-                  placeholder="Escribe para buscar un estado"
-                  options={VEHICLE_STATUS_OPTIONS}
-                  value={form.estado}
-                  onChange={(v) => setField("estado", v)}
-                  error={fieldErrors.estado?.[0]}
-                />
-              )}
-              {vehicle.gestionadoEnGmnl ? (
-                <TextField id="empresa" label="Empresa" value={EMPRESA_VEHICULO_OPTIONS.find((o) => o.value === form.empresa)?.label ?? form.empresa ?? ""} disabled readOnly />
-              ) : (
-                <SearchableSelect
-                  id="empresa"
-                  label="Empresa"
-                  placeholder="De quién es el vehículo"
-                  options={EMPRESA_VEHICULO_OPTIONS}
-                  value={form.empresa}
-                  onChange={(v) => setField("empresa", v)}
-                  error={fieldErrors.empresa?.[0]}
-                />
-              )}
-              {vehicle.gestionadoEnGmnl ? (
-                <TextField
-                  id="categoria"
-                  label="Categoria de consumo (se elige en GMNL Logistic)"
-                  value={CATEGORIA_VEHICULO_OPTIONS.find((o) => o.value === form.categoria)?.label ?? "Sin indicar en GMNL"}
-                  disabled
-                  readOnly
-                />
-              ) : (
-                <SearchableSelect
-                  id="categoria"
-                  label="Categoria de consumo (para estimar carburante)"
-                  placeholder="Elige la categoria del vehiculo"
-                  options={CATEGORIA_VEHICULO_OPTIONS}
-                  value={form.categoria}
-                  onChange={(v) => setField("categoria", v)}
-                  error={fieldErrors.categoria?.[0]}
-                />
-              )}
-              {vehicle.gestionadoEnGmnl ? (
-                <TextField
-                  id="combustible"
-                  label="Combustible (se elige en GMNL Logistic)"
-                  value={COMBUSTIBLE_VEHICULO_OPTIONS.find((o) => o.value === form.combustible)?.label ?? "Sin indicar en GMNL"}
-                  disabled
-                  readOnly
-                />
-              ) : (
-                <SearchableSelect
-                  id="combustible"
-                  label="Combustible (benzina o diesel)"
-                  placeholder="Elige el combustible que usa"
-                  options={COMBUSTIBLE_VEHICULO_OPTIONS}
-                  value={form.combustible}
-                  onChange={(v) => setField("combustible", v)}
-                  error={fieldErrors.combustible?.[0]}
-                />
-              )}
+              <SearchableSelect
+                id="estado"
+                label="Estado"
+                placeholder="Escribe para buscar un estado"
+                options={VEHICLE_STATUS_OPTIONS}
+                value={form.estado}
+                onChange={(v) => setField("estado", v)}
+                error={fieldErrors.estado?.[0]}
+              />
+              <SearchableSelect
+                id="empresa"
+                label="Empresa"
+                placeholder="De quién es el vehículo"
+                options={EMPRESA_VEHICULO_OPTIONS}
+                value={form.empresa}
+                onChange={(v) => setField("empresa", v)}
+                error={fieldErrors.empresa?.[0]}
+              />
+              <SearchableSelect
+                id="categoria"
+                label="Categoria de consumo (para estimar carburante)"
+                placeholder="Elige la categoria del vehiculo"
+                options={CATEGORIA_VEHICULO_OPTIONS}
+                value={form.categoria}
+                onChange={(v) => setField("categoria", v)}
+                error={fieldErrors.categoria?.[0]}
+              />
+              <SearchableSelect
+                id="combustible"
+                label="Combustible (benzina o diesel)"
+                placeholder="Elige el combustible que usa"
+                options={COMBUSTIBLE_VEHICULO_OPTIONS}
+                value={form.combustible}
+                onChange={(v) => setField("combustible", v)}
+                error={fieldErrors.combustible?.[0]}
+              />
             </div>
 
             <label className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-ink-200">
@@ -539,6 +497,26 @@ export const VehicleDetailPage = () => {
             />
 
             <div className="border-t border-line/10 pt-5">
+              <h3 className="mb-4 text-[13px] font-medium uppercase tracking-wide text-ink-400">Datos del vehículo</h3>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {CAMPOS_FICHA.map(([campo, label, tipo = "text"]) => (
+                  <TextField
+                    key={campo}
+                    id={campo}
+                    type={tipo}
+                    label={label}
+                    value={form[campo]}
+                    onChange={handleChange(campo)}
+                    error={fieldErrors[campo]?.[0]}
+                  />
+                ))}
+              </div>
+              <div className="mt-5">
+                <Textarea id="notas" label="Notas" value={form.notas} onChange={handleChange("notas")} />
+              </div>
+            </div>
+
+            <div className="border-t border-line/10 pt-5">
               <h3 className="mb-4 text-[13px] font-medium uppercase tracking-wide text-ink-400">
                 Documentos
               </h3>
@@ -552,8 +530,6 @@ export const VehicleDetailPage = () => {
                   dateLabel="Vence revision tecnica"
                   dateValue={form.rTecnica}
                   onDateChange={handleChange("rTecnica")}
-                  dateDisabled={vehicle.gestionadoEnGmnl}
-                  fileDisabled={vehicle.gestionadoEnGmnl}
                 />
                 <VehicleDocumentField
                   label="Assicurazione"
@@ -564,8 +540,26 @@ export const VehicleDetailPage = () => {
                   dateLabel="Vence poliza"
                   dateValue={form.poliza}
                   onDateChange={handleChange("poliza")}
-                  dateDisabled={vehicle.gestionadoEnGmnl}
-                  fileDisabled={vehicle.gestionadoEnGmnl}
+                />
+                <VehicleDocumentField
+                  label="Bollo"
+                  url={vehicle.bolloUrl}
+                  editing
+                  fileName={files.bollo?.name}
+                  onFileChange={handleFileChange("bollo")}
+                  dateLabel="Vence bollo"
+                  dateValue={form.bolloVence}
+                  onDateChange={handleChange("bolloVence")}
+                />
+                <VehicleDocumentField
+                  label="Otro documento"
+                  url={vehicle.otroDocUrl}
+                  editing
+                  fileName={files.otroDoc?.name}
+                  onFileChange={handleFileChange("otroDoc")}
+                  dateLabel="Vence"
+                  dateValue={form.otroDocVence}
+                  onDateChange={handleChange("otroDocVence")}
                 />
               </div>
             </div>
@@ -607,17 +601,13 @@ export const VehicleDetailPage = () => {
                 dateLabel="Vence poliza"
                 dateValue={vehicle.poliza}
               />
-              {vehicle.gestionadoEnGmnl && (
-                <>
                   <VehicleDocumentField label="Bollo" url={vehicle.bolloUrl} editing={false} dateLabel="Vence bollo" dateValue={vehicle.bolloVence} />
                   <VehicleDocumentField label="Otro documento" url={vehicle.otroDocUrl} editing={false} dateLabel="Vence" dateValue={vehicle.otroDocVence} />
-                </>
-              )}
             </div>
           </div>
         )}
 
-        {!editing && vehicle.gestionadoEnGmnl && <FichaGmnl vehicle={vehicle} />}
+        {!editing && <FichaVehiculo vehicle={vehicle} />}
 
         {!editing && (user?.cargo === "OWNER" || user?.cargo === "ADMIN") && <VehicleSpeedingSection vehicleId={vehicle.id} />}
       </GlassCard>
