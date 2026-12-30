@@ -6,13 +6,15 @@ import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { CameraPickButton } from "../ui/CameraPickButton";
 import { CheckCircleIcon, CloseIcon, FileTextIcon, PaperclipIcon } from "../ui/icons";
+import { Spinner } from "../ui/Spinner";
 import { TextField } from "../ui/TextField";
 import { Textarea } from "../ui/Textarea";
 import { parseApiError } from "../../lib/api";
 import { cierreServicioRequest } from "../../lib/horas.api";
-import { getRecordRequest, listRecordFilesRequest, updateDeclaracionesRequest, uploadRecordFileRequest } from "../../lib/records.api";
+import { getPruebasPendientesRequest, getRecordRequest, listRecordFilesRequest, updateDeclaracionesRequest, uploadRecordFileRequest } from "../../lib/records.api";
 import { ViajeStops } from "../chofer/ViajeStops";
 import { FaltantesSwitches } from "../records/FaltantesPanel";
+import { RicezioneStep } from "./RicezioneStep";
 
 const MIN_CHIPS = [0, 15, 30, 45, 60];
 
@@ -71,14 +73,30 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
     sinCombustible: Boolean(record.faltantes?.declarado?.sinCombustible),
   }));
   const viaje = record.compactado?.principal ? record.compactado : null;
+  // Antes del cierre, quien recibe firma (servicios DHL). null = todavia se esta preguntando.
+  const [porFirmar, setPorFirmar] = useState(null);
+  const firmando = Boolean(porFirmar?.length);
+
+  useEffect(() => {
+    let cancelled = false;
+    const pedir = () => getPruebasPendientesRequest(record.id);
+    pedir()
+      .catch(pedir)
+      // Si no se puede saber, no se le impide al chofer terminar.
+      .catch(() => [])
+      .then((lista) => !cancelled && setPorFirmar(lista));
+    return () => {
+      cancelled = true;
+    };
+  }, [record.id]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === "Escape" && !saving) onClose();
+      if (e.key === "Escape" && !saving && !firmando) onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [saving, onClose]);
+  }, [saving, firmando, onClose]);
 
   // Bollas que ya se subieron antes (por ejemplo desde otra sesion).
   useEffect(() => {
@@ -155,7 +173,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
       <button
         type="button"
         aria-label="Cerrar"
-        onClick={() => !saving && onClose()}
+        onClick={() => !saving && !firmando && onClose()}
         className="absolute inset-0 bg-backdrop backdrop-blur-sm"
       />
 
@@ -183,6 +201,12 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
               Listo
             </Button>
           </div>
+        ) : porFirmar === null ? (
+          <div className="flex justify-center py-10">
+            <Spinner className="h-7 w-7" />
+          </div>
+        ) : firmando ? (
+          <RicezioneStep key={porFirmar[0].id} pendiente={porFirmar[0]} onClose={onClose} onSaved={() => setPorFirmar((lista) => lista.slice(1))} />
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div>
