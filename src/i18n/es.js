@@ -387,6 +387,7 @@ export const es = {
   "hoy.notDone": "¿No se pudo hacer?",
   "pase.receiveHint": "Escanea el QR de otro chofer o escribe su número",
   // @@END,
+  "bolla.required": "La foto de la bolla de entrega es obligatoria para terminar.",
   "ricezione.name": "Nombre y apellido de quien firmó la bolla",
   "ricezione.nameOptional": "Nombre de quien recibió (opcional)",
   "ricezione.confirm": "Confirmar",

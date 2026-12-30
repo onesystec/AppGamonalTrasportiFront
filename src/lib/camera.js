@@ -8,7 +8,7 @@ export const hasNativeCamera = () => Capacitor.isNativePlatform() && Capacitor.i
 export const esAppIphone = () => hasNativeCamera() && Capacitor.getPlatform() === "ios";
 
 // La foto llega como data URL (y no como ruta de archivo): con la web cargada desde un servidor remoto, el WebView de iPhone no deja leer la ruta local.
-const dataUrlToFile = (dataUrl, formato) => {
+export const dataUrlToFile = (dataUrl, formato) => {
   const [cabecera, base64] = dataUrl.split(",");
   const tipo = /^data:([^;]+)/.exec(cabecera)?.[1] ?? `image/${formato}`;
   const binario = atob(base64);
@@ -18,25 +18,46 @@ const dataUrlToFile = (dataUrl, formato) => {
   return new File([bytes], `foto-${Date.now()}.${ext}`, { type: tipo });
 };
 
-const tomar = async (source) => {
+// Las fotos a tamano completo llenan la memoria y el telefono cierra la app; 2000 px bastan para leer una bolla o un recibo.
+const LADO_MAXIMO = 2000;
+
+// Para que era la foto que se esta tomando: si Android cierra la app con la camara abierta, al volver se sabe donde guardarla
+// (ver fotoRecuperada.js).
+const PENDIENTE_KEY = "gt_foto_pendiente";
+export const leerFotoPendiente = () => {
+  try { return JSON.parse(localStorage.getItem(PENDIENTE_KEY)); } catch { return null; }
+};
+export const olvidarFotoPendiente = () => {
+  try { localStorage.removeItem(PENDIENTE_KEY); } catch { /* Almacenamiento no disponible. */ }
+};
+const anotarFotoPendiente = (contexto) => {
+  try { if (contexto) localStorage.setItem(PENDIENTE_KEY, JSON.stringify(contexto)); } catch { /* Almacenamiento no disponible. */ }
+};
+
+const tomar = async (source, contexto) => {
   const { Camera, CameraResultType, CameraSource, CameraDirection } = await import("@capacitor/camera");
+  anotarFotoPendiente(contexto);
   try {
     const photo = await Camera.getPhoto({
       source: source === "galeria" ? CameraSource.Photos : CameraSource.Camera,
       ...(source === "galeria" ? {} : { direction: CameraDirection.Rear }),
       resultType: CameraResultType.DataUrl,
-      quality: 85,
+      quality: 80,
+      width: LADO_MAXIMO,
+      height: LADO_MAXIMO,
       correctOrientation: true,
     });
     return photo.dataUrl ? dataUrlToFile(photo.dataUrl, photo.format) : null;
   } catch (err) {
     if (/cancel/i.test(String(err?.message ?? err))) return null;
     throw err;
+  } finally {
+    olvidarFotoPendiente();
   }
 };
 
 // Abre la camara trasera y devuelve la foto como File, o null si la persona cancela.
-export const takeNativePhoto = () => tomar("camara");
+export const takeNativePhoto = (contexto) => tomar("camara", contexto);
 
 // Abre la galeria de fotos (sin camara) y devuelve la foto elegida como File, o null si la persona cancela.
 export const pickNativeGalleryPhoto = () => tomar("galeria");

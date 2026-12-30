@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "../../i18n/index.jsx";
+import { fotoRecuperada, olvidarRecuperada } from "../../lib/fotoRecuperada";
 import { OverlayAbiertoContext } from "../../context/OverlayContext";
 import { RetiroModal } from "../chofer/RetiroModal";
 import { Link } from "react-router-dom";
@@ -17,6 +19,8 @@ import { FaltantesSwitches } from "../records/FaltantesPanel";
 import { datosRicezione, RicezioneCampos, ricezioneLista } from "./RicezioneCampos";
 
 const MIN_CHIPS = [0, 15, 30, 45, 60];
+
+const unirArchivos = (actuales, nuevos) => [...(actuales ?? []), ...nuevos.filter((n) => !(actuales ?? []).some((a) => a.id === n.id))];
 
 const MinutesField = ({ id, label, hint, value, onChange }) => (
   <div>
@@ -51,7 +55,7 @@ const MinutesField = ({ id, label, hint, value, onChange }) => (
 );
 
 // Cierre de un servicio por el chofer. Ya no declara horas: las horas de manejo salen de los km del sistema (km / 85). Solo:
-// la espera del servicio, la foto de la bolla de trabajo (opcional por ahora; puede ser mas de una) y las declaraciones de
+// la espera del servicio, la foto de la bolla de entrega (obligatoria; puede ser mas de una) y las declaraciones de
 // peajes y carburante (con sus fotos de mancato pagamento y de carburante). Al enviar, el servicio queda entregado.
 const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
   // El servicio se vuelve a pedir cada vez que se sube un peaje o un comprobante, para que su aviso pase a "subido".
@@ -60,8 +64,13 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
   const submitsRef = useRef(new Map());
   const [esperaMin, setEsperaMin] = useState(String(record.jornada?.esperaMin ?? 0));
   const [comentarios, setComentarios] = useState(record.comentarios ?? "");
-  const [bollas, setBollas] = useState([]);
+  const t = useT();
+  // Cada foto se sube en cuanto se toma: si el telefono cierra la app, ya esta guardada. En `bollas` quedan solo las que
+  // todavia no subieron (se reintentan al terminar).
+  const [bollas, setBollas] = useState(() => [fotoRecuperada(recordProp.id, "FOTO_ENTREGA")].filter(Boolean));
   const [bollasGuardadas, setBollasGuardadas] = useState(null);
+  const subidasRef = useRef(new Map());
+  const [, setSubidas] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -104,10 +113,10 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
     let cancelled = false;
     listRecordFilesRequest(record.id)
       .then((files) => {
-        if (!cancelled) setBollasGuardadas(files.filter((f) => f.tipoArchivo === "FOTO_ENTREGA"));
+        if (!cancelled) setBollasGuardadas((prev) => unirArchivos(files.filter((f) => f.tipoArchivo === "FOTO_ENTREGA"), prev ?? []));
       })
       .catch(() => {
-        if (!cancelled) setBollasGuardadas(0);
+        if (!cancelled) setBollasGuardadas((prev) => prev ?? []);
       });
     return () => {
       cancelled = true;
@@ -119,10 +128,35 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
   const miniaturas = useMemo(() => bollas.map((file) => (file.type.startsWith("image/") ? URL.createObjectURL(file) : null)), [bollas]);
   useEffect(() => () => miniaturas.forEach((url) => url && URL.revokeObjectURL(url)), [miniaturas]);
 
+  const faltaFoto = Boolean(record.bollaEntregaObligatoria) && totalBollas === 0;
+
+  // Devuelve la subida en curso si la foto ya se esta mandando, para no subirla dos veces.
+  const subirBolla = (file) => {
+    let subida = subidasRef.current.get(file);
+    if (!subida) {
+      subida = uploadRecordFileRequest(record.id, file, "FOTO_ENTREGA")
+        .then((guardada) => {
+          olvidarRecuperada(record.id, "FOTO_ENTREGA");
+          setBollas((prev) => prev.filter((f) => f !== file));
+          setBollasGuardadas((prev) => unirArchivos(prev, [guardada]));
+        })
+        .catch((err) => {
+          subidasRef.current.delete(file);
+          throw err;
+        })
+        .finally(() => setSubidas((n) => n + 1));
+      subidasRef.current.set(file, subida);
+    }
+    return subida;
+  };
+
   const addBollas = (e) => {
     const picked = [...(e.target.files ?? [])];
     e.target.value = "";
-    if (picked.length) setBollas((prev) => [...prev, ...picked]);
+    if (!picked.length) return;
+    setError("");
+    setBollas((prev) => [...prev, ...picked]);
+    picked.forEach((file) => subirBolla(file).catch((err) => setError(parseApiError(err).message)));
   };
 
   const recargarServicio = () =>
@@ -142,6 +176,8 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
           return;
         }
       }
+      // La foto va antes de terminar: sin ella el servidor no deja entregar.
+      await Promise.all(bollas.map(subirBolla));
       // El nombre va antes de terminar: el aviso de entrega a la otra app ya lo lleva.
       for (const p of porConfirmar) {
         await guardarPruebaRequest(p.id, datosRicezione(recibidos[p.id]));
@@ -152,14 +188,6 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
         ...(comentarios.trim() ? { comentarios: comentarios.trim() } : {}),
       });
       setEsperaEstado(cierre?.esperaEstado ?? null);
-      // Las fotos de la bolla, una por una; las que se suban bien no se vuelven a mandar si algo falla despues.
-      let remaining = bollas;
-      while (remaining.length > 0) {
-        await uploadRecordFileRequest(record.id, remaining[0], "FOTO_ENTREGA");
-        remaining = remaining.slice(1);
-        setBollas(remaining);
-        setBollasGuardadas((n) => (n ?? 0) + 1);
-      }
       // Declaraciones de peajes y carburante, si el chofer las cambio.
       const changed = Object.fromEntries(
         Object.entries(declared).filter(([field, value]) => value !== Boolean(record.faltantes?.declarado?.[field]))
@@ -248,22 +276,28 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
               {(bollas.length > 0 || bollasGuardadas?.length > 0) && (
                 <div className="mt-3 flex flex-wrap gap-2.5">
                   {(bollasGuardadas ?? []).map((f, index) => (
-                    <a key={f.id} href={f.url} target="_blank" rel="noreferrer" className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-line/10 text-ink-300">
-                      {f.url && !String(f.archivoKey ?? f.url).toLowerCase().includes(".pdf") ? <img src={f.url} alt={`Foto subida ${index + 1}`} className="h-full w-full object-cover" /> : <FileTextIcon className="h-6 w-6" />}
+                    <a key={f.id} href={f.archivoUrl} target="_blank" rel="noreferrer" className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-line/10 text-ink-300">
+                      {f.archivoUrl && !f.archivoUrl.toLowerCase().includes(".pdf") ? <img src={f.archivoUrl} alt={`Foto subida ${index + 1}`} className="h-full w-full object-cover" /> : <FileTextIcon className="h-6 w-6" />}
                     </a>
                   ))}
                   {bollas.map((file, index) => (
                     <div key={`${file.name}-${index}`} className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-line/10 text-ink-300" title={file.name}>
                       {file.type.startsWith("image/") ? <img src={miniaturas[index]} alt={`Foto ${index + 1}`} className="h-full w-full object-cover" /> : <FileTextIcon className="h-6 w-6" />}
-                      <button
-                        type="button"
-                        disabled={saving}
-                        aria-label="Quitar foto"
-                        onClick={() => setBollas((prev) => prev.filter((_, i) => i !== index))}
-                        className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
-                      >
-                        <CloseIcon className="h-3.5 w-3.5" />
-                      </button>
+                      {subidasRef.current.has(file) ? (
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/40">
+                          <Spinner className="h-5 w-5" />
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          aria-label="Quitar foto"
+                          onClick={() => setBollas((prev) => prev.filter((_, i) => i !== index))}
+                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                        >
+                          <CloseIcon className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -274,6 +308,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
                   label={totalBollas > 0 ? "Tomar otra foto" : "Tomar foto"}
                   onChange={addBollas}
                   disabled={saving}
+                  contexto={{ recordId: record.id, tipo: "FOTO_ENTREGA", subir: true }}
                 />
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line/20 px-4 py-2 text-[13px] font-medium text-ink-50 transition hover:bg-line/10">
                   <PaperclipIcon className="h-4 w-4" />
@@ -281,6 +316,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
                   <input type="file" accept="image/*,application/pdf" multiple className="hidden" onChange={addBollas} disabled={saving} />
                 </label>
               </div>
+              {faltaFoto && <p className="mt-2 text-[12px] text-warning-500">{t("bolla.required")}</p>}
             </div>
 
             <div className="rounded-2xl border border-line/10 bg-line/[0.03] p-4">
@@ -308,7 +344,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
               <Button variant="ghost" className="sm:w-auto sm:px-6" disabled={saving} onClick={onClose}>
                 Cancelar
               </Button>
-              <Button type="submit" className="sm:w-auto sm:px-6" loading={saving} disabled={faltaNombre}>
+              <Button type="submit" className="sm:w-auto sm:px-6" loading={saving} disabled={faltaNombre || faltaFoto}>
                 Terminar servicio
               </Button>
             </div>

@@ -1741,6 +1741,7 @@ const RecordSummaryView = ({
                 className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl glass-input px-4 py-3 text-[14px] font-medium text-ink-50 hover:bg-line/10"
                 label={camara}
                 onChange={onUpload(tipo)}
+                contexto={{ recordId: id, tipo, subir: true }}
                 disabled={uploading}
               />
               <label className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl glass-input px-4 py-3 text-[14px] font-medium text-ink-50 hover:bg-line/10">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { parseApiError } from "../../lib/api";
+import { fotoRecuperada, olvidarRecuperada } from "../../lib/fotoRecuperada";
 import { solicitarCierreRequest } from "../../lib/records.api";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -16,7 +17,7 @@ export const CierreModal = ({ record, tipo, onDismiss, onDone }) => {
   const [km, setKm] = useState("");
   const [espera, setEspera] = useState("");
   const [nuevaEta, setNuevaEta] = useState("");
-  const [file, setFile] = useState(null);
+  const [file, setFile] = useState(() => fotoRecuperada(record.id, "DEVOLUCION"));
   const [preview, setPreview] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +42,7 @@ export const CierreModal = ({ record, tipo, onDismiss, onDone }) => {
     setError("");
     try {
       await solicitarCierreRequest(record.id, { tipo, kmHechos: Number(km), horasEspera: Number(espera) || 0, nuevaEta: anulado ? null : nuevaEta, file: anulado ? file : null });
+      olvidarRecuperada(record.id, "DEVOLUCION");
       onDone();
     } catch (err) {
       setError(parseApiError(err).message);
@@ -73,6 +75,7 @@ export const CierreModal = ({ record, tipo, onDismiss, onDone }) => {
               className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-line/25 px-3 py-3 text-[14px] font-semibold text-ink-50 transition hover:bg-line/10"
               onChange={elegir}
               disabled={saving}
+              contexto={{ recordId: record.id, tipo: "DEVOLUCION" }}
             >
               <CameraIcon className="h-5 w-5 shrink-0" />
               {file ? "Repetir foto" : "Foto de la entrega al magazzino"}

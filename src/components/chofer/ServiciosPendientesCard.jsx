@@ -178,6 +178,7 @@ export const ServicioPendienteRow = ({ service, opening, uploading, error, onClo
                   label="Tomar foto de la bolla"
                   onChange={onUpload}
                   disabled={uploading}
+                  contexto={{ recordId: service.id, tipo: "FOTO_ENTREGA", subir: true }}
                 />
                 <label className="flex cursor-pointer items-center gap-2 rounded-full border border-line/20 px-4 py-2 text-[13px] font-medium text-ink-50 transition hover:bg-line/10">
                   {uploading ? <Spinner className="h-4 w-4" /> : <FileTextIcon className="h-4 w-4" />}

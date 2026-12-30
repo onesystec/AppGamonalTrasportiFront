@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { parseApiError } from "../../lib/api";
+import { fotoRecuperada, olvidarRecuperada } from "../../lib/fotoRecuperada";
 import { formatDateTime } from "../../lib/format";
 import { confirmarRetiroRequest } from "../../lib/records.api";
 import { Alert } from "../ui/Alert";
@@ -11,7 +12,7 @@ import { AplicativoDhl } from "../records/AplicativoDhl";
 
 // Retiro del paquete: el texto del servicio tal como lo cargo la oficina y la foto de la bolla, sin la cual no se confirma.
 export const RetiroModal = ({ record, onDismiss, onDone }) => {
-  const [file, setFile] = useState(null);
+  const [file, setFile] = useState(() => fotoRecuperada(record.id, "BOLLA"));
   const [preview, setPreview] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -36,6 +37,7 @@ export const RetiroModal = ({ record, onDismiss, onDone }) => {
     setError("");
     try {
       await confirmarRetiroRequest(record.id, file);
+      olvidarRecuperada(record.id, "BOLLA");
       onDone();
     } catch (err) {
       setError(parseApiError(err).message);
@@ -64,6 +66,7 @@ export const RetiroModal = ({ record, onDismiss, onDone }) => {
             className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-line/25 px-3 py-3 text-center text-[14px] font-semibold text-ink-50 transition hover:bg-line/10"
             onChange={elegir}
             disabled={saving}
+            contexto={{ recordId: record.id, tipo: "BOLLA" }}
           >
             <CameraIcon className="h-5 w-5 shrink-0" />
             {file ? "Repetir foto" : "Foto de la bolla"}
