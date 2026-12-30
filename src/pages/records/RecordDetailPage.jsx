@@ -1280,6 +1280,19 @@ export const RecordDetailPage = ({ idFijo }) => {
           }}
         />
       ) : (isPrivileged ? vistaCorta || vista === "servicio" : isEditing) ? (
+        <>
+        {/* La oficina entra directo al formulario (en el panel y en el celular no hay pestana de detalle): los km de un anulado se anotan desde aqui. */}
+        {isPrivileged && (
+          <AnuladoOfService
+            record={record}
+            isChofer={isChofer}
+            onEditKm={() => {
+              setAnularErr("");
+              setAnularEditar(true);
+              setShowAnular(true);
+            }}
+          />
+        )}
         <RecordEditForm
           record={record}
           form={form}
@@ -1303,6 +1316,7 @@ export const RecordDetailPage = ({ idFijo }) => {
           sinCambios={isPrivileged && !cambios}
           kmRecorrido={kmRecorrido?.id === record.id ? kmRecorrido.km : null}
         />
+        </>
       ) : (
         <RecordSummaryView
           record={record}
