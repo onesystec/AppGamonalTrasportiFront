@@ -108,16 +108,10 @@ export const solicitarCierreRequest = (id, { tipo, kmHechos, horasEspera, nuevaE
 export const aprobarCierreRequest = (id) => api.post(`/records/${id}/cierre-solicitud/aprobar`).then((res) => res.data.data.record);
 export const rechazarCierreRequest = (id) => api.post(`/records/${id}/cierre-solicitud/rechazar`).then((res) => res.data.data.record);
 
-// Nombre y firma de quien recibe (servicios DHL de una app conectada).
+// Nombre de quien firma la bolla (servicios DHL de una app conectada).
 export const getPruebasPendientesRequest = (id) =>
   api.get(`/records/${id}/ricezione`, { timeout: 8000 }).then((res) => res.data.data.pendientes);
-export const guardarPruebaRequest = (id, { recibidoPor, motivo, firma }) => {
-  const formData = new FormData();
-  if (recibidoPor) formData.append("recibidoPor", recibidoPor);
-  if (motivo) formData.append("motivo", motivo);
-  if (firma) formData.append("firma", firma, "firma");
-  return api.post(`/records/${id}/ricezione`, formData).then((res) => res.data.data);
-};
+export const guardarPruebaRequest = (id, datos) => api.post(`/records/${id}/ricezione`, datos).then((res) => res.data.data);
 
 export const uploadRecordFileRequest = (id, file, tipoArchivo) => {
   const formData = new FormData();

@@ -11,10 +11,10 @@ import { TextField } from "../ui/TextField";
 import { Textarea } from "../ui/Textarea";
 import { parseApiError } from "../../lib/api";
 import { cierreServicioRequest } from "../../lib/horas.api";
-import { getPruebasPendientesRequest, getRecordRequest, listRecordFilesRequest, updateDeclaracionesRequest, uploadRecordFileRequest } from "../../lib/records.api";
+import { getPruebasPendientesRequest, getRecordRequest, guardarPruebaRequest, listRecordFilesRequest, updateDeclaracionesRequest, uploadRecordFileRequest } from "../../lib/records.api";
 import { ViajeStops } from "../chofer/ViajeStops";
 import { FaltantesSwitches } from "../records/FaltantesPanel";
-import { RicezioneStep } from "./RicezioneStep";
+import { datosRicezione, RicezioneCampos, ricezioneLista } from "./RicezioneCampos";
 
 const MIN_CHIPS = [0, 15, 30, 45, 60];
 
@@ -73,9 +73,10 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
     sinCombustible: Boolean(record.faltantes?.declarado?.sinCombustible),
   }));
   const viaje = record.compactado?.principal ? record.compactado : null;
-  // Antes del cierre, quien recibe firma (servicios DHL). null = todavia se esta preguntando.
-  const [porFirmar, setPorFirmar] = useState(null);
-  const firmando = Boolean(porFirmar?.length);
+  // Quien firmo la bolla (servicios DHL): se confirma al terminar. null = todavia se esta preguntando que falta.
+  const [porConfirmar, setPorConfirmar] = useState(null);
+  const [recibidos, setRecibidos] = useState({});
+  const faltaNombre = Boolean(porConfirmar?.some((p) => !ricezioneLista(recibidos[p.id])));
 
   useEffect(() => {
     let cancelled = false;
@@ -84,7 +85,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
       .catch(pedir)
       // Si no se puede saber, no se le impide al chofer terminar.
       .catch(() => [])
-      .then((lista) => !cancelled && setPorFirmar(lista));
+      .then((lista) => !cancelled && setPorConfirmar(lista));
     return () => {
       cancelled = true;
     };
@@ -92,11 +93,11 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === "Escape" && !saving && !firmando) onClose();
+      if (e.key === "Escape" && !saving) onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [saving, firmando, onClose]);
+  }, [saving, onClose]);
 
   // Bollas que ya se subieron antes (por ejemplo desde otra sesion).
   useEffect(() => {
@@ -141,6 +142,11 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
           return;
         }
       }
+      // El nombre va antes de terminar: el aviso de entrega a la otra app ya lo lleva.
+      for (const p of porConfirmar) {
+        await guardarPruebaRequest(p.id, datosRicezione(recibidos[p.id]));
+        setPorConfirmar((lista) => lista.filter((x) => x.id !== p.id));
+      }
       const cierre = await cierreServicioRequest(record.id, {
         esperaMin: Number(esperaMin) || 0,
         ...(comentarios.trim() ? { comentarios: comentarios.trim() } : {}),
@@ -173,7 +179,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
       <button
         type="button"
         aria-label="Cerrar"
-        onClick={() => !saving && !firmando && onClose()}
+        onClick={() => !saving && onClose()}
         className="absolute inset-0 bg-backdrop backdrop-blur-sm"
       />
 
@@ -201,12 +207,10 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
               Listo
             </Button>
           </div>
-        ) : porFirmar === null ? (
+        ) : porConfirmar === null ? (
           <div className="flex justify-center py-10">
             <Spinner className="h-7 w-7" />
           </div>
-        ) : firmando ? (
-          <RicezioneStep key={porFirmar[0].id} pendiente={porFirmar[0]} onClose={onClose} onSaved={() => setPorFirmar((lista) => lista.slice(1))} />
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div>
@@ -227,6 +231,10 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
             )}
 
             <Alert>{error}</Alert>
+
+            {porConfirmar.map((p) => (
+              <RicezioneCampos key={p.id} pendiente={p} conCodigo={porConfirmar.length > 1 || p.id !== record.id} valor={recibidos[p.id]} onChange={(valor) => setRecibidos((prev) => ({ ...prev, [p.id]: valor }))} />
+            ))}
 
             <MinutesField
               id="cierre-espera"
@@ -300,7 +308,7 @@ const FormularioCierre = ({ record: recordProp, onClose, onDone }) => {
               <Button variant="ghost" className="sm:w-auto sm:px-6" disabled={saving} onClick={onClose}>
                 Cancelar
               </Button>
-              <Button type="submit" className="sm:w-auto sm:px-6" loading={saving}>
+              <Button type="submit" className="sm:w-auto sm:px-6" loading={saving} disabled={faltaNombre}>
                 Terminar servicio
               </Button>
             </div>

@@ -18,7 +18,7 @@ import {
 } from "../ui/icons";
 import { StatusPill } from "./StatusPill";
 import { ViajeStops } from "./ViajeStops";
-import { FirmasDelViaje } from "./FirmasDelViaje";
+import { ReceptoresDelViaje } from "./ReceptoresDelViaje";
 import { formatDateTime } from "../../lib/format";
 import { pendingItems, primaryAction } from "../../lib/pendientes";
 import { AplicativoDhl } from "../records/AplicativoDhl";
@@ -100,7 +100,7 @@ export const ServicioPendienteRow = ({ service, opening, uploading, error, onClo
             Viaje compacto · {viaje.total} servicios
           </span>
           <ViajeStops compactado={viaje} />
-          {enProceso && !service.retiroPendiente && <FirmasDelViaje recordId={service.id} />}
+          {enProceso && !service.retiroPendiente && <ReceptoresDelViaje recordId={service.id} />}
         </>
       )}
 
