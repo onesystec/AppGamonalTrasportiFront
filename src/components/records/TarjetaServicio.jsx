@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { AplicativoDhl } from "./AplicativoDhl";
 import { AreaBadge } from "./AreaBadge";
 import { choferSinAsignar, vehiculoSinAsignar } from "./CeldaAsignable";
+import { CeldaMilano } from "./CeldaMilano";
 import { DesvioChip } from "./DesvioChip";
 import { FaltaDato } from "./FaltaDato";
 import { FaltantesChips, hasFaltantes } from "./FaltantesPanel";
@@ -69,7 +70,7 @@ export const TarjetaServicio = ({ record, soloLectura, bollas, onElegirChofer })
       </span>
       {datos.length > 0 && <span className="mt-1 block truncate text-[12px] text-ink-400">{datos.join(" · ")}</span>}
       <span className="mt-1.5 flex flex-wrap items-center gap-1 empty:hidden">
-        <AplicativoDhl record={record} />
+        {!editable && <AplicativoDhl record={record} />}
         {record.origenApp && <span className="rounded-full bg-accent-500/15 px-2 py-px text-[11px] font-medium text-accent-300">Da {record.origenApp}</span>}
         {chips.filter((c) => c !== "Falta ETA").map((c) => (
           <FaltaDato key={c}>{c}</FaltaDato>
@@ -113,6 +114,7 @@ export const TarjetaServicio = ({ record, soloLectura, bollas, onElegirChofer })
             )}
           </div>
         )}
+        {editable && <CeldaMilano record={record} sinChofer={sinChofer} editable />}
         {(record.bollasRetiro ?? 0) + (record.bollasEntrega ?? 0) > 0 && (
           <div className="mt-1.5 flex items-center gap-1 text-[13px] text-ink-300">
             {t("cards.photos")} {bollas}

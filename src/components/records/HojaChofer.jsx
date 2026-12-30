@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { cargarChoferes, choferSinAsignar } from "./CeldaAsignable";
 import { horaRoma } from "./TarjetaServicio";
+import { cargarUltimos, pedirMilano } from "../../lib/milano";
 import { Alert } from "../ui/Alert";
 import { CloseIcon } from "../ui/icons";
 import { useT } from "../../i18n";
 import { parseApiError } from "../../lib/api";
-import { listRecordsByDayRequest, updateRecordRequest } from "../../lib/records.api";
+import { avisarServicioCambiado, listRecordsByDayRequest, updateRecordRequest } from "../../lib/records.api";
 
 const NO_CUENTAN = ["ANNULLATO", "RISCHEDULATO"];
 const nombreDe = (u) => `${u.nombre} ${u.apellido}`.trim();
@@ -23,6 +24,7 @@ export const HojaChofer = ({ record, onClose, onSaved }) => {
   // Se espera a tener las dos cosas: si la lista se reordenara despues de aparecer, se podria tocar a quien no se queria.
   useEffect(() => {
     let cancelado = false;
+    if (record.spedizzione === "DHL") cargarUltimos().catch(() => {});
     const dia = new Date(record.fechaServicio);
     Promise.all([cargarChoferes(), listRecordsByDayRequest(dia.getUTCFullYear(), dia.getUTCMonth() + 1, dia.getUTCDate()).catch(() => null)])
       .then(([choferes, delDia]) => {
@@ -41,7 +43,7 @@ export const HojaChofer = ({ record, onClose, onSaved }) => {
     return () => {
       cancelado = true;
     };
-  }, [record.id, record.fechaServicio]);
+  }, [record.id, record.fechaServicio, record.spedizzione]);
 
   useEffect(() => {
     const alTeclear = (e) => e.key === "Escape" && onClose();
@@ -54,6 +56,8 @@ export const HojaChofer = ({ record, onClose, onSaved }) => {
     setError("");
     try {
       await updateRecordRequest(record.id, { driverId: id });
+      avisarServicioCambiado(record.id);
+      if (record.spedizzione === "DHL") pedirMilano(record.id, { id, nombre: lista?.find((f) => f.id === id)?.nombre ?? "" });
       onSaved();
     } catch (err) {
       setError(parseApiError(err).message);

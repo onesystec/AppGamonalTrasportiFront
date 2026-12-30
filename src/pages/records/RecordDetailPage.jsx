@@ -70,6 +70,7 @@ import {
   deshacerReprogramacionRequest,
   aprobarCierreRequest,
   rechazarCierreRequest,
+  EVENTO_SERVICIO_CAMBIADO,
   getRecordRequest,
   listRecordFilesRequest,
   reprogramarRecordRequest,
@@ -835,6 +836,25 @@ export const RecordDetailPage = ({ idFijo }) => {
       })
       .catch((err) => setLoadError(parseApiError(err).message));
   }, [id, isChofer]);
+
+  // Chofer o Milano cambiados desde la tabla con este servicio abierto: se toman los datos nuevos en lo que no se estaba editando
+  // (si no, al guardar el formulario volveria el valor anterior).
+  useEffect(() => {
+    const alCambiar = (e) => {
+      if (e.detail !== id || !record) return;
+      getRecordRequest(id)
+        .then((nuevo) => {
+          const antes = toFormState(record);
+          const ahora = toFormState(nuevo);
+          const sinTocar = (form, campo) => JSON.stringify(form[campo], comoTexto) === JSON.stringify(antes[campo], comoTexto);
+          setRecord(nuevo);
+          setForm((form) => form && Object.fromEntries(Object.keys(form).map((campo) => [campo, sinTocar(form, campo) ? ahora[campo] : form[campo]])));
+        })
+        .catch(() => {});
+    };
+    window.addEventListener(EVENTO_SERVICIO_CAMBIADO, alCambiar);
+    return () => window.removeEventListener(EVENTO_SERVICIO_CAMBIADO, alCambiar);
+  }, [id, record]);
 
   // Abierto a pantalla completa desde Registros en tamano de celular y la pantalla pasa a tamano de computadora (se gira el equipo o se
   // agranda la ventana): se cierra esta vista grande y el servicio sigue en el panel de la lista. Con cambios sin guardar se espera a guardarlos.
@@ -1945,6 +1965,16 @@ const RecordEditForm = ({
                   value={form.driverId}
                   onChange={(v) => setField("driverId", v)}
                 />
+                {record.spedizzione === "DHL" && (
+                  <SearchableSelect
+                    id="aplicativo"
+                    label={form.extrasPiazzaZona === "ROMA" ? "Roma" : "Milano"}
+                    placeholder="Escribe el numero"
+                    options={aplicativoOptions}
+                    value={form.aplicativo}
+                    onChange={(v) => setField("aplicativo", v)}
+                  />
+                )}
                 {record.origen ? (
                   <p className="text-[12px] text-ink-400">
                     Servicio recibido de{" "}
@@ -2057,16 +2087,6 @@ const RecordEditForm = ({
                     onChange={(v) => setField("tipoPedido", v)}
                   />
                 </>
-              )}
-              {record.spedizzione === "DHL" && !basico && (
-                <SearchableSelect
-                  id="aplicativo"
-                  label={enPanel ? "Aplicacion" : "Numero de aplicativo"}
-                  placeholder="Escribe para buscar un aplicativo"
-                  options={aplicativoOptions}
-                  value={form.aplicativo}
-                  onChange={(v) => setField("aplicativo", v)}
-                />
               )}
               {!isChofer && !basico && (
                 <Select id="pais" label="Pais (si no es Italia)" options={paisOptions("es")} value={form.pais} onChange={handleChange("pais")} />

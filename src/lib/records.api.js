@@ -60,6 +60,12 @@ export const createRecordRequest = (payload) =>
 // Servicios sin chofer o sin vehiculo, de cualquier fecha (panel "Por asignar" del Registro de la oficina).
 export const listSinAsignarRequest = () => api.get("/records/sin-asignar").then((res) => res.data.data.records);
 
+export const ultimosAplicativosRequest = () => api.get("/records/ultimos-aplicativos").then((res) => res.data.data.ultimos);
+
+// Cambio hecho fuera del formulario del servicio (chofer o Milano desde la tabla): el panel abierto lo tiene que tomar.
+export const EVENTO_SERVICIO_CAMBIADO = "record:cambiado";
+export const avisarServicioCambiado = (id) => window.dispatchEvent(new CustomEvent(EVENTO_SERVICIO_CAMBIADO, { detail: id }));
+
 export const getRecordRequest = (id) =>
   api.get(`/records/${id}`).then((res) => res.data.data.record);
 

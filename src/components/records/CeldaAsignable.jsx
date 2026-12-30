@@ -1,8 +1,10 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { parseApiError } from "../../lib/api";
-import { updateRecordRequest } from "../../lib/records.api";
+import { avisarServicioCambiado, updateRecordRequest } from "../../lib/records.api";
 import { listUsersRequest } from "../../lib/users.api";
+import { cargarUltimos, pedirMilano } from "../../lib/milano";
+import { CeldaMilano } from "./CeldaMilano";
 
 // Chofer de una fila del Registro, editable ahi mismo: al tocar el valor se abre la lista, se elige y se guarda al instante. Sin chofer se ve en rojo
 // (salvo en un servicio anulado). La matricula solo se muestra: la recibe el servicio cuando el chofer lo acepta.
@@ -50,6 +52,8 @@ export const CeldaChofer = ({ record, editable = false, onSaved }) => {
   useEffect(() => {
     if (!editando) return undefined;
     let cancelado = false;
+    // Se pide ya, para que el ultimo Milano del chofer este listo cuando se abra la lista.
+    if (record.spedizzione === "DHL") cargarUltimos().catch(() => {});
     cargarChoferes()
       .then((o) => !cancelado && setChoferes(o))
       .catch((err) => {
@@ -60,7 +64,7 @@ export const CeldaChofer = ({ record, editable = false, onSaved }) => {
     return () => {
       cancelado = true;
     };
-  }, [editando]);
+  }, [editando, record.spedizzione]);
 
   useEffect(() => {
     if (editando && choferes) selectRef.current?.focus();
@@ -78,7 +82,12 @@ export const CeldaChofer = ({ record, editable = false, onSaved }) => {
     setError("");
     try {
       await updateRecordRequest(record.id, { driverId: id });
+      avisarServicioCambiado(record.id);
       setEditando(false);
+      if (record.spedizzione === "DHL") {
+        const chofer = choferes.find((o) => o.id === id);
+        pedirMilano(record.id, { id, nombre: chofer ? `${chofer.nombre} ${chofer.apellido}` : "" });
+      }
       onSaved?.();
     } catch (err) {
       setError(parseApiError(err).message);
@@ -139,6 +148,7 @@ export const CeldaChofer = ({ record, editable = false, onSaved }) => {
       ) : (
         <span className={estilo}>{contenido}</span>
       )}
+      <CeldaMilano record={record} sinChofer={sinAsignar} editable={puedeEditar} onSaved={onSaved} />
       {guardando && <span className="absolute right-2 top-1.5 text-[10px] text-ink-400">Guardando…</span>}
       {error && (
         <span role="alert" className="absolute left-0 top-full z-10 mt-1 w-56 rounded-lg bg-danger-500 px-2 py-1 text-[11px] font-medium text-white shadow-lg">
