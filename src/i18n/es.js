@@ -400,4 +400,6 @@ export const es = {
   "ricezione.reason.REFUSED": "No quiso firmar",
   "ricezione.reason.OTHER": "Otro motivo",
   "ricezione.stopButton": "Quién firmó la bolla · {codigo}",
+  "error.screen": "La app no pudo mostrar esta pantalla.",
+  "error.reload": "Recargar",
 };

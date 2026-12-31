@@ -399,4 +399,6 @@ export const it = {
   "ricezione.reason.REFUSED": "Non ha voluto firmare",
   "ricezione.reason.OTHER": "Altro motivo",
   "ricezione.stopButton": "Chi ha firmato la bolla · {codigo}",
+  "error.screen": "L'app non è riuscita a mostrare questa schermata.",
+  "error.reload": "Ricarica",
 };
