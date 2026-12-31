@@ -46,6 +46,36 @@ const CeldaShipmentOrder = ({ s }) => {
   return null;
 };
 
+// Las columnas: id (para la celda seleccionada), titulo, ancho, clase de la celda, que se dibuja, cuando "falta" el dato (celda roja) y su aviso.
+const COL_SHIPMENT = {
+  id: "A",
+  campos: ["shipment", "orderNumero"],
+  titulo: "SHIPMENT/ORDER",
+  ancho: AJUSTADA,
+  clase: "whitespace-nowrap",
+  render: (s) => <CeldaShipmentOrder s={s} />,
+  // Las navette nunca traen Shipment ni Order: no se pintan en rojo.
+  falta: (s) => !s.navetta && !(s.shipment && s.orderNumero),
+  aviso: (s) => (!s.shipment && !s.orderNumero ? "Mancano Shipment e Order" : !s.shipment ? "Manca lo Shipment" : "Manca l'Order"),
+};
+const COL_TIPO = { id: "B", campos: ["tipoPedido"], titulo: "TIPO", ancho: AJUSTADA, clase: "whitespace-nowrap text-center font-semibold", render: (s) => s.tipoPedido ?? "", falta: (s) => !s.tipoPedido, aviso: () => "Manca il tipo (ASAP o SCHEDULED)" };
+const COL_CLIENTE = { id: "C", campos: ["cliente"], titulo: "CLIENTE", ancho: "min-w-[140px]", clase: "break-words", render: (s) => s.cliente, falta: (s) => !s.cliente, aviso: () => "Manca il cliente" };
+const COL_CIUDAD = { id: "D", campos: ["ciudad"], titulo: "CIUDAD", ancho: "min-w-[140px]", clase: "break-words", render: (s) => s.ciudad, falta: (s) => !s.ciudad, aviso: () => "Manca la città" };
+const COL_ETA = { id: "E", campos: ["eta"], titulo: "ETA", ancho: AJUSTADA, clase: "whitespace-nowrap", render: (s) => formatFechaHora(s.eta), falta: (s) => !s.eta, aviso: () => "Manca l'ETA" };
+const COL_KM = { id: "F", campos: ["km"], titulo: "KM", ancho: AJUSTADA, clase: "whitespace-nowrap", render: (s) => s.km ?? "", falta: (s) => s.km == null || s.km === "", aviso: () => "Mancano i km" };
+const colNumero = (zona) => ({
+  id: "G",
+  campos: ["aplicativo"],
+  titulo: zona.toUpperCase(),
+  ancho: AJUSTADA,
+  clase: "whitespace-nowrap text-center font-semibold",
+  claseFila: (s) => s.milano?.propuesto && "font-normal italic text-ink-300",
+  render: (s) => s.milano?.texto ?? "",
+  falta: (s) => !s.milano?.texto,
+  aviso: () => `Numero di ${zona} non ancora assegnato`,
+  titulo_fila: (s) => (s.milano?.propuesto ? "Numero proposto: l'ufficio non lo ha ancora assegnato" : undefined),
+});
+
 const COL_RITIRO = { id: "R", campos: ["ritiro"], titulo: "RITIRO", ancho: "min-w-[160px]", clase: "break-words", render: (s) => s.ritiro ?? "", falta: (s) => !s.ritiro, aviso: () => "Manca il luogo di ritiro" };
 const COL_CONSEGNA = { id: "D", campos: ["ciudad"], titulo: "CONSEGNA", ancho: "min-w-[160px]", clase: "break-words", render: (s) => s.ciudad, falta: (s) => !s.ciudad, aviso: () => "Manca il luogo di consegna" };
 
