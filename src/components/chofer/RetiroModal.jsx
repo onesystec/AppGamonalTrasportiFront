@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
 import { parseApiError } from "../../lib/api";
 import { fotoRecuperada, olvidarRecuperada } from "../../lib/fotoRecuperada";
 import { formatDateTime } from "../../lib/format";
+import { posicionActual } from "../../lib/posicionActual";
 import { confirmarRetiroRequest } from "../../lib/records.api";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -16,6 +18,14 @@ export const RetiroModal = ({ record, onDismiss, onDone }) => {
   const [preview, setPreview] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Con el GPS de respaldo autorizado, la posicion se pide al abrir para no hacer esperar al confirmar.
+  const { user } = useAuth();
+  const comparte = Boolean(user?.gpsRespaldoPermitido);
+  const posicion = useRef(null);
+
+  useEffect(() => {
+    if (comparte) posicion.current = posicionActual();
+  }, [comparte]);
 
   useEffect(() => {
     if (!file) return undefined;
@@ -36,7 +46,9 @@ export const RetiroModal = ({ record, onDismiss, onDone }) => {
     setSaving(true);
     setError("");
     try {
-      await confirmarRetiroRequest(record.id, file);
+      // Como mucho 3 segundos de espera: el retiro no depende de la posicion.
+      const donde = await Promise.race([posicion.current, new Promise((r) => setTimeout(r, 3000, null))]);
+      await confirmarRetiroRequest(record.id, file, donde);
       olvidarRecuperada(record.id, "BOLLA");
       onDone();
     } catch (err) {

@@ -88,9 +88,11 @@ export const resendBollaRequest = (id, fileId) =>
   api.post(`/records/${id}/files/${fileId}/reinvia-bolla`);
 
 // El chofer confirma el retiro: la foto de la bolla va en la misma peticion.
-export const confirmarRetiroRequest = (id, file) => {
+export const confirmarRetiroRequest = (id, file, posicion) => {
   const formData = new FormData();
   formData.append("archivo", file);
+  // Posicion del celular: el servidor solo la usa para la llegada estimada si el GPS del vehiculo no reporta.
+  if (posicion) for (const [campo, valor] of Object.entries(posicion)) formData.append(campo, String(valor));
   return api.post(`/records/${id}/retiro`, formData).then((res) => res.data.data.record);
 };
 
