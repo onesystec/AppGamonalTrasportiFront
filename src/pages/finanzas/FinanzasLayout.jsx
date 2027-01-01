@@ -6,6 +6,7 @@ import { TruckArt } from "../../components/chofer/illustrations";
 import { EuroIcon, FuelIcon, ReceiptIcon, WalletIcon } from "../../components/ui/icons";
 import { useAuth } from "../../context/AuthContext";
 import { listHorasPendientesRequest } from "../../lib/horas.api";
+import { listKmReclamosRequest } from "../../lib/kmReclamo.api";
 
 const tabClass = ({ isActive }) =>
   clsx(
@@ -86,6 +87,19 @@ export const FinanzasLayout = () => {
     refreshPendingCount();
   }, [refreshPendingCount]);
 
+  // Km reclamados por aprobar: solo Admin y Responsables (Recursos Humanos no ve esta pestaña).
+  const revisaKm = user?.cargo === "OWNER" || user?.cargo === "ADMIN";
+  const [kmCount, setKmCount] = useState(0);
+  const refreshKmCount = useCallback(() => {
+    if (!revisaKm) return;
+    listKmReclamosRequest("PENDIENTES")
+      .then((items) => setKmCount(items.filter((i) => i.estado === "POR_APROBAR").length))
+      .catch(() => {});
+  }, [revisaKm]);
+  useEffect(() => {
+    refreshKmCount();
+  }, [refreshKmCount]);
+
   // El inicio de "Mis gastos" del chofer son solo los tres botones de camara; las pestañas aparecen en "Ver mis envios".
   const enInicio = useLocation().pathname.replace(/\/$/, "") === "/finanzas";
 
@@ -129,6 +143,16 @@ export const FinanzasLayout = () => {
             {pendingCount > 0 && (
               <span className="ml-1.5 rounded-full bg-warning-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-warning-500">
                 {pendingCount}
+              </span>
+            )}
+          </NavLink>
+        )}
+        {revisaKm && (
+          <NavLink to="/finanzas/km" className={tabClass}>
+            Km
+            {kmCount > 0 && (
+              <span className="ml-1.5 rounded-full bg-warning-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-warning-500">
+                {kmCount}
               </span>
             )}
           </NavLink>
@@ -177,7 +201,7 @@ export const FinanzasLayout = () => {
         )}
       </nav>
 
-      <Outlet context={{ refreshPendingCount }} />
+      <Outlet context={{ refreshPendingCount, refreshKmCount }} />
     </div>
   );
 };

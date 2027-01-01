@@ -1,4 +1,5 @@
 import { FinanceRecordLink } from "../../components/finanzas/FinanceRecordLink";
+import { KmSinRevisar } from "../../components/finanzas/KmSinRevisar";
 import { canConfigureFinance, canManageFinance } from "../../lib/financeAccess";
 import clsx from "clsx";
 import { useEffect, useState } from "react";
@@ -755,6 +756,8 @@ export const PagosChoferesPage = () => {
           <MonthSelector month={month} onChange={setMonth} />
         </div>
       </div>
+
+      {(user?.cargo === "OWNER" || user?.cargo === "ADMIN") && <KmSinRevisar month={month} />}
 
       {isPrivileged && (
         <div className="glass-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">

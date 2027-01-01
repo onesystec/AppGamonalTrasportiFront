@@ -27,6 +27,7 @@ import { listMyMultasRequest } from "../../lib/multas.api";
 import { getSinSustentarRequest, listRecordsRequest } from "../../lib/records.api";
 import { MisServiciosContent } from "../servicios/MisServiciosPage";
 import { getMyDrivingStyleRequest, getMyProgressRequest } from "../../lib/metas.api";
+import { KmPendientes } from "../../components/chofer/KmPendientes";
 
 // Mes (AAAA-MM) de Roma de una fecha: el mismo criterio que el servidor.
 const romeMonth = (value) => new Date(value).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" }).slice(0, 7);
@@ -185,6 +186,8 @@ export const ChoferDashboardPage = ({ vista = "menu" }) => {
 
   return (
     <div className="flex flex-col gap-5">
+      {(vista === "menu" || vista === "pendientes") && <KmPendientes onChanged={load} />}
+
       {vista === "pendientes" && awaitingReception.length > 0 && (
         <GlassCard className="border border-warning-500/30">
           <div className="flex flex-col divide-y divide-line/10">

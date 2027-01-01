@@ -97,13 +97,14 @@ export const confirmarRetiroRequest = (id, file, posicion) => {
 };
 
 // El chofer pide reprogramar o anular (el supervisor lo aprueba): km, horas de espera y, segun el caso, nueva fecha o foto al magazzino.
-export const solicitarCierreRequest = (id, { tipo, kmHechos, horasEspera, nuevaEta, nota, file }) => {
+export const solicitarCierreRequest = (id, { tipo, kmHechos, horasEspera, nuevaEta, nota, file, salida, fin, hasta, lat, lng }) => {
   const formData = new FormData();
   formData.append("tipo", tipo);
   formData.append("kmHechos", String(kmHechos));
   formData.append("horasEspera", String(horasEspera || 0));
   if (nuevaEta) formData.append("nuevaEta", nuevaEta);
   if (nota) formData.append("nota", nota);
+  for (const [campo, valor] of Object.entries({ salida, fin, hasta, lat, lng })) if (valor != null && valor !== "") formData.append(campo, String(valor));
   if (file) formData.append("archivo", file);
   return api.post(`/records/${id}/cierre-solicitud`, formData).then((res) => res.data.data.record);
 };
@@ -178,6 +179,10 @@ export const deshacerReprogramacionRequest = (id) =>
 // pagan. Sirve tambien para corregir los km de un servicio ya anulado.
 export const anularRecordRequest = (id, payload) =>
   api.post(`/records/${id}/anular`, payload).then((res) => res.data.data.record);
+
+// Anotar o corregir los km de un servicio ya reprogramado, sin cambiarle el estado (solo Admin/Responsable).
+export const anotarKmReprogramadoRequest = (id, payload) =>
+  api.post(`/records/${id}/reprogramacion/km`, payload).then((res) => res.data.data.record);
 
 // Fijar los km que se le pagan al chofer en un servicio o viaje compacto (solo Admin/Responsable). km null = volver al calculo normal.
 export const fijarKmPagoRequest = (id, payload) =>

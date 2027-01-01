@@ -46,6 +46,11 @@ export const usePushNotifications = () => {
         const recordId = action?.notification?.data?.recordId;
         navigate(recordId ? `/records/${recordId}` : "/");
       } else if (type === "horas-revision") navigate("/finanzas/horas");
+      else if (type === "km-revision") navigate("/finanzas/km");
+      else if (type === "km-declarar" || type === "km-resuelto") {
+        const recordId = action?.notification?.data?.recordId;
+        navigate(recordId ? `/records/${recordId}` : "/");
+      }
       else if (type === "horas") navigate(user?.cargo === "CHOFER" ? "/mis-horas" : "/finanzas/horas");
       else navigate("/mapa");
     };

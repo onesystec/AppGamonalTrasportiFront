@@ -59,7 +59,7 @@ export const AnularPanel = ({ record, value, onChange, disabled }) => {
       )}
       <p className="-mt-1 text-[12px] text-ink-400">
         Con km, el servicio anulado se <b>factura y se paga</b> por esos km y se puede compactar con otro servicio.
-        {planificados > 0 ? ` El servicio tiene ${planificados} km planificados.` : ""} Sin km queda anulado como siempre (sin pago ni facturacion).
+        {planificados > 0 ? ` El servicio tiene ${planificados} km planificados.` : ""} Sin km, si el servicio ya habia empezado, el chofer puede declararlos (48 horas) y los apruebas en Finanzas &gt; Km.
       </p>
       <Textarea
         id="anular-nota"

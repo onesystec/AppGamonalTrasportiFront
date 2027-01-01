@@ -108,6 +108,9 @@ const FinanzasResumenPage = lazy(() =>
 const PagosChoferesPage = lazy(() =>
   import("./pages/finanzas/PagosChoferesPage").then((m) => ({ default: m.PagosChoferesPage })),
 );
+const KmAprobacionPage = lazy(() =>
+  import("./pages/finanzas/KmAprobacionPage").then((m) => ({ default: m.KmAprobacionPage })),
+);
 const HorasAprobacionPage = lazy(() =>
   import("./pages/finanzas/HorasAprobacionPage").then((m) => ({ default: m.HorasAprobacionPage })),
 );
@@ -375,6 +378,7 @@ function App() {
                 <Route path="pagos" element={<RoleOnly privileged allowRrhh><PagosChoferesPage /></RoleOnly>} />
                 <Route path="resumen-choferes" element={<RoleOnly privileged allowRrhh><ResumenChoferesPage /></RoleOnly>} />
                 <Route path="horas" element={<RoleOnly privileged allowRrhh><HorasAprobacionPage /></RoleOnly>} />
+                <Route path="km" element={<RoleOnly privileged><KmAprobacionPage /></RoleOnly>} />
                 <Route path="paradas" element={<RoleOnly privileged allowRrhh><ParadasPage /></RoleOnly>} />
                 <Route path="gastos" element={<RoleOnly privileged allowRrhh><GastosServiciosPage /></RoleOnly>} />
                 <Route path="area-c" element={<RoleOnly privileged allowRrhh><AreaCPage /></RoleOnly>} />

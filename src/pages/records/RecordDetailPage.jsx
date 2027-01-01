@@ -40,6 +40,7 @@ import { KmPagoPanel } from "../../components/records/KmPagoPanel";
 import { AvisosDescripcion } from "../../components/records/AvisosDescripcion";
 import { analizarDescripcion, autocompletarCampos } from "../../lib/descripcionServicio";
 import { AnularModal } from "../../components/records/AnularModal";
+import { KmDeclararModal } from "../../components/chofer/KmDeclararModal";
 import { AnularPanel, anularError, buildAnularBody, emptyAnular } from "../../components/records/AnularPanel";
 import { MOTIVO_LABEL, ReprogramacionPanel, buildReprogBody, emptyReprog, reprogError } from "../../components/records/ReprogramacionPanel";
 import { combineStopAddress, StopListEditor } from "../../components/records/StopListEditor";
@@ -75,6 +76,7 @@ import {
   listRecordFilesRequest,
   reprogramarRecordRequest,
   anularRecordRequest,
+  anotarKmReprogramadoRequest,
   updateRecordRequest,
   uploadRecordFileRequest,
   resendBollaRequest,
@@ -293,8 +295,13 @@ const CierreSolicitadoCard = ({ record, isChofer, onChanged }) => {
       <p className="mt-1.5 text-[14px] text-ink-100">
         Km recorridos: <b>{p.kmHechos}</b> · Horas de espera: <b>{p.horasEspera}</b>
         {!anulado && p.nuevaEta ? <> · Nueva entrega: <b>{formatDateTime(p.nuevaEta)}</b></> : null}
-        {anulado ? " · La foto de la entrega al magazzino está en los archivos del servicio." : ""}
+        {p.hasta ? <> · Llegó hasta: <b>{p.hasta}</b></> : null}
       </p>
+      {!isChofer && (p.kmHechos > 0 || p.horasEspera > 0) && (
+        <p className="mt-1 text-[12px] text-ink-400">
+          Al aprobar, el servicio se {anulado ? "anula" : "reprograma"} enseguida. Los km y la espera quedan por aprobar en Finanzas &gt; Km.
+        </p>
+      )}
       {isChofer ? (
         <p className="mt-2 text-[13px] text-ink-300">Esperando la aprobación del supervisor.</p>
       ) : (
@@ -312,12 +319,14 @@ const CierreSolicitadoCard = ({ record, isChofer, onChanged }) => {
   );
 };
 
-const ReprogramacionOfService = ({ record, isChofer, onChanged }) => {
+const ReprogramacionOfService = ({ record, isChofer, onChanged, onEditKm }) => {
   const { reprogramado, reprogramadoDe } = record;
   const [confirming, setConfirming] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [error, setError] = useState("");
-  if (!reprogramado && !reprogramadoDe) return null;
+  // La oficina anota o corrige los km aqui (con km por aprobar se resuelven en Finanzas > Km).
+  const puedeAnotarKm = !isChofer && record.estado === "RISCHEDULATO" && record.reclamoKm?.estado !== "POR_APROBAR";
+  if (!reprogramado && !reprogramadoDe && (isChofer || record.estado !== "RISCHEDULATO")) return null;
 
   const undo = async () => {
     setUndoing(true);
@@ -336,13 +345,16 @@ const ReprogramacionOfService = ({ record, isChofer, onChanged }) => {
   return (
     <div className="mt-6 rounded-xl border border-status-rischedulato/30 bg-status-rischedulato/5 px-4 py-3">
       <h3 className="text-[13px] font-medium uppercase tracking-wide text-ink-400">Reprogramacion</h3>
+      {!reprogramado && record.estado === "RISCHEDULATO" && (
+        <p className="mt-1.5 text-[14px] text-ink-100">Reprogramado sin km recorridos: no se factura ni se paga.</p>
+      )}
       {reprogramado && (
         <>
           <p className="mt-1.5 text-[14px] text-ink-100">
-            {reprogramado.kmHechos != null && !isChofer ? (
+            {reprogramado.kmHechos > 0 && !isChofer ? (
               <>
                 El chofer hizo <b>{reprogramado.kmHechos} km</b>
-                {reprogramado.kmPlanificados != null ? ` de ${reprogramado.kmPlanificados}` : ""}; se facturan y se pagan.{" "}
+                {reprogramado.kmPlanificados > 0 ? ` de ${reprogramado.kmPlanificados}` : ""}; se facturan y se pagan.{" "}
               </>
             ) : (
               "Reprogramado. "
@@ -366,6 +378,13 @@ const ReprogramacionOfService = ({ record, isChofer, onChanged }) => {
           )}
         </>
       )}
+      {puedeAnotarKm && (
+        <div className="mt-2">
+          <button type="button" onClick={onEditKm} className="text-[13px] font-medium text-accent-400 hover:text-accent-300">
+            {reprogramado?.kmHechos > 0 ? "Corregir los km recorridos" : "Anotar km recorridos"}
+          </button>
+        </div>
+      )}
       {reprogramadoDe && (
         <p className="mt-1.5 text-[14px] text-ink-100">
           Reprogramacion de{" "}
@@ -384,6 +403,52 @@ const ReprogramacionOfService = ({ record, isChofer, onChanged }) => {
         onConfirm={undo}
         onCancel={() => setConfirming(false)}
       />
+    </div>
+  );
+};
+
+// Km que reclama el chofer por este servicio anulado o reprogramado (ver Finanzas > Km): no cuentan hasta que se aprueban.
+const ReclamoKmCard = ({ record, isChofer, onChanged }) => {
+  const [declarando, setDeclarando] = useState(false);
+  const reclamo = record.reclamoKm;
+  if (!reclamo) return null;
+  const vencido = reclamo.estado === "POR_DECLARAR" && new Date(reclamo.plazoAt).getTime() < Date.now();
+  const km = reclamo.estado === "APROBADO" ? reclamo.resolucion?.km : reclamo.declarado?.km;
+  const texto = {
+    POR_DECLARAR: vencido ? "Pasó el plazo sin declarar los km: los carga la oficina." : `Faltan declarar los km (hasta el ${formatDateTime(reclamo.plazoAt)}).`,
+    POR_APROBAR: `${km} km declarados, esperando aprobación. Todavía no cuentan.`,
+    APROBADO: `${km} km aprobados.`,
+    RECHAZADO: "Los km no se aprobaron.",
+  }[reclamo.estado];
+  return (
+    <div className="mt-6 rounded-xl border border-warning-500/40 bg-warning-500/10 px-4 py-3">
+      <h3 className="text-[13px] font-medium uppercase tracking-wide text-warning-500">Km del chofer</h3>
+      <p className="mt-1.5 text-[14px] text-ink-100">
+        {texto}
+        {reclamo.resolucion?.motivo ? ` ${reclamo.resolucion.motivo}` : ""}
+      </p>
+      {isChofer && reclamo.estado === "POR_DECLARAR" && !vencido && (
+        <Button className="mt-3 !w-auto px-5 !py-2" onClick={() => setDeclarando(true)}>
+          Declarar km
+        </Button>
+      )}
+      {!isChofer && reclamo.estado !== "APROBADO" && (
+        <Link to="/finanzas/km" className="mt-2 inline-block text-[13px] font-semibold text-accent-400 hover:text-accent-300">
+          Revisar en Finanzas &gt; Km
+        </Link>
+      )}
+      {declarando &&
+        createPortal(
+          <KmDeclararModal
+            item={record}
+            onDismiss={() => setDeclarando(false)}
+            onDone={() => {
+              setDeclarando(false);
+              onChanged();
+            }}
+          />,
+          document.body
+        )}
     </div>
   );
 };
@@ -410,7 +475,8 @@ const AnuladoOfService = ({ record, isChofer, onEditKm }) => {
           "Anulado sin km recorridos: no se factura ni se paga."
         )}
       </p>
-      {!isChofer && (
+      {/* Con km por aprobar se resuelven en Finanzas > Km, no aqui. */}
+      {!isChofer && record.reclamoKm?.estado !== "POR_APROBAR" && (
         <div className="mt-2">
           <button type="button" onClick={onEditKm} className="text-[13px] font-medium text-accent-400 hover:text-accent-300">
             {anulado ? "Corregir los km recorridos" : "Anotar km recorridos"}
@@ -1099,7 +1165,8 @@ export const RecordDetailPage = ({ idFijo }) => {
           if (Object.keys(payload).length > 0) await updateRecordRequest(id, payload);
         }
       }
-      const updated = await anularRecordRequest(id, { kmRecorridos, soloIda, nota });
+      const guardarKm = record.estado === "RISCHEDULATO" ? anotarKmReprogramadoRequest : anularRecordRequest;
+      const updated = await guardarKm(id, { kmRecorridos, soloIda, nota });
       setRecord(updated);
       setForm(toFormState(updated));
       setIsEditing(false);
@@ -1302,6 +1369,19 @@ export const RecordDetailPage = ({ idFijo }) => {
       ) : (isPrivileged ? vistaCorta || vista === "servicio" : isEditing) ? (
         <>
         {/* La oficina entra directo al formulario (en el panel y en el celular no hay pestana de detalle): los km de un anulado se anotan desde aqui. */}
+        {isPrivileged && <ReclamoKmCard record={record} isChofer={isChofer} onChanged={() => {}} />}
+        {isPrivileged && record.estado === "RISCHEDULATO" && (
+          <ReprogramacionOfService
+            record={record}
+            isChofer={isChofer}
+            onChanged={load}
+            onEditKm={() => {
+              setAnularErr("");
+              setAnularEditar(true);
+              setShowAnular(true);
+            }}
+          />
+        )}
         {isPrivileged && (
           <AnuladoOfService
             record={record}
@@ -1594,7 +1674,8 @@ const RecordSummaryView = ({
 
       <TraspasoOfService record={record} isChofer={isChofer} />
       <CierreSolicitadoCard record={record} isChofer={isChofer} onChanged={onReload} />
-      <ReprogramacionOfService record={record} isChofer={isChofer} onChanged={onReload} />
+      <ReclamoKmCard record={record} isChofer={isChofer} onChanged={onReload} />
+      <ReprogramacionOfService record={record} isChofer={isChofer} onChanged={onReload} onEditKm={onEditAnular} />
       <AnuladoOfService
         record={record}
         isChofer={isChofer}
