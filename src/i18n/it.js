@@ -401,4 +401,8 @@ export const it = {
   "ricezione.stopButton": "Chi ha firmato la bolla · {codigo}",
   "error.screen": "L'app non è riuscita a mostrare questa schermata.",
   "error.reload": "Ricarica",
+  "portal.title": "Benvenuti nella\nvostra nuova area servizi!",
+  "portal.body": "Da oggi potete gestire e monitorare tutti\ni vostri servizi da un’unica piattaforma,\nin modo semplice e veloce.",
+  "portal.button": "Accedi alla nuova piattaforma",
+  "portal.thanks": "Grazie per la fiducia!",
 };

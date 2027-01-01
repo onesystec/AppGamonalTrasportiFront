@@ -12,6 +12,8 @@ import { OneSystecMark } from "../../components/ui/OneSystecMark";
 import { usePushNotifications } from "../../hooks/usePushNotifications";
 import { haEntrado, marcarEntrado } from "../../lib/entrada";
 import { AREA_LABEL_BY_KEY } from "../../lib/roles";
+import { portaleDelCliente } from "../../lib/portaleCliente";
+import { ClienteNuovaApp } from "./ClienteNuovaApp";
 
 const ClienteSeguimientoPage = lazy(() => import("./ClienteSeguimientoPage").then((m) => ({ default: m.ClienteSeguimientoPage })));
 const ClienteHistorialPage = lazy(() => import("./ClienteHistorialPage").then((m) => ({ default: m.ClienteHistorialPage })));
@@ -297,16 +299,21 @@ const HistorialORegistro = () => {
   return user?.clienteModulos?.includes("REGISTRO") ? <Navigate to="/cliente/registro" replace /> : <ClienteHistorialPage />;
 };
 
-export const ClienteApp = () => (
-  <Routes>
-    <Route element={<ClienteShell />}>
-      <Route path="/cliente" element={<ClienteInicio />} />
-      <Route path="/cliente/en-vivo" element={<ClienteEnVivoPage />} />
-      <Route path="/cliente/disponibilidad" element={<ClienteDisponibilidadPage />} />
-      <Route path="/cliente/historial" element={<HistorialORegistro />} />
-      <Route path="/cliente/dashboard" element={<ClienteDashboardPage />} />
-      <Route path="/cliente/registro" element={<ClienteRegistroPage />} />
-      <Route path="*" element={<Navigate to="/cliente" replace />} />
-    </Route>
-  </Routes>
-);
+export const ClienteApp = () => {
+  const { user } = useAuth();
+  const portale = portaleDelCliente(user);
+  if (portale) return <ClienteNuovaApp portale={portale} />;
+  return (
+    <Routes>
+      <Route element={<ClienteShell />}>
+        <Route path="/cliente" element={<ClienteInicio />} />
+        <Route path="/cliente/en-vivo" element={<ClienteEnVivoPage />} />
+        <Route path="/cliente/disponibilidad" element={<ClienteDisponibilidadPage />} />
+        <Route path="/cliente/historial" element={<HistorialORegistro />} />
+        <Route path="/cliente/dashboard" element={<ClienteDashboardPage />} />
+        <Route path="/cliente/registro" element={<ClienteRegistroPage />} />
+        <Route path="*" element={<Navigate to="/cliente" replace />} />
+      </Route>
+    </Routes>
+  );
+};

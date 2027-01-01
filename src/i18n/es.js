@@ -402,4 +402,8 @@ export const es = {
   "ricezione.stopButton": "Quién firmó la bolla · {codigo}",
   "error.screen": "La app no pudo mostrar esta pantalla.",
   "error.reload": "Recargar",
+  "portal.title": "¡Les damos la bienvenida a\nsu nueva área de servicios!",
+  "portal.body": "A partir de ahora pueden gestionar y seguir todos\nsus servicios desde una única plataforma,\nde forma sencilla y rápida.",
+  "portal.button": "Entrar a la nueva plataforma",
+  "portal.thanks": "¡Gracias por su confianza!",
 };
